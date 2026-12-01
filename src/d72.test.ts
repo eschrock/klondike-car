@@ -361,7 +361,7 @@ describe('D-71: the solid 5/8 in rod (Eric)', () => {
     const steps = assemblySteps(parts, defaults);
     const text = steps.flatMap((s) => s.instructions).join(' ');
     expect(text).toMatch(/5\/8" wide × 19\/32" deep, so the 5\/8" rod stands 1\/32" proud/);
-    expect(text).toMatch(/bearing on the stub \(1\/32" above the beam face\)/); // the roll pad sits on the proud stub (assembly review round 1); it was "shimmed 1/32 off the beam"
+    expect(text).toMatch(/the stub stands 1\/32" above the beam face and does not touch the pad/); // D-114: the pad lies on the beam top with a relief slot over the stub
     expect(text).toMatch(/5\/8" bore on the 5\/8" rod/);
     expect(text).not.toMatch(/0\.63" bore/);
     expect(text).not.toMatch(/DOM tube/);
@@ -392,7 +392,7 @@ describe('the numbers at the defaults (2026-10-24: the bought 5 mm white oak and
     const cap = cargoCapacity(defaults);
     expect(cap.capacityLb).toBe(276); // (2026-11-24: D-110 the transom down to the rail bottoms) 277 -> 276; // (2026-11-24: D-109) 277 with the 1.7 lb lighter bulkhead; 275 before. // (2026-10-24: D-96/97/98) 275 (13 mm deck, 5 mm combi-core white oak sides as bought, the lighter two-block transom backers); 276 before; 277 before the fixed lid strip (D-89) and the kingpin jam nut (D-88); 276 before the storage turn-buttons (D-89: 0.35 lb lighter); D-78 removable knees (the default): the dry knee's brake-mount row limits it
     expect(cap.comfortableLb).toBe(223); // (2026-11-24: D-110 the transom down to the rail bottoms) 224 -> 223; // (2026-11-24: D-109) 224 with the lighter nose; 225 before. // (2026-10-24: D-96/97/98) the side-web row is already marginal (0.96) with an empty bed on the bought 5 mm combi-core white oak sides, so "comfortable" ignores it (a row marginal at the lightest load does not set it)
-    expect(cap.limiter!.id).toBe('rear-beam-seat'); // D-110: the rear beam seat now sets it (the brake mount is within a pound)
+    expect(cap.limiter!.id).toBe('brake-mount'); // D-110: the rear beam seat and the brake mount are within a pound; D-113/D-114 (the disc and 9/32 pads) tipped it to the brake mount
     const glued = cargoCapacity({ ...defaults, kneeMount: KNEE_MOUNT.fixed });
     expect(glued.capacityLb).toBe(276); // (2026-11-24: D-110 the transom down to the rail bottoms) 277 -> 276; // (2026-11-24: D-109) 277; 278 before. // (2026-10-24: D-96/97/98) 278 with the lighter two-block transom backers (D-97); 276 (the 13 mm deck as bought leaves 0.04 in less hanger above the rear beam seat); 286 before; 285 before the flag blocks' cradle (-0.015 lb); 286 before the sign standoff discs (+0.105 lb); 285 before D-93 (the sled 0.037 lb lighter); D-85: 285 (the 0.7 lb heavier sled); D-83: 254 before the 2 in clamp plates (the groove bearing limited it)
     expect(glued.limiter!.id).toBe('rear-beam-seat'); // was 'bearing-groove'

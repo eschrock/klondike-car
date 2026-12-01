@@ -1193,8 +1193,18 @@ const defs = {
   },
   rollPadThickIn: {
     label: 'Roll pad thickness (UHMW)', group: 'steering', unit: 'in',
-    default: 0.25, min: 0.1875, max: 0.375, step: 0.0625, status: 'assumed', ref: 'D-58, D-62',
-    note: 'D-62 (build 3c S5): 1/4 in, a catalog UHMW sheet thickness (5/16 in is not stocked). The rail bottom is beamRailClearIn above the top of the axle tube where the beam swings under it (railDepthFront); a 1/4 in pad leaves the 0.10 in running gap, set with a layer of tape under the pad.',
+    default: 0.28125, min: 0.1875, max: 0.375, step: 0.03125, status: 'assumed', ref: 'D-58, D-62, D-114',
+    note: 'D-114: 9/32 in, planed down from Eric\'s 1/2 in UHMW plate (any thickness under 1/2 in is available, so it is set by the running gap, not by a catalog size). The pad lies on the beam top, not on the tube (it has a relief slot for the tube, rollPadReliefDepthIn), and the rail bottom is beamRailClearIn + axleProudIn above the beam top, so a 9/32 in pad leaves the 0.10 in running gap (window 0.03 to 0.125 in).',
+  },
+  rollPadReliefDepthIn: {
+    label: 'Roll pad relief slot depth (for the axle tube)', group: 'steering', unit: 'in',
+    default: 0.0625, min: 0.04, max: 0.1, step: 0.015625, status: 'assumed', ref: 'D-114',
+    note: 'D-114: a slot across the underside of each roll pad, the full length of the pad, so the pad rests on the oak beam top (flat bearing over most of its area) and the axle tube, which stands axleProudIn (0.03 in) proud of the beam, runs in the slot without touching the plastic (0.03 in to spare). Cut on the table saw with a dado stack or two passes.',
+  },
+  rollPadReliefWidthIn: {
+    label: 'Roll pad relief slot width (for the axle tube)', group: 'steering', unit: 'in',
+    default: 0.6875, min: 0.5, max: 1, step: 0.015625, status: 'assumed', ref: 'D-114',
+    note: 'D-114: the tube is 5/8 in, so 11/16 in leaves 1/32 in either side. Centered across the pad width (fore-aft), over the stub axle groove. The screws sit beside it (validateParams).',
   },
   beamRailClearIn: {
     label: 'Clearance from the axle tube top to the shallow front rails', group: 'steering', unit: 'in',
@@ -3025,6 +3035,8 @@ export function validateParams(input: Params): ParamIssue[] {
       const yIn = (p.frontTrackIn - p.hubLengthIn - 0.25) / 2 - p.frontStubLenIn; // inner end of the stub / groove
       const plateIn = yIn + 0.25 + p.clampPlateWidthIn; // inner station's outer edge
       const plateOut = (p.frontTrackIn - p.hubLengthIn - 0.25) / 2 - 0.25 - p.clampPlateOuterWidthIn; // outer station's inner edge
+      if (p.rollPadReliefWidthIn / 2 + 0.1 > Math.min(0.58, p.rollPadWidthIn / 2 - 0.2) || p.rollPadReliefDepthIn < p.axleProudIn + 0.01 || p.rollPadReliefDepthIn > p.rollPadThickIn - 0.125)
+        warn(['rollPadReliefWidthIn', 'rollPadReliefDepthIn', 'rollPadThickIn'], 'The roll pad relief slot must clear the tube (deeper than the tube stands proud), leave 1/8" of plastic over it, and stay clear of the two screws beside it (D-114).');
       if (p.rollPadRadiusIn - p.rollPadLenIn / 2 < plateIn + 0.1 || p.rollPadRadiusIn + p.rollPadLenIn / 2 > plateOut - 0.1)
         warn(['rollPadRadiusIn', 'rollPadLenIn', 'frontStubLenIn'], `The roll pads (${(p.rollPadRadiusIn - p.rollPadLenIn / 2).toFixed(1)}" to ${(p.rollPadRadiusIn + p.rollPadLenIn / 2).toFixed(1)}" from the center) must lie between the stub clamp plates on the axle beam (free from ${plateIn.toFixed(1)}" to ${plateOut.toFixed(1)}").`);
     }

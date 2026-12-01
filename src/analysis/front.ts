@@ -192,7 +192,7 @@ export function rollPadPatch(ctx: Ctx): PadPatch {
 /** Running gap (in) between the top of a roll pad and the rail bottom over the swing (the rail is railDepthFront deep where the beam passes under it). */
 export function rollPadGap(ctx: Ctx): number {
   const { p, L } = ctx;
-  return L.deckBot - L.railDepthF - (L.beamF.top + p.axleProudIn + p.rollPadThickIn); // the pad lies on the tube, which stands axleProudIn proud of the beam (D-62)
+  return L.deckBot - L.railDepthF - (L.beamF.top + p.rollPadThickIn); // D-114: the pad lies on the beam top (a relief slot clears the tube, which stands axleProudIn proud of it)
 }
 
 /** The thrust disc: its annulus, and the part of it that touches the axle beam top (a strip as wide as the beam, whatever the steering angle: the disc is round). */
@@ -348,7 +348,7 @@ export function kingBearingCheck(ctx: Ctx): AnalysisCheck {
       + `One-wheel roll: M = (F1 - F2) x track/2 = (${f(n.F1)} - ${f(n.F2)}) x ${f(p.frontTrackIn / 2, 2)} = ${f(n.roll)} lb.in; the pad on the high side meets the rail with M cos(a) / y = ${f(rn.P)} lbf (lever y >= ${f(pad.yMin, 1)}" over the steering range), spread over the part of the pad that is under the rail (at least ${f(pad.minArea, 2)} in2 of the ${f(padA, 2)} in2 pad, at ${f(pad.minAreaDeg, 0)} deg of steering: the rail is ${f(p.railThicknessIn, 2)}" wide and curves in toward the bow): ${f(rn.pressure, 0)} psi on the rail underside (design ${f(al.oakPerp, 0)}); ${rn.hold > 0 ? `the pad force exceeds the whole axle load, the nut holds the rest (${f(rn.hold)} lbf)` : 'the whole axle load is more than the pad force, so the kingpin holds nothing'}. `
       + `Hard hit: ${bumpText(h.strike, 'Front hard hit', p)}; N ${f(h.N)} lbf, M ${f(h.roll)} lb.in, pad ${f(rh.P)} lbf, ${f(rh.pressure, 0)} psi on the rail (allow ${f(al.oakPerp * p.woodSafetyFactor, 0)} with no wood safety factor)${rh.hold > 0 ? `, nut hold-down ${f(rh.hold)} lbf` : ''}. `
       + `Tow pull: the vertical ${f(ld.Tv)} lbf at ${f(pitchArm, 1)}" ahead of the pin tilts the axle nose-up by ${f(ld.Tv * pitchArm)} lb.in; that couple is resisted by the kingpin through the hole in the axle beam (kingpin row), the disc carries ${f(towP, 0)} psi. `
-      + `Running gap: the rail bottom is ${f(L.deckBot - L.railDepthF - L.beamF.top - p.axleProudIn, 3)}" over the tube top and the pad is ${f(p.rollPadThickIn, 4)}" thick, so ${f(gap, 3)}" (between ${f(p.rollPadGapMinIn, 2)}" and ${f(PAD_GAP_MAX_IN, 3)}", set with tape under the pad): about ${f(Math.atan(gap / pad.yMin) * DEG, 2)} deg of roll before a pad bears. ${pad.onRail ? '' : `The pad swings from x = ${f(pad.xMin, 1)}" to ${f(pad.xMax, 1)}" and leaves the rail (steps at ${f(L.railStepX, 1)}", ends at ${f(L.railEnd, 1)}"). `}`
+      + `Running gap: the rail bottom is ${f(L.deckBot - L.railDepthF - L.beamF.top, 3)}" over the beam top and the pad is ${f(p.rollPadThickIn, 4)}" thick, so ${f(gap, 3)}" (between ${f(p.rollPadGapMinIn, 2)}" and ${f(PAD_GAP_MAX_IN, 3)}", set by planing the pad): about ${f(Math.atan(gap / pad.yMin) * DEG, 2)} deg of roll before a pad bears. ${pad.onRail ? '' : `The pad swings from x = ${f(pad.xMin, 1)}" to ${f(pad.xMax, 1)}" and leaves the rail (steps at ${f(L.railStepX, 1)}", ends at ${f(L.railEnd, 1)}"). `}`
       + `Steering friction: the disc bears the static load, so the UHMW friction torque (mu ${UHMW_MU}) is about ${f(UHMW_MU * w.frontAxle * 0.67 * disc.R)} lb.in = ${f(fricLbf)} lbf at the bridle tie (limit ${f(STEER_FRICTION_FRAC_MAX * p.pullForceLbf)} lbf = ${f(STEER_FRICTION_FRAC_MAX * 100, 0)}% of the design pull); while a pad bears it is higher but only for the moment of the bump.`;
     return governing(ds, how);
   };
@@ -686,7 +686,7 @@ export function steerClear(ctx: Ctx): AnalysisCheck {
   const plates = rects(plateIds);
   const plateTop = Math.max(...plates.map((q) => q.z1));
   const hb = L.beamF.thick / 2;
-  const padZ = [L.beamF.top + p.axleProudIn, L.beamF.top + p.axleProudIn + p.rollPadThickIn];
+  const padZ = [L.beamF.top, L.beamF.top + p.rollPadThickIn];
   const pads = [1, -1].map((s) => ({ poly: [[-p.rollPadWidthIn / 2, p.rollPadRadiusIn - p.rollPadLenIn / 2], [p.rollPadWidthIn / 2, p.rollPadRadiusIn - p.rollPadLenIn / 2], [p.rollPadWidthIn / 2, p.rollPadRadiusIn + p.rollPadLenIn / 2], [-p.rollPadWidthIn / 2, p.rollPadRadiusIn + p.rollPadLenIn / 2]].map(([u, v]): P2 => [L.king.x + u, s * v]), z0: padZ[0], z1: padZ[1] }));
   const tongue = { poly: tongueOutline(ctx).map(([x, y]): P2 => [x, y]), z0: L.tongue.z0, z1: L.tongue.z1 };
   const beamBody = { poly: [[L.king.x - hb, -L.beamF.len / 2], [L.king.x + hb, -L.beamF.len / 2], [L.king.x + hb, L.beamF.len / 2], [L.king.x - hb, L.beamF.len / 2]] as P2[], z0: L.beamF.bot, z1: L.beamF.top };
