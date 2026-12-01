@@ -2410,7 +2410,9 @@ const TEMPLATES_2: Template[] = [
       const aw = axleWord(c.p);
       const fwd = (c.by('king-thrust')?.joints?.find((q) => q.type === 'screw')?.at ?? []).filter((q) => q[0] > 1e-6);
       const fwdOff = fwd.length ? fin(Math.abs(fwd[0][1])) : undefined;
-      const discR = /(\S+)" in from the kingpin axis/.exec(c.by('king-thrust')?.joints?.find((q) => q.type === 'screw')?.size ?? '')?.[1];
+      const discR = /(\S+)(?:"| in) from the kingpin axis/.exec(c.by('king-thrust')?.joints?.find((q) => q.type === 'screw')?.size ?? '')?.[1];
+      const screwSpec = /^(\d) × (#\d+ × [\d\- /]+ \S+ \(\d+\)? ?stainless flat-head)/.exec(c.by('king-thrust')?.joints?.find((q) => q.type === 'screw')?.size ?? '');
+      const screwTxt = screwSpec ? `${screwSpec[1]} ${screwSpec[2].replace(/ × (\d[\d/-]*) /, ' × $1" ')} wood screws` : undefined;
       const pinLen = /hex bolt \S+" × ([\d\-/]+) \(stock length\)/.exec(c.by('kingpin')?.sourcing?.vendor ?? '')?.[1];
       const padTop = c.by('roll-pad-L') ? worldAABB(c.by('roll-pad-L')!).max[2] : undefined;
       const padGap = padTop !== undefined ? L.railTop - L.railDepthF - padTop : undefined;
@@ -2424,6 +2426,7 @@ const TEMPLATES_2: Template[] = [
             `Cut each counterbore first${cbore ? ` (${cbore})` : ''}, from the sliding face, so a #8 flat head sits below that face; then the screw hole through the middle of it.`,
           ]),
           I(`Screw the {{king-thrust}} to the {{king-beam}}'s bottom face (facing up now).`, [
+            screwTxt ? `Use ${screwTxt} (the "wood screw" line in the Fasteners list; the same screw as the roll pads).` : false,
             'Push the kingpin bolt through the disc into the kingpin hole to center it, then drill the pilots into the king beam through the disc\'s holes and screw the disc down.',
             disc ? `Pilots ${holeText(disc)}.` : SEE_ITEM,
           ]),
