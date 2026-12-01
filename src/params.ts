@@ -234,7 +234,7 @@ const defs = {
   deckHeightIn: {
     label: 'Deck (floor top) height, between axles', group: 'layout', unit: 'in',
     default: 8, min: 6, max: 18, step: 0.25, status: 'explore', primary: true, ref: 'D-15, D-56',
-    note: 'D-56: 8 in, set by the front pivot stack (axle beam top 5.4 in + the 9/16 in UHMW thrust disc + a king beam about 1.6 in deep, validateParams; the oak tongue no longer lies under it, D-58) with the 10 in wheels beside the body. The rear beam stack (beam top + ply) and the foot brake allow a little lower.',
+    note: 'D-56: 8 in, set by the front pivot stack (axle beam top 5.4 in + the 1/2 in UHMW thrust disc + a king beam about 1.6 in deep, validateParams; the oak tongue no longer lies under it, D-58) with the 10 in wheels beside the body. The rear beam stack (beam top + ply) and the foot brake allow a little lower.',
   },
   minGroundClearanceIn: {
     label: 'Minimum ground clearance', group: 'layout', unit: 'in',

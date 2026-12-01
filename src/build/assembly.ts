@@ -2417,9 +2417,13 @@ const TEMPLATES_2: Template[] = [
       return {
         goal: 'Fit the stub axles, clamp plates and roll pads to the front beam on the bench, then hang it on its kingpin under the king beam.',
         items: [
-          I(`Screw the {{king-thrust}} to the {{king-beam}}'s bottom face (facing up now): a ${fin(c.p.kingThrustOdIn)} disc of ${fin(c.p.kingThrustThickIn)} UHMW plastic with a center hole for the kingpin bolt.`, [
-            `Lay out 3 screw holes on the disc, on a circle ${discR ? `${discR}" ` : ''}from its center: one straight aft and two at 120° either side of it, so none lands in the nut slot${fwdOff ? ` (the two forward screws sit ${fwdOff} either side of it)` : ''}.`,
-            `Counterbore each from the face the beam turns on${cbore ? `, ${cbore}` : ''}, so a #8 flat head sits below that face, then drill through for the screw.`,
+          I(`Cut the {{king-thrust}} on the Shaper from your ${fin(c.p.kingThrustThickIn)} UHMW plate: a ${fin(c.p.kingThrustOdIn)} disc with the kingpin hole and the 3 screw holes all in the one file, so the hole is exactly centered.`, [
+            'Lay the plate flat with the sliding face up (the face the axle beam will turn on). It has no grain to follow.',
+            `Use the 1/4" bit for the outline and the kingpin hole, then the 1/8" bit for the screw holes and counterbores.`,
+            `Screw holes: on a circle ${discR ? `${discR}" ` : ''}from the center: one straight aft and two at 120° either side of it, so none lands in the nut slot${fwdOff ? ` (the two forward screws sit ${fwdOff} either side of it)` : ''}.`,
+            `Cut each counterbore first${cbore ? ` (${cbore})` : ''}, from the sliding face, so a #8 flat head sits below that face; then the screw hole through the middle of it.`,
+          ]),
+          I(`Screw the {{king-thrust}} to the {{king-beam}}'s bottom face (facing up now).`, [
             'Push the kingpin bolt through the disc into the kingpin hole to center it, then drill the pilots into the king beam through the disc\'s holes and screw the disc down.',
             disc ? `Pilots ${holeText(disc)}.` : SEE_ITEM,
           ]),

@@ -57,7 +57,7 @@ describe('flatPattern', () => {
     expect(Math.max(g.size[0], g.size[1])).toBeCloseTo(18.25, 6); // the visible panel: the mass and the clearances are unchanged
   });
   it('turns a model grain letter (a local axis) into the pattern axis it runs along, and every Shaper part has one along its long side', () => {
-    for (const x of shaper) {
+    for (const x of shaper.filter((q) => !/UHMW/.test(q.material))) { // plastic has no grain (D-113)
       const f = flatPattern(x)!;
       expect(f.grain, x.id).toBeDefined();
       const along = f.grain === 'u' ? f.widthIn : f.heightIn, across = f.grain === 'u' ? f.heightIn : f.widthIn;

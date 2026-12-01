@@ -403,7 +403,19 @@ export function analyzeShaperPart(part: Part, all: Part[], p: Params): PartDrawi
       }
       if (!trusted.length) return;
       const uvs = trusted.map((g) => g.uv);
-      if (kindF === 'through' && dia >= DRILL_BELOW_IN) {
+      // D-113: a counterbored screw hole in a part cut on the Shaper (the UHMW thrust disc): the 1/8 in bit routes the through hole and the counterbore, which is cut from the face OPPOSITE the joint point
+      // (the point is where the screw meets the mate; the counterbore is on the part's far, sliding face).
+      const cb = kindF === 'through' ? /(\d\/\d+|[\d.]+)"\s*wide\s*[x×]\s*(\d\/\d+|[\d.]+)"\s*deep counterbore/.exec(text) : null;
+      if (cb) {
+        const cbDia = parseInches(cb[1]), cbDepth = parseInches(cb[2]);
+        for (const c of uvs) {
+          items.push({ k: 'cutHole', c, dia });
+          items.push({ k: 'pocket', loop: Array.from({ length: 64 }, (_, i): Vec2 => [c[0] + (cbDia / 2) * Math.cos((2 * Math.PI * i) / 64), c[1] + (cbDia / 2) * Math.sin((2 * Math.PI * i) / 64)]), depth: cbDepth, label: `counterbore for ${j.to}` });
+        }
+        pocketFaces.push(fr.signedFace(trusted[0].local) === '+' ? '-' : '+');
+        holeFeature(j, uvs, dia, undefined, 'hole', `${j.type} hole Ø${fmt(dia)} through, inside cut`);
+        features.push({ kind: 'pocket', label: `Counterbore Ø${fmt(cbDia)} × ${fmt(cbDepth)} deep for the ${j.to} screw heads, cut from the sliding face (cut it before the through hole)`, count: uvs.length, depthIn: cbDepth, diaIn: cbDia, bit: BIT_SMALL, to: j.to, joint: j.type, at: uvs });
+      } else if (kindF === 'through' && dia >= DRILL_BELOW_IN) {
         for (const c of uvs) items.push({ k: 'cutHole', c, dia });
         holeFeature(j, uvs, dia, undefined, 'hole', `${j.type} hole Ø${fmt(dia)} through, inside cut`);
       } else {
@@ -576,8 +588,9 @@ export function analyzeShaperPart(part: Part, all: Part[], p: Params): PartDrawi
   // The face to put UP, in plain words (the part-local "+z face" means nothing at the bench). It matters when a pocket or the legend is on one face.
   const cutFaceMatters = pocketFaces.length > 0 || !!part.legend;
   const facing = facingWords(part, fr, face);
+  const pocketWhat = d_pockets(items).every((x) => /^counterbore/.test(x.label)) ? ' (the sliding face, with the counterbores)' : ' (the face with the dados / mortises)';
   const cutFace = cutFaceMatters
-    ? `${facing} face UP${part.legend ? ' (the engraved face)' : ' (the face with the dados / mortises)'}`
+    ? `${facing} face UP${part.legend ? ' (the engraved face)' : pocketWhat}`
     : `either face can go up (no dado or mortise on a face); the drawing is the ${facing} face`;
 
   for (const x of features) if (x.bit && x.bit !== 'drill') x.label += ` [bit: ${x.bit}]`;

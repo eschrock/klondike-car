@@ -155,14 +155,16 @@ export function buildPivot(ctx: Ctx): Part[] {
   }
 
   // ── Thrust disc: UHMW disc lying directly on the axle beam (turns with it), screwed up to the king beam (fixed). The tongue no longer lies under it (D-58). ──
+  // D-113: cut on the Shaper from the 1/2" UHMW plate Eric already has, so the bore is exactly centered on the 3" outline; the three screw holes and their counterbores come from the joint (joinery.ts).
   {
     const od = p.kingThrustOdIn, t = p.kingThrustThickIn;
-    const z = b.top + t / 2;
+    const circle = (r: number, n = 96): Vec2[] => Array.from({ length: n }, (_, i): Vec2 => [r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n)]);
     const vol = Math.PI * ((od / 2) ** 2 - (kd / 2 + 0.03) ** 2) * t;
     parts.push(mk({
-      id: 'king-thrust', partNo: 'king-thrust', name: 'Kingpin thrust disc (UHMW)', group: 'front-end', kind: 'purchased', material: 'UHMW polyethylene disc',
-      geometry: { type: 'cylinder', radius: od / 2, length: t }, transform: translation(kx, 0, z), massLb: (vol / 1728) * UHMW_PCF, body: 'chassis', fab: 'buy', step: STEP.gear, explode: [0, 0, 0.6],
-      sourcing: { vendor: `McMaster-Carr (UHMW-PE sheet ${frac(t)}" thick, cut a ${f2(od)}" disc with a ${f2(kd + 0.06)}" bore; or a bought ${f2(od)}" UHMW thrust washer). Screwed to the underside of the king beam, the axle beam turns under it. Check the bearing pressure at the supplier's PV limit (king-bearing row)` },
+      id: 'king-thrust', partNo: 'king-thrust', name: 'Kingpin thrust disc (UHMW)', group: 'front-end', kind: 'purchased', material: 'UHMW polyethylene plate',
+      geometry: { type: 'extrusion', outline: circle(od / 2), holes: [circle(kd / 2 + 0.03)], depth: t }, transform: translation(kx, 0, b.top), massLb: (vol / 1728) * UHMW_PCF, body: 'chassis', fab: 'shaper-origin', step: STEP.gear, explode: [0, 0, 0.6],
+      stock: { t, w: od, l: od },
+      sourcing: { vendor: `UHMW-PE plate, ${frac(t)}" thick (Eric has it; McMaster or an eBay 6" × 12" sheet otherwise). Cut on the Shaper: a ${f2(od)}" disc with a ${f2(kd + 0.06)}" bore and three counterbored screw holes. Screwed to the underside of the king beam, the axle beam turns under it. Check the bearing pressure at the supplier's PV limit (king-bearing row)` },
       notes: `The thrust bearing (D-56, D-58): the king beam bears down through this ${f2(od)}" × ${frac(t)}" disc onto the TOP of the axle beam, which turns under it. It carries the static front load and the tilt of the tow pull; the one-wheel roll of a bump goes through the roll pads instead. UHMW against oak, no grease needed (wipe off sand). Its top face is the king beam bottom (z ${f2(L.king.bot)}"); the clamp plates on the beam top (to z ${f2(b.top + p.axleProudIn + p.clampPlateThickIn)}") pass under the king beam with ${f2(L.king.bot - b.top - p.axleProudIn - p.clampPlateThickIn)}" to spare.`,
     }));
   }
