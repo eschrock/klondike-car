@@ -131,13 +131,7 @@ describe('brake flap data', () => {
   }
 });
 
-describe('sign knobs and dado text', () => {
-  it('sign knob screws (#10-32, 0.19 major) go through a 7/32 clearance hole', () => {
-    for (const j of get('sign-L').joints!.filter((q) => q.type === 'knob')) {
-      expect(j.size).toMatch(/7\/32 clearance hole/);
-      expect(j.size).not.toMatch(/3\/16 clearance/);
-    }
-  });
+describe('dado text', () => {
   it('the deck dado runs into the web dados in both ends; the web dados stop above the notched webs in both (D-107, D-108)', () => {
     for (const id of ['transom-rear', 'bow-bulkhead']) {
       const dados = get(id).joints!.filter((j) => j.type === 'dado');
@@ -260,11 +254,13 @@ describe('seat back, signs and deck holes', () => {
     expect(panel.stock!.w).toBeCloseTo(16, 6);
     expect(panel.stock!.l).toBeCloseTo(16, 6);
   });
-  it('says the sign is a rectangle (the model is a box)', () => {
-    const sign = get('sign-L');
-    expect(sign.geometry.type).toBe('box');
-    expect(sign.notes).not.toMatch(/rounded-oval plank/);
-    expect(sign.notes).toMatch(/plain RECTANGLE/);
+  it('says the sign is two laser-cut oval layers (D-113)', () => {
+    for (const id of ['sign-base-L', 'sign-art-L']) {
+      const sign = get(id);
+      expect(sign.geometry.type).toBe('extrusion');
+      expect(sign.notes).toMatch(/laser cut from 1\/8" Baltic birch/);
+      expect(sign.notes).not.toMatch(/RECTANGLE|knob/);
+    }
   });
   it('records the flat-position seat-pin holes through the deck, inside the deck', () => {
     const deck = get('deck');

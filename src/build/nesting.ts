@@ -136,7 +136,7 @@ export function nestPlywood(parts: Part[], p: Params): NestResult {
   for (const [mm, items] of [...byClass.entries()].sort((a, b) => a[0] - b[0])) {
     const isThin = mm === thinCls && items[0].flat.thicknessIn <= THIN_PLY_MAX_IN;
     const SHEET_L = isThin ? thinSheet(p).sheetLengthIn : SHEET_LENGTH_IN, SHEET_W = isThin ? thinSheet(p).sheetWidthIn : SHEET_WIDTH_IN;
-    const label = isThin ? thinSheet(p).name : `${mm} mm ${p.plySpecies === PLY_SPECIES.okoumeMarine ? 'okoume' : 'Baltic birch'}`;
+    const label = isThin ? thinSheet(p).name : mm === 3 ? '3 mm Baltic birch' : `${mm} mm ${p.plySpecies === PLY_SPECIES.okoumeMarine ? 'okoume' : 'Baltic birch'}`; // D-113: the 1/8 in laser layers of the signs are Baltic birch whatever the deck species
     // biggest first; the long webs and the deck go in before the small pieces
     items.sort((a, b) => b.flat.widthIn * b.flat.heightIn - a.flat.widthIn * a.flat.heightIn);
     type Open = { packer: MaxRects; placements: Placement[] };
@@ -350,10 +350,15 @@ function foldBoards(plans: Map<string, Board[]>, kerf: number): Array<{ from: st
         if (rest.lanes.length) { src.lanes = rest.lanes; src.lengthIn = rest.lengthIn; src.usedWidthIn = rest.lanes.reduce((a, l) => a + l.widthIn + kerf, 0); }
         else list.splice(list.indexOf(src), 1);
         for (const { cut, host } of placed) {
-          if (host.nominal !== order[i]) cut.fromBoard = order[i]; // a move to another board of the SAME thickness is not milled down: nothing to say
-          const rec = moved.find((m) => m.from === order[i] && m.to === host.nominal) ?? (moved[moved.push({ from: order[i], to: host.nominal, cuts: [] }) - 1]);
+          // A piece folded earlier keeps the thickness it was first planned at (it is milled down from the board it ends on) and leaves its first record for the new one.
+          const origin = cut.fromBoard ?? order[i];
+          for (const m of moved) m.cuts = m.cuts.filter((q) => q !== cut);
+          if (host.nominal !== origin) cut.fromBoard = origin; // a move to another board of the SAME thickness is not milled down: nothing to say
+          else delete cut.fromBoard;
+          const rec = moved.find((m) => m.from === origin && m.to === host.nominal) ?? (moved[moved.push({ from: origin, to: host.nominal, cuts: [] }) - 1]);
           rec.cuts.push(cut);
         }
+        for (let k = moved.length - 1; k >= 0; k--) if (!moved[k].cuts.length) moved.splice(k, 1);
         improved = true;
         break;
       }

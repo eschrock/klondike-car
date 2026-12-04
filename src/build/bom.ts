@@ -106,8 +106,8 @@ export const FASTENER_MATERIAL_NOTE_STANDARD =
   'Standard weather spec (garage-kept, used a few times a year, wet at most at a rainy derby): the screws, bolts, nuts, washers, T-nuts and pins are 18-8 (304) stainless, which tannins in wet oak will stain a little but not corrode in a garage; the shaft collars and the threaded inserts are zinc-plated; the eye bolts are galvanized. ' +
   'The Dominos are beech (the interior type, fine kept dry). Use 316 for any of it if the sled will live outside or near salt: the weather setting switches the BOM.';
 
-const DECK_OK_PARTS = /^(storage-lid-batten|storage-rim|storage-coaming|seat-wedge|seat-crest|sign-)/;
-const SHELTERED_PARTS = /^(storage-|seat-(hinge|back|wedge|crest|pin)|sign-|flag-)/;
+const DECK_OK_PARTS = /^(storage-lid-batten|storage-rim|storage-coaming|seat-wedge|seat-crest)/;
+const SHELTERED_PARTS = /^(storage-|seat-(hinge|back|wedge|crest|pin)|flag-)/;
 /**
  * The material a fastener line must be made of, by label and by the parts it fixes. First match wins. `usedOn` are the ids of the parts of the joints that need the item (empty: unknown, so
  * the strict default applies).
@@ -702,9 +702,9 @@ export const NOTE_ITEMS: NoteItem[] = [
     },
   },
   {
-    key: 'edge-banding', section: 'consumables', price: NOTE_PRICE.edgeBanding, partIds: ['seat-back-panel', 'sign-L', 'sign-R'], noteRef: 'seat-back-panel note: "1/16 in oak veneer banding all round"; sign notes: "all four edges banded with oak"',
+    key: 'edge-banding', section: 'consumables', price: NOTE_PRICE.edgeBanding, partIds: ['seat-back-panel'], noteRef: 'seat-back-panel note: "1/16 in oak veneer banding all round"',
     expand(built) {
-      const ply = byIds(built, ['seat-back-panel', 'sign-L', 'sign-R']).filter((x) => /banding|banded/i.test(x.notes ?? '') && x.stock);
+      const ply = byIds(built, ['seat-back-panel']).filter((x) => /banding|banded/i.test(x.notes ?? '') && x.stock);
       if (!ply.length) return null;
       const ft = (ply.reduce((a, x) => a + 2 * (x.stock!.w + x.stock!.l), 0) / 12) * (1 + BANDING_WASTE);
       return { items: [{ label: 'Oak veneer edge banding, 3/4" wide, 25 ft roll', qty: Math.max(1, Math.ceil(ft / BANDING_ROLL_FT)) }], note: `${Math.ceil(ft)} ft of edge (perimeter of the ${[...new Set(ply.map((x) => x.name.replace(/\s+[LR]\d*$/, '').toLowerCase()))].join(', ')}, +${Math.round(BANDING_WASTE * 100)}%)` };
@@ -871,11 +871,13 @@ function bomForSpec(parts: Part[], p: Params): Bom {
     const label = `${mm} mm`;
     const isThin = sheets.some((s) => s.label === thinSheet(p).name); // the nest labels the sheet with the plain name; `thin.name` has the inch marks
     // The okoume option is priced for its real thickness: 'okoume-6mm' is the 6 mm sheet (D-80); a 4 mm panelPlyIn is the 4 mm sheet.
-    const priceKey = isThin ? (thin.priceKey === 'okoume-6mm' && thin.thicknessIn < 0.2 ? 'okoume-4mm' : thin.priceKey) : label;
+    const signSheet = !isThin && mm === 3; // D-113: the side signs' laser layers, 1/8" Baltic birch (a class of its own unless the thin sheet is the 3 mm Baltic)
+    const priceKey = isThin ? (thin.priceKey === 'okoume-6mm' && thin.thicknessIn < 0.2 ? 'okoume-4mm' : thin.priceKey) : signSheet ? 'baltic-3mm' : label;
     const price = PLYWOOD_PRICE[priceKey];
     if (!price) { unpriced.push(`plywood ${priceKey}`); continue; }
     const desc = isThin
-      ? `${/plywood/i.test(thin.name) ? thin.name : `${thin.name} plywood`} (${thin.glue} glue), ${thin.sheetWidthIn / 12} x ${thin.sheetLengthIn / 12} ft sheet (the thin sheet: sides, box, lid, signs)`
+      ? `${/plywood/i.test(thin.name) ? thin.name : `${thin.name} plywood`} (${thin.glue} glue), ${thin.sheetWidthIn / 12} x ${thin.sheetLengthIn / 12} ft sheet (the thin sheet: sides, box, lid)`
+      : signSheet ? `Baltic birch plywood, 1/8" (3 mm), laser grade, one sheet (the side signs: two ovals and two design layers; a sheet far bigger than the ${sheets[0]?.placements.length ?? 4} small pieces need, so ask for a laser-ply panel instead)`
       : `Marine okoume plywood (BS 1088), ${label}, 4 x 8 ft (the deck and seat back)`;
     plywood.push(line('Plywood', priceKey, desc, sheets.length, price, {
       vendor: price.source.split(/[,(]/)[0].trim(), // the shop itself (Aircraft Spruce, The Wood Yard): the full source and link are on the price

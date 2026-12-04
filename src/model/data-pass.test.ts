@@ -1,13 +1,12 @@
 /**
  * Phase 4 data pass (Eric 2026-10-13): what the shop drawings exposed in the model. The rail step angle, one bolt per hold-down position, the cuts the instructions need to locate
- * (king-beam nut slot, handle-post relief groove, backing-strip holes, backer counterbores), the brake pad screws, the sign-backer inserts, the lid frame corners, the developed rail
+ * (king-beam nut slot, handle-post relief groove, backing-strip holes, backer counterbores), the brake pad screws, the lid frame corners, the developed rail
  * length, and the weather-aware stainless words.
  */
 import { describe, expect, it } from 'vitest';
 import { buildModel } from '.';
 import { computeLayout } from './layout';
 import { defaultParams, WEATHER_SPEC } from '../params';
-import { sideRibStations } from './side-ribs';
 import { toLocal } from './joinery';
 import { planLamination } from '../build/cutlist';
 import { worldAABB } from './bounds';
@@ -119,19 +118,6 @@ describe('brake shoe', () => {
       for (const a of sp.at!) {
         const d = Math.min(...sf.at!.map((b) => Math.hypot(a[0] - b[0], a[2] - b[2]))); // across the shoe, ignoring the height between the faces
         expect(d).toBeGreaterThanOrEqual(0.5 - 1e-6);
-      }
-    }
-  });
-});
-
-describe('sign knob ribs (D-85)', () => {
-  it('have their insert mouths at the web\'s inside face (through the band-strip filler into the rib), so the knob engages the insert over its full 0.27 in', () => {
-    for (const tag of ['L', 'R']) for (const n of [4, 1]) {
-      const rib = get(`side-rib-${tag}${n}`);
-      const j = rib.joints!.find((q) => q.type === 'threaded-insert')!;
-      for (const a of j.at!) {
-        const w = toModel(rib.transform, a);
-        expect(Math.abs(w[1])).toBeCloseTo(sideRibStations(p, L)[n === 4 ? 3 : 0].yIn + L.sideBand, 6);
       }
     }
   });

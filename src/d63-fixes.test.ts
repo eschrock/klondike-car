@@ -1,6 +1,6 @@
 /**
  * Phase 3c-8 (D-63): the last buildability fixes (build review round 2, 8/10). Each block pins one fix: the seat-back latch pins (2 in up the panel, blind holes sized from the stop-block outline,
- * hinge/pin backer pads butted to the joist), the 5/8 in socket access holes, the deck side clearance, the glue-up posture, the strip lengths, the sign standoff and knob screws, the crest
+ * hinge/pin backer pads butted to the joist), the 5/8 in socket access holes, the deck side clearance, the glue-up posture, the strip lengths, the crest
  * strip length, the insert depth, the grab-board head backing and the refreshed notes.
  */
 import { describe, expect, it } from 'vitest';
@@ -10,10 +10,7 @@ import { buildModel } from './model';
 import { computeLayout, sideTopAt } from './model/layout';
 import { worldAABB } from './model/bounds';
 import { HULL_STEP } from './model/build-utils';
-import { SIGN_PROUD_IN } from './model/build-utils';
 import { GRIP_BACKING_H_IN, GRIP_BACKING_T_IN, GRIP_CAP_T_IN, HINGE_BACKER_THICK_IN, INSERT_VENEER_MIN_IN, LATCH_HOLE_WALL_MIN_IN, PIN_LEN_IN, PIN_R_IN, gripBackingLen, hingeBacker, latchGeometry, seatBackSupport } from './model/seat';
-import { signKnobPlan } from './model/body';
-import { makeCtx } from './model/build-utils';
 import { SOCKET_ACCESS_HOLE_IN, SOCKET_SCREW_HEAD_IN, SOCKET_SCREW_WASHER_IN } from './model/handle';
 import { runChecks } from './analysis';
 import { seatBackLoads } from './analysis/seat';
@@ -193,26 +190,6 @@ describe('the glue-up posture and the strip lengths', () => {
   });
 });
 
-describe('S4: the sign standoff and knob screws', () => {
-  const kn = signKnobPlan(makeCtx(defaults));
-  it('the knob screw is the longest 1/8 in length that leaves 1/8 in of wood behind its tip, and engages at least 0.2 in of the insert', () => {
-    expect(kn.standoffIn).toBeCloseTo(L.side - L.sideBand - defaults.panelPlyIn + SIGN_PROUD_IN, 9);
-    expect(kn.standoffIn).toBeGreaterThan(0.234);
-    expect(kn.lenIn).toBeCloseTo(0.875, 9);
-    expect(kn.engagedIn).toBeGreaterThanOrEqual(0.2);
-    expect(kn.engagedIn).toBeLessThanOrEqual(kn.insertLenIn);
-    expect(kn.tipShortIn).toBeGreaterThanOrEqual(0.125);
-    expect(kn.lenIn).toBeCloseTo(kn.stackIn + kn.engagedIn, 9);
-  });
-  it('the sign joints and notes carry the standoff discs and the 7/8 in screw; the 1 in screw is gone', () => {
-    const j = get('sign-L').joints!.find((q) => q.type === 'knob')!;
-    expect(j.size).toMatch(/#10-32 × 0\.875 in thumb-knob screw/);
-    expect(j.size).toMatch(/standoff disc/);
-    expect(get('sign-L').notes).toMatch(/standoff discs/);
-    expect(j.size).not.toMatch(/× 1 in thumb-knob/);
-  });
-});
-
 describe('S7: the crest strip spans the gap between the blocks', () => {
   it('is 13.5 in long (it was 6.7), end to end with both stop blocks, and held off the lid-hinge leaves', () => {
     const strip = worldAABB(get('seat-crest-strip'));
@@ -267,9 +244,10 @@ describe('S9: the grab-board screw heads', () => {
     expect(gripBackingLen(defaults.grabBoardLengthIn)).toBeGreaterThan(5);
     expect(GRIP_BACKING_H_IN).toBe(1.25);
   });
-  it('the sign hangs 1/16 in proud of the band face', () => {
-    const s = worldAABB(get('sign-L'));
-    expect(s.min[1]).toBeCloseTo(L.hwC + L.side + SIGN_PROUD_IN, 6);
+  it('the sign (two 1/8" layers on the web) stands a hair proud of the band faces (D-113)', () => {
+    const s = worldAABB(get('sign-art-L'));
+    expect(s.max[1]).toBeCloseTo(L.hwC + L.side - L.sideBand + 2 * defaults.signLayerIn, 6);
+    expect(s.max[1] - (L.hwC + L.side)).toBeLessThan(1 / 16);
   });
 });
 

@@ -343,6 +343,7 @@ export function endGrainAreaIn2(part: Part): number {
 export function finishMaterial(part: Part, p?: Params): FinishMaterial | undefined {
   if (part.group === 'reference' || part.kind === 'reference' || part.payload) return undefined;
   if (part.kind === 'purchased' || part.kind === 'metal' || part.kind === 'printed') return undefined;
+  if (/^sign-(base|art)-/.test(part.id)) return undefined; // D-113: painted by hand before they are glued on: outside the dye and epoxy schedule (a spar-urethane topcoat goes over the paint)
   const m = part.material.toLowerCase();
   // D-73: a part made of the thin sheet in effect is classed by thinSheet(p) (white oak plywood is NOT okoume, and it takes the stain of the solid oak); the 12 mm deck and
   // seat back are classed by their own material text.
@@ -373,11 +374,10 @@ export const SHOW_RULES: ReadonlyArray<{ re: RegExp; show: number | 'web'; why: 
   { re: /^side-[LR]-gunwale-cap$/, show: 1, why: 'gunwale cap strip: its top is the middle of the rail (its sides and bottom are glued in the slot)' },
   { re: /^bow-bulkhead$/, show: 1, why: 'bow end and the rider\'s foot brace' },
   { re: /^transom-rear$/, show: 0.5, why: 'outside shows, the inside faces the hull and the box' },
-  { re: /^(transom-backer|sign-backer|sign-standoff|seat-hinge-backer|storage-turn-block|storage-strip-end|flag-block|brake-backer|brake-pivot-block|brake-knee)/, show: 0, why: 'backer or block behind something else' },
+  { re: /^(transom-backer|seat-hinge-backer|storage-turn-block|storage-strip-end|flag-block|brake-backer|brake-pivot-block|brake-knee)/, show: 0, why: 'backer or block behind something else' },
   { re: /^storage-turn-button-/, show: 1, why: 'the lid turn-buttons on the transom: in view and handled' },
   { re: /^side-rib-/, show: 1, why: 'side ribs and their knees stand inside the hull above the deck: the rider and the cargo see the inner face and edges (the glued back is credited off)' },
   { re: /^box-tie-/, show: 0, why: 'oak spacer between a rib and the storage box side: out of sight' },
-  { re: /^sign-[LR]$/, show: 0.5, why: 'plate on the web: front shows, back is hidden' },
   { re: /^(rail|joist|axle-hanger)-/, show: 0, why: 'frame under the deck' },
   { re: /^(king-beam|beam-F|beam-R)$/, show: 0, why: 'beams under the hull' },
   { re: /^bridle-tongue$/, show: 1, why: 'exposed and handled' },

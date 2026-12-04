@@ -8,11 +8,11 @@
  * and threaded inserts + knobs for everything that comes off (D-9).
  */
 import { joistId } from './frame';
-import { bowWebAsBuilt, rearWebAsBuilt, thinSheet, WEATHER_SPEC, type Params } from '../params';
-import { frac64, SIDES, type Ctx, stainless, insertMat, INSERT_DRILL_IN } from './build-utils';
+import { bowWebAsBuilt, rearWebAsBuilt, WEATHER_SPEC, type Params } from '../params';
+import { frac64, SIDES, type Ctx, stainless } from './build-utils';
 export { frac64 };
 import { sideTopAt } from './layout';
-import { SCUPPER_BELOW_SURFACE_IN, scupperSites, signBackerPlan, signKnobPlan } from './body';
+import { SCUPPER_BELOW_SURFACE_IN, scupperSites } from './body';
 import { worldAABB } from './bounds';
 import { pickWoodScrew, screwMinBite, screwText } from './rear-mount';
 
@@ -131,9 +131,6 @@ export function toLocal(m: Mat4, pt: Vec3): Vec3 {
   const col = (c: number): Vec3 => [m[c * 4], m[c * 4 + 1], m[c * 4 + 2]];
   const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   return [0, 1, 2].map((c) => dot(d, col(c)) / dot(col(c), col(c))) as Vec3;
-}
-function toModel(m: Mat4, l: Vec3): Vec3 {
-  return [m[0] * l[0] + m[4] * l[1] + m[8] * l[2] + m[12], m[1] * l[0] + m[5] * l[1] + m[9] * l[2] + m[13], m[2] * l[0] + m[6] * l[1] + m[10] * l[2] + m[14]];
 }
 
 interface Pair {
@@ -417,29 +414,15 @@ export function applyJoinery(ctx: Ctx, parts: Part[]): void {
     }
   }
 
-  // ── Signs (D-57, D-62, build 3c M4): four thumb-knob screws through the thin web into threaded inserts in two OAK BACKING STRIPS glued inside the web; nothing is screwed into the ply alone ──
-  for (const { tag } of SIDES) {
-    const sign = byId.get(`sign-${tag}`);
-    if (!sign || sign.geometry.type !== 'box') continue;
-    const { dx, dz } = signBackerPlan(ctx);
-    const kn = signKnobPlan(ctx);
-    const pts = ([[-dx, -dz], [dx, -dz], [-dx, dz], [dx, dz]] as const).map(([x, z]) => toModel(sign.transform, [x, 0, z]));
-    const backers = [`sign-backer-${tag}1`, `sign-backer-${tag}2`].filter(has);
-    pts.forEach((pt, i) => {
-      const bk = backers[i % 2 === 0 ? 0 : 1] ?? backers[0]; // the points go left-lower, right-lower, left-upper, right-upper: even = the left strip
-      if (bk) add({
-        a: sign.id, b: bk, typeA: 'knob', typeB: 'threaded-insert',
-        size: `#10-32 × ${kn.lenIn} in thumb-knob screw through a 7/32 clearance hole in the sign, a ${frac64(kn.standoffIn)}" oak standoff disc (epoxied to the sign back) and the ${thinSheet(p).nominal} web: ${frac64(kn.engagedIn)}" into the insert, tip ${frac64(kn.tipShortIn)}" short of the back of the strip`, sizeB: `#10-32 × 5/16 ${insertMat(p)} threaded insert (epoxied) in a blind ${frac(INSERT_DRILL_IN)} in hole in the oak backing strip inside the web`,
-        pts: [pt], ptsB: [[pt[0], Math.sign(pt[1]) * (hw + bandT), pt[2]]], // the insert's mouth is on the backer's outboard face, against the web
-        noteA: 'Sign comes off for transport (D-9). The screw goes through the web into the oak backing strip; nothing grips the thin ply alone (build 3c M4).',
-      });
-    });
-  }
-  for (const { s, tag } of SIDES) for (const bk of [`sign-backer-${tag}1`, `sign-backer-${tag}2`]) {
-    const b = byId.get(bk);
-    if (!b) continue;
-    const bb = worldAABB(b);
-    add({ a: bk, b: `side-${tag}-web`, typeA: 'glue', size: 'thickened epoxy, full face, on the inside of the thin web', pts: [[(bb.min[0] + bb.max[0]) / 2, s * (hw + bandT), (bb.min[2] + bb.max[2]) / 2]], noteA: 'Glued on the bench with the side assembly, before the sides go into the jig.' });
+  // ── Signs (D-57, D-113): the oval layer is epoxied flat to the web between the bands, and the design layer to the oval layer; no fasteners ──
+  for (const { s, tag } of SIDES) {
+    const base = byId.get(`sign-base-${tag}`), art = byId.get(`sign-art-${tag}`);
+    if (!base || !art) continue;
+    const yFace = (part: Part, outer: boolean): number => { const bb = worldAABB(part); return outer ? (s > 0 ? bb.max[1] : bb.min[1]) : (s > 0 ? bb.min[1] : bb.max[1]); };
+    const bb = worldAABB(base);
+    const xm = (bb.min[0] + bb.max[0]) / 2, zm = (bb.min[2] + bb.max[2]) / 2;
+    if (has(`side-${tag}-web`)) add({ a: base.id, b: `side-${tag}-web`, typeA: 'glue', size: 'thickened epoxy, full face, on the web between the gunwale band and the chine band', pts: [[xm, yFace(base, false), zm]], noteA: 'D-113: both layers are painted and sealed first with the glue faces left bare; the glue face of the web is scuffed and wiped.' });
+    add({ a: art.id, b: base.id, typeA: 'glue', size: 'epoxy, full face, the two layers lined up on the artwork', pts: [[xm, yFace(art, false), zm]], noteA: 'D-113: the design layer goes on the outer face of the oval layer; weight it flat until the epoxy cures.' });
   }
 
   // ── Write both sides of every pair ──

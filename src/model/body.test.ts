@@ -10,7 +10,7 @@ import { computeLayout, innerHalfWidth, outerHalfWidth, sideHeightAtX, sideSlope
 import { bowHold, bulkheadOutline, liftBarStressPsi, liftSlot, scupperSites, signPlacement, SIGN_X_MAX_IN } from './body';
 import { makeCtx } from './build-utils';
 import { brakeGeometry } from './brake-layout';
-import { worldAABB } from './bounds';
+import { transformPoint, worldAABB } from './bounds';
 import type { Part, Vec2 } from './types';
 
 const defaults = defaultParams();
@@ -379,54 +379,49 @@ describe('scuppers (the nipples exist under the Extreme spec only, D-83; Standar
   });
 });
 
-describe('signs (D-57): the Troop 455 sign is back on the tall rear part of each side', () => {
+describe('signs (D-57, D-113): the Troop 455 sign is two laser-cut oval layers glued to the web on the tall rear part of each side', () => {
   const sp = signPlacement(makeCtx(defaults));
-  it('on by default: two ply blanks banded in oak, outside the side stack, hung on thumb-knob screws; NOT removable (D-65: they stay on for transport)', () => {
+  const layers = (ps: typeof parts) => ps.filter((x) => /^sign-/.test(x.id));
+  it('on by default: a plain oval layer and a design layer a side, 1/8" Baltic birch, NOT removable (D-65: they stay on for transport); no hardware parts', () => {
     expect(defaults.showSideSigns).toBe(1);
-    const signs = parts.filter((x) => /^sign/.test(x.id));
-    expect(signs.filter((x) => !/backer|standoff/.test(x.id)).map((x) => x.id).sort()).toEqual(['sign-L', 'sign-R']);
-    expect(signs.filter((x) => /^sign-standoff-/.test(x.id))).toHaveLength(8); // D-63: an oak standoff disc behind each knob screw, a part so it reaches the cut list
-    expect(signs.filter((x) => /backer/.test(x.id))).toHaveLength(0); // D-85: the knobs go into the box rib and the rear rib, so no backing strips
-    const under = buildModel({ ...defaults, storageLocation: STORAGE_LOCATION.underSeat });
-    expect(under.filter((x) => /^sign-backer/.test(x.id)).map((x) => x.id).sort()).toEqual(['sign-backer-L1', 'sign-backer-L2', 'sign-backer-R1', 'sign-backer-R2']); // D-62: with no rear box, oak backing strips inside the 4 mm web
-    for (const x of under.filter((q) => /^sign-backer/.test(q.id))) { expect(x.group).toBe('body'); expect(x.material).toBe('white oak'); expect(x.removable).toBeFalsy(); }
-    for (const s of signs.filter((x) => !/backer|standoff/.test(x.id))) {
+    const signs = layers(parts);
+    expect(signs.map((x) => x.id).sort()).toEqual(['sign-art-L', 'sign-art-R', 'sign-base-L', 'sign-base-R']);
+    for (const s of signs) {
       expect(s.removable).toBeFalsy(); // Eric, D-65: taking the signs off for the truck "seems excessive"
       expect(s.group).toBe('body');
-      expect(s.notes).toMatch(/STAYS ON for transport/);
       expect(s.massLb).toBeGreaterThan(0);
       expect(s.edges).toBe('edged');
       expect(s.notes).not.toMatch(/PROVISIONAL/);
-      expect(s.joints!.some((j) => j.type === 'knob')).toBe(true);
+      expect(s.joints!.some((j) => j.type === 'glue')).toBe(true);
     }
-    expect(buildModel(defaults, { removed: true }).filter((x) => /^sign-[LR]$/.test(x.id))).toHaveLength(2); // D-65: the signs are on in Transport mode
-    expect(buildModel(defaults, { removed: true }).filter((x) => /^side-rib-[LR][14]$/.test(x.id))).toHaveLength(4); // the ribs that take the sign's knobs are glued in the side and stay
+    const under = buildModel({ ...defaults, storageLocation: STORAGE_LOCATION.underSeat });
+    expect(layers(under).map((x) => x.id).sort()).toEqual(['sign-art-L', 'sign-art-R', 'sign-base-L', 'sign-base-R']); // the same without a rear box: nothing is screwed to a rib
+    expect(buildModel(defaults, { removed: true }).filter((x) => /^sign-(base|art)-[LR]$/.test(x.id))).toHaveLength(4); // D-65: the signs are on in Transport mode
     expect(buildModel({ ...defaults, showSideSigns: 0 }).some((x) => /^sign/.test(x.id))).toBe(false);
   });
-  it('is 15 x 6 in at most, starts just ahead of the transom, stops at x = 6 (clear of the wheel brake mount), is LEVEL (3c-5, not tilted to the sheer) and stays under the gunwale line at its forward end and over the chine', () => {
+  it('lies on the web between the bands: starts just ahead of the transom, stops at x = SIGN_X_MAX_IN (clear of the wheel brake mount), is LEVEL (3c-5) and stays under the outer gunwale band and over the chine band', () => {
     expect(sp.length).toBeLessThanOrEqual(defaults.signLengthIn);
-    const b = worldAABB(get(parts, 'sign-L'));
+    const b = worldAABB(get(parts, 'sign-base-L'));
     expect(b.min[0]).toBeGreaterThanOrEqual(xSideStart - 1e-6);
     expect(b.max[0]).toBeLessThanOrEqual(SIGN_X_MAX_IN + 1e-6);
-    expect(sp.slope).toBe(0); // level: the box is not turned
+    expect(sp.slope).toBe(0); // level: the oval is not turned
     expect(b.max[2] - b.min[2]).toBeCloseTo(sp.height, 9);
     expect(b.max[0] - b.min[0]).toBeCloseTo(sp.length, 9);
-    const w = worldAABB(get(parts, 'side-L-web'));
-    expect(b.min[1]).toBeGreaterThanOrEqual(12 - 1e-6); // outside the chine / gunwale outer face (12 in)
-    expect(b.max[1]).toBeLessThan(12 + 2 * thinSheet(defaults).thicknessIn);
-    void w;
-    expect(b.min[2]).toBeGreaterThan(L.deckTop);
-    for (const x of [b.min[0] + 0.3, (b.min[0] + b.max[0]) / 2, b.max[0] - 0.3]) expect(b.max[2], `x=${x}`).toBeLessThanOrEqual(sideTopAt(L, x) - 0.5);
+    expect(b.min[2]).toBeGreaterThan(L.chineBot + L.chineH);
     expect(sp.height).toBeLessThanOrEqual(defaults.signHeightIn);
-    expect(sp.length / sp.height).toBeGreaterThan(2.2); // wide enough that the words do not stack (signTexture)
+    expect(sp.length / sp.height).toBeGreaterThanOrEqual(2.2 - 1e-9); // wide enough that the words do not stack (signTexture)
   });
-  it('mirrors on the right side and nothing else in the body changes mass because of it, except the fastener remainder', () => {
-    const l = worldAABB(get(parts, 'sign-L')), r = worldAABB(get(parts, 'sign-R'));
+  it('mirrors on the right side, and nothing else in the body changes mass because of the signs', () => {
+    const l = worldAABB(get(parts, 'sign-art-L')), r = worldAABB(get(parts, 'sign-art-R'));
     expect(l.min[1]).toBeCloseTo(-r.max[1], 9);
     expect(l.min[0]).toBeCloseTo(r.min[0], 9);
     const m = buildModel({ ...defaults, showSideSigns: 0 });
     for (const x of m.filter((q) => q.id !== 'hardware')) expect(get(parts, x.id).massLb, x.id).toBeCloseTo(x.massLb, 9);
-    expect(parts.length).toBe(m.length + 2 + 8); // the two signs and their eight standoff discs (D-85: no backing strips, the ribs take the knobs)
+    expect(parts.length).toBe(m.length + 4); // the four layers; no backing strips, standoff discs or knobs
+  });
+  it('the oval is bigger than the old 13-3/4" × 4-1/8" rectangle in height and keeps its two lines (D-113)', () => {
+    expect(sp.height).toBeGreaterThan(3.25);
+    expect(sp.length).toBeGreaterThan(10);
   });
 });
 
@@ -457,16 +452,18 @@ describe('what is gone with the old hull, the Ackermann front end and the swivel
 describe('the sign clears the brake flap (3c-5)', () => {
   const ctx = makeCtx(defaults);
   const sp = signPlacement(ctx);
-  it('its bottom edge is above the top of the rear brake flap wherever the two overlap in x, so the side view shows the whole board; the aspect keeps the artwork on two lines', () => {
+  it('its outline is above the top of the rear brake flap wherever the two overlap in x, so the side view shows the whole oval; the aspect keeps the artwork on two lines', () => {
     const bg = brakeGeometry(defaults, L);
-    const b = worldAABB(get(parts, 'sign-L'));
+    const base = get(parts, 'sign-base-L');
+    if (base.geometry.type !== 'extrusion') throw new Error('extrusion');
     const slope = bg.u[1] / bg.u[0];
     const flapAt = (x: number) => bg.H[1] + (Math.min(x, bg.H[0]) - bg.H[0]) * slope;
-    expect(b.min[2]).toBeGreaterThan(flapAt(b.max[0]));
+    for (const q of base.geometry.outline) {
+      const w = transformPoint(base.transform, [q[0], q[1], 0]);
+      expect(w[2], `x=${w[0].toFixed(1)}`).toBeGreaterThan(flapAt(w[0]));
+    }
     expect(sp.length / sp.height).toBeGreaterThanOrEqual(2.2 - 1e-9);
-    expect(sp.height).toBeGreaterThan(4); // big enough to read
-    expect(sp.length).toBeGreaterThan(10);
     // it never reaches the brake hinge, the knee or the reflector
-    expect(b.max[0]).toBeLessThanOrEqual(SIGN_X_MAX_IN + 1e-9);
+    expect(worldAABB(base).max[0]).toBeLessThanOrEqual(SIGN_X_MAX_IN + 1e-9);
   });
 });

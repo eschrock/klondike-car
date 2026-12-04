@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TileNoise } from './noise';
+import { SIGN_OVAL_EXP } from '../model/body';
 
 /**
  * Procedural surface textures, drawn once on canvases (no image files, so the single-file build stays self-contained).
@@ -179,7 +180,7 @@ export function pebbleBump(kind: 'vinyl' | 'rubber'): THREE.CanvasTexture {
 export const SIGN_LINES = { top: 'TROOP 455', bottom: 'WILDERNESS RANGERS' } as const;
 
 /** Superellipse exponent of the sign outline (2 = ellipse; 2.6 = a fuller "plank oval" like the concept renders). */
-export const SIGN_SHAPE_EXP = 2.6;
+export const SIGN_SHAPE_EXP = SIGN_OVAL_EXP;
 
 /** Board shape of the sign: a rounded-oval plank (superellipse) or a rounded rectangle. */
 export type SignShape = 'oval' | 'rounded';
