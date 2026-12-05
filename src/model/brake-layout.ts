@@ -196,7 +196,7 @@ export interface BrakeGeom {
   /** Board: start/end distance along u from the pin, length, thickness, width (full), and its center in the applied pose. */
   board: { s0: number; s1: number; len: number; thick: number; w: number; c: V2 };
   /** Plan of the Shaper-cut flap: tongue width, the stations (along u from the pin) where the flare starts and the full width is reached, and the pivot block. */
-  plan: { wTongue: number; sShoulder: number; sFull: number; blockT: number; blockLen: number; hPin: number };
+  plan: { wTongue: number; sShoulder: number; sFull: number; blockT: number; blockLen: number; hPin: number; /** D-114: the tongue's center across the flap from the flap's center, + outboard */ tongueOff: number };
   /** Shoe block outline (applied pose, x–z) and its width across. */
   shoe: { outline: V2[]; w: number; area: number };
   /** Swing from released to applied (rad, CCW), the drop of the foot point over the stroke (in) and the horizontal foot arm (pin to foot). */
@@ -249,7 +249,10 @@ export const atPose = (g: Pick<BrakeGeom, 'H' | 'theta'>, s: number, q: V2): V2 
 export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
   const r = L.r;
   const O: V2 = [0, r];
-  const yW = p.rearTrackIn / 2;
+  // D-114: as built, the flap and pad center on the tire as measured from the rail's outer face, and the knee keeps its measured reach.
+  const asBuilt = p.brakeAsMeasured === 1;
+  const yFace = L.hwC + L.side;
+  const yW = asBuilt ? yFace + p.brakeWheelFromFaceIn : p.rearTrackIn / 2;
   const tw = p.tireWidthIn;
   const alpha = p.brakePadAngleDeg * RAD;
   const tp = p.brakePadThickIn;
@@ -295,7 +298,11 @@ export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
   const sShoulder = (xp - kneeRearX) / Math.cos(sigma) + SHOULDER_CLEAR_IN;
   const sPadC = dot2(sub(C, P), u);
   const sFull = Math.max(sShoulder + 2, sPadC - p.brakePadLengthIn / 2 - 0.5);
-  const plan = { wTongue, sShoulder, sFull, blockT, blockLen: p.brakePivotEndIn + sShoulder, hPin };
+  // D-114: as built, the pocket's outboard face is the knee's outboard edge, so the tongue centers there less half the slot, and shifts across the flap by tongueOff (+ = outboard).
+  const slotHalf = wTongue / 2 + p.brakePivotSlotClearIn;
+  const yTongueC = asBuilt ? yFace + p.brakeKneeAcrossIn - slotHalf : yW;
+  const tongueOff = yTongueC - yW;
+  const plan = { wTongue, sShoulder, sFull, blockT, blockLen: p.brakePivotEndIn + sShoulder, hPin, tongueOff };
 
   // Shoe block: between the pad's top arc and the board's underside plane, with vertical ends.
   const underZ = (x: number) => (c - v[0] * x) / v[1];
@@ -325,12 +332,11 @@ export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
   const footDrop = rot2(F, H, -theta)[1] - F[1];
 
   // ── y layers ──
-  const yFace = L.hwC + L.side;
   const railT = p.railThicknessIn;
   const yRailIn = yFace - railT;
   const y: BrakeY = {
     wheel: yW, tireIn: yW - tw / 2, tireOut: yW + tw / 2,
-    flap: [yW - bw / 2, yW + bw / 2], tongue: [yW - wTongue / 2, yW + wTongue / 2], pad: [yW - padW / 2, yW + padW / 2],
+    flap: [yW - bw / 2, yW + bw / 2], tongue: [yTongueC - wTongue / 2, yTongueC + wTongue / 2], pad: [yW - padW / 2, yW + padW / 2],
     face: yFace, railIn: yRailIn, backerIn: yRailIn - p.brakeBackerThickIn,
     eye: yW - bw / 2 + EYE_INSET_IN, anchor: yFace - p.brakeBungeeAnchorInsetIn,
   };
@@ -369,9 +375,8 @@ export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
   const kneeLay = kneeLayers(kx0, kx1);
   // ── Pull-pin pivot (D-65, D-77): the flap's tongue (with the pivot block on it) enters a POCKET in the rear of the knee arm, open at the rear and (D-77: the outboard ear is cut away) at the
   //    outboard side, with oak above it (the roof) and below it (the floor). The pin goes through the stainless strap on the open side, the tongue and block, and blind into the inboard ear. ──
-  const slotHalf = wTongue / 2 + p.brakePivotSlotClearIn;
-  const ySlot: [number, number] = [yW - slotHalf, yW + slotHalf];
-  const yOut = Math.max(ySlot[1], yFace + legT + 0.25); // D-77: the arm ends at the pocket's outboard face (no ear, no stub ahead of it); kept outboard of the leg on a body wider than the track
+  const ySlot: [number, number] = [yTongueC - slotHalf, yTongueC + slotHalf];
+  const yOut = asBuilt ? yFace + p.brakeKneeAcrossIn : Math.max(ySlot[1], yFace + legT + 0.25); // D-77: the arm ends at the pocket's outboard face (no ear, no stub ahead of it); kept outboard of the leg on a body wider than the track
   const earIn = ySlot[0] - yFace;
   // The pocket is deep enough for the tongue's nose to clear its end through the WHOLE swing (D-66): the nose end face is square to the board (tilted by the flap slope), so its top corner (on the
   // pivot block) is the farthest forward; turn the four corners of the tongue + block stack about the pin from the applied pose to the released one and add the slot clearance to the farthest.
@@ -462,6 +467,7 @@ export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
   const chock = { psi, tangent, xToe, xBack, height: hC, width: p.brakeChockWidthIn, poly: cpoly, eyeX, kneeEye: [eyeX, zb] as V2, chockEye: [xBack, hC] as V2, heelAngle: Math.atan2(hC, xBack - xToe) };
 
   if (!why && !(ratioCrit > 0)) why = 'no lever ratio';
+  if (!why && Math.abs(plan.tongueOff) > board.w / 2 - wTongue / 2 - 0.25) why = 'the knee pocket is too far from the tire center for the flap tongue to reach it';
   if (!why && !(H[0] > r + 0.2)) why = 'the pivot pin is not ahead of the tire';
   if (!why && !(xEnd < H[0] - 4)) why = 'the flap is too short';
   if (!why && !(stop.lenApp < stop.lenRel)) why = 'the stop cord would not go slack when the tread is pressed';
@@ -483,31 +489,41 @@ export function flapHalfWidth(g: Pick<BrakeGeom, 'plan' | 'board'>, s: number): 
   return tongue + (full - tongue) * t * t * (3 - 2 * t);
 }
 
+/** D-114: how far the flap's center line at station `s` sits across from the tire's (the flap's) center, in the local frame of side `sgn`: the tongue's offset ahead of the flare, fading out through it with the same S-curve. */
+export function flapTongueShift(g: Pick<BrakeGeom, 'plan'>, s: number, sgn: 1 | -1 = 1): number {
+  const { sShoulder, sFull, tongueOff } = g.plan;
+  const off = sgn * tongueOff;
+  if (!off || s <= sShoulder) return off;
+  if (s >= sFull) return 0;
+  const t = (s - sShoulder) / (sFull - sShoulder);
+  return off * (1 - t * t * (3 - 2 * t));
+}
+
 /**
  * The flap's plan outline in the board's own frame (x forward along the board, centered on the board's middle; y across, 0 on the tire's center line; CCW): the tongue nose with small
  * corner radii, the S-curved flare, the full width over the tire and the foot end with larger corner radii. This is the Shaper Origin cut line (D-65); the thickness is the board thickness.
  */
-export function flapOutline(g: Pick<BrakeGeom, 'plan' | 'board'>): V2[] {
+export function flapOutline(g: Pick<BrakeGeom, 'plan' | 'board'>, sgn: 1 | -1 = 1): V2[] {
   const { s0, s1, len } = g.board;
   const sMid = (s0 + s1) / 2;
   const X = (s: number) => -(s - sMid); // station -> local x (forward = toward the pivot)
   const rn = Math.min(FLAP_NOSE_CORNER_IN, g.plan.wTongue / 2 - 0.01), rr = Math.min(FLAP_REAR_CORNER_IN, g.board.w / 2 - 0.01);
   const N = 24;
-  const sides: Array<{ s: number; w: number }> = [];
+  const sides: Array<{ s: number; lo: number; hi: number }> = [];
   // stations along one side from the rear straight edge to the nose straight edge
   const sEdgeR = s1 - rr, sEdgeN = s0 + rn;
   // The stations are even along the side PLUS the two where the flare starts and ends, so the outline has a vertex exactly where the tongue ends (the overlap boxes of D-66 then cut the tongue from the flare).
   const stations = [...Array.from({ length: N + 1 }, (_, i) => sEdgeR + ((sEdgeN - sEdgeR) * i) / N), g.plan.sShoulder, g.plan.sFull].filter((s) => s <= sEdgeR + 1e-9 && s >= sEdgeN - 1e-9).sort((a, b) => b - a).filter((s, i, a) => i === 0 || Math.abs(s - a[i - 1]) > 1e-6);
-  for (const s of stations) sides.push({ s, w: flapHalfWidth(g, s) });
+  for (const s of stations) { const c = flapTongueShift(g, s, sgn), w = flapHalfWidth(g, s); sides.push({ s, lo: c - w, hi: c + w }); }
   const arc = (cx: number, cy: number, r: number, a0: number, a1: number, n = 6): V2[] => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as V2; });
   const pts: V2[] = [];
-  const wR = flapHalfWidth(g, s1), wN = flapHalfWidth(g, s0);
+  const wR = flapHalfWidth(g, s1), cN = flapTongueShift(g, s0, sgn), wN = flapHalfWidth(g, s0);
   // right side (y < 0) rear -> front, CCW starts at the rear-right corner
   pts.push(...arc(X(s1 - rr) , -(wR - rr), rr, Math.PI, 1.5 * Math.PI)); // rear-right corner: from the rear edge (x = rear) to the right side
-  for (const q of sides) pts.push([X(q.s), -q.w]);
-  pts.push(...arc(X(s0 + rn), -(wN - rn), rn, 1.5 * Math.PI, 2 * Math.PI)); // nose-right corner
-  pts.push(...arc(X(s0 + rn), wN - rn, rn, 0, 0.5 * Math.PI)); // nose-left corner
-  for (const q of [...sides].reverse()) pts.push([X(q.s), q.w]);
+  for (const q of sides) pts.push([X(q.s), q.lo]);
+  pts.push(...arc(X(s0 + rn), cN - (wN - rn), rn, 1.5 * Math.PI, 2 * Math.PI)); // nose-right corner
+  pts.push(...arc(X(s0 + rn), cN + wN - rn, rn, 0, 0.5 * Math.PI)); // nose-left corner
+  for (const q of [...sides].reverse()) pts.push([X(q.s), q.hi]);
   pts.push(...arc(X(s1 - rr), wR - rr, rr, 0.5 * Math.PI, Math.PI)); // rear-left corner
   void len;
   return pts.filter((q, i) => { const o = pts[(i + pts.length - 1) % pts.length]; return Math.hypot(q[0] - o[0], q[1] - o[1]) > 1e-6; });
@@ -522,10 +538,11 @@ export const flapLocalX = (g: Pick<BrakeGeom, 'board'>, s: number): number => -(
  * the hole's edge, and `PIVOT_SCREW_EDGE_IN` from the block's rear end and the tongue's edges. That leaves a short band along the flap (about 1/3 in at the defaults), so the screws
  * are spread across the tongue, alternating between the forward and the rearward edge of the band.
  */
-export function pivotBlockScrewPoints(g: Pick<BrakeGeom, 'board' | 'plan'>, n: number, pinDiaIn: number, screwDiaIn: number): V2[] {
+export function pivotBlockScrewPoints(g: Pick<BrakeGeom, 'board' | 'plan'>, n: number, pinDiaIn: number, screwDiaIn: number, sgn: 1 | -1 = 1): V2[] {
   const xPin = flapLocalX(g, 0);
   const xFwd = xPin - (pinDiaIn / 2 + PIVOT_HOLE_CLEAR_IN / 2 + PIVOT_SCREW_WOOD_IN + screwDiaIn / 2);
   const xRear = Math.min(xFwd, flapLocalX(g, g.plan.sShoulder) + PIVOT_SCREW_EDGE_IN);
   const yMax = Math.max(0, g.plan.wTongue / 2 - PIVOT_SCREW_EDGE_IN - 0.05);
-  return Array.from({ length: n }, (_, i): V2 => [i % 2 === 0 ? xFwd : xRear, n === 1 ? 0 : -yMax + (2 * yMax * i) / (n - 1)]);
+  const yc = sgn * g.plan.tongueOff; // D-114: on the tongue's center line
+  return Array.from({ length: n }, (_, i): V2 => [i % 2 === 0 ? xFwd : xRear, yc + (n === 1 ? 0 : -yMax + (2 * yMax * i) / (n - 1))]);
 }

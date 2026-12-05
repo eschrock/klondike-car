@@ -1625,6 +1625,22 @@ const defs = {
     note: 'The oak outrigger that carries the hinge sits ahead of the tire; the bolt columns spread over this depth. D-74: 2-1/8 in = 3 layers of 3/4 in (4/4) face-laminated, less the 1/8 in cleanup (was 2-1/2 in).',
   },
 
+  brakeAsMeasured: {
+    label: 'Brake: fit to the wheels and knees as built', group: 'brake', unit: '',
+    default: 0, min: 0, max: 1, step: 1, status: 'explore', ref: 'D-114',
+    options: [{ value: 0, label: 'Design (the as-built knee and flap files are an extra download)' }, { value: 1, label: 'As built' }],
+    note: 'D-114: at Design the model keeps the design brake (the flap and the pocket centered on the design track). The Laser and Shaper tabs carry extra knee and flap files fitted to the two measurements below. As built puts them in the model itself.',
+  },
+  brakeWheelFromFaceIn: {
+    label: 'Brake: measured rear tire center from the rail face', group: 'brake', unit: 'in',
+    default: 3.5, min: 2, max: 6, step: 0.0625, status: 'locked', ref: 'D-114',
+    note: 'D-114 (Eric, 2026-12-05, measured on the assembled sled): the rear tire spans 2 in to 5 in out from the rail\'s outer face, so its center is 3-1/2 in out. The as-built flap and pad are centered there.',
+  },
+  brakeKneeAcrossIn: {
+    label: 'Brake: knee reach as built (rail face to outboard edge)', group: 'brake', unit: 'in',
+    default: 4, min: 2.5, max: 6, step: 0.0625, status: 'locked', ref: 'D-114',
+    note: 'D-114 (Eric, 2026-12-05): the glued knee blocks are finished 4 in across. The as-built knee keeps that reach, its pocket open at the outboard edge, and the flap tongue shifts across the flap to line up with the pocket.',
+  },
   brakeKneeLegIn: {
     label: 'Knee leg thickness (against the hull)', group: 'brake', unit: 'in',
     default: 1.75, min: 1.25, max: 3, step: 0.25, status: 'assumed', ref: 'D-57, D-60',

@@ -30,6 +30,7 @@ Where the design stands (2026-10-14). The sled itself is in [DESIGN.md](../DESIG
 - **As-measured widths and a deeper bow notch (D-111, 2026-11-24).** The as-measured bulkhead and transom are cut to the hull's measured outside widths plus 3/32" to sand flush: 18-15/32" at the bow, 23-29/32" at the rear. The bow web ends are notched 3/8" (was 1/4"). At least 13/64" of oak around every slot.
 - **End dados 9/32" deep (D-112, 2026-11-25).** The web and deck dados in the transom and the bulkhead are 1/32" deeper than the 1/4" stubs (0.281"), so the ends seat on the band ends.
 - **Brake pin keeper (D-113, 2026-12-05).** A 1/8" × 3/4" × 3-1/8" stainless plate screwed over the pivot pin's end (two more #8 × 1-1/4" pan-head screws through the strap) replaces the hitch-pin clip; the pin is headless and cut to stop 1/32" inside the strap. Empty mass 120.8 lb.
+- **Brake fitted as built (D-114, 2026-12-05).** The design is unchanged. The Laser and Shaper tabs add as-built knee templates (the 4"-wide outline, and a pocket strip notched on both edges for either knee) and left and right flap files and a flap template, with the flap centered on the tire as measured (3-1/2" out from the rail face) and its tongue 3/16" inboard to meet the pocket at the knee's 4" outboard edge.
 - Waiting on Eric: the open choices below, measured Tacoma bed dimensions (Q-1), and the yard calls in the open items.
 
 ## Open items and parked ideas

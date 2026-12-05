@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildModel } from '../model';
 import { defaultParams } from '../params';
 import { bowAsMeasuredFiles } from './as-measured';
+import { brakeGeometry, flapOutline } from '../model/brake-layout';
+import { computeLayout } from '../model/layout';
 import { BuildData } from './package';
 import { analyzeShaperPart, shaperFiles } from './shaper-svg';
 import { distToPoly } from './svg-util';
@@ -20,7 +22,7 @@ describe('D-106: the as-measured bow bulkhead is an extra file; the design stays
     expect(doms.length).toBe(2);
     for (const m of doms) { expect(m.bit).toBe('1/4 in'); expect(m.label).toMatch(/one plunge of the 1\/4" bit/); }
     expect(alt.features.find((f) => /side-L-web/.test(f.label))!.label).toMatch(/0\.288 wide/);
-    expect(d.shaper.filter((f) => f.alternate).length).toBe(2); // the bulkhead and the transom (D-108)
+    expect(d.shaper.filter((f) => f.alternate).length).toBe(4); // the bulkhead, the transom (D-108) and the two as-built brake flaps (D-114)
     expect(d.laser.find((f) => f.id === 'end-templates')).toBeDefined();
     const tpl = d.laser.find((f) => f.id === 'bulkhead-template-as-measured')!;
     expect(tpl.pieces.length).toBe(1);
@@ -43,7 +45,7 @@ describe('D-106: the as-measured bow bulkhead is an extra file; the design stays
     expect(p.bowWebNotchIn).toBe(0.375);
   });
   it('no extra file for an end that is not measured, or already as measured in the model', () => {
-    const names = (q: typeof p) => bowAsMeasuredFiles(q).shaper.map((f) => f.fileName);
+    const names = (q: typeof p) => bowAsMeasuredFiles(q).shaper.map((f) => f.fileName).filter((n) => !n.startsWith('brake-'));
     expect(names({ ...p, bowWebGapIn: 0 })).toEqual(['transom-rear-as-measured.svg']);
     expect(names({ ...p, bowAsMeasured: 1 })).toEqual(['transom-rear-as-measured.svg']);
     expect(names({ ...p, rearWebGapIn: 0 })).toEqual(['bow-bulkhead-as-measured.svg']);
@@ -63,5 +65,36 @@ describe('D-106: the as-measured bow bulkhead is an extra file; the design stays
     expect(alt.heightIn).toBeLessThan(18.5); // the short side fits the laser bed for the template
     const tpl = d.laser.find((f) => f.id === 'transom-template-as-measured')!;
     expect(tpl.pieces.length).toBe(1);
+  });
+});
+
+describe('D-114: the brake fitted to the wheels and the knees as built is an extra set of files', () => {
+  const p = defaultParams();
+  it('as built, the knee reaches 4 in, the pocket ends at its outboard edge and the flap centers on the measured tire, its tongue shifted to the pocket', () => {
+    const q = { ...p, brakeAsMeasured: 1 };
+    const g = brakeGeometry(q, computeLayout(q));
+    expect(g.ok).toBe(true);
+    expect(g.knee.yOut - g.y.face).toBeCloseTo(q.brakeKneeAcrossIn, 9);
+    expect(g.pivot.ySlot[1]).toBeCloseTo(g.knee.yOut, 9);
+    expect((g.y.flap[0] + g.y.flap[1]) / 2 - g.y.face).toBeCloseTo(q.brakeWheelFromFaceIn, 9);
+    expect((g.y.tongue[0] + g.y.tongue[1]) / 2 - g.y.face).toBeCloseTo(3.3125, 9);
+    expect(g.plan.tongueOff).toBeCloseTo(-0.1875, 9);
+    // the outline's tongue sits inboard on each side's flap (left: local -y; right: local +y)
+    for (const sgn of [1, -1] as const) {
+      const o = flapOutline(g, sgn);
+      const nose = Math.max(...o.map((pt) => pt[0]));
+      const ys = o.filter((pt) => pt[0] > nose - 0.3).map((pt) => pt[1]);
+      expect(sgn * (Math.max(...ys) + Math.min(...ys)) / 2).toBeCloseTo(-0.1875, 6);
+    }
+    const d = brakeGeometry(p, computeLayout(p));
+    expect(d.plan.tongueOff).toBe(0);
+  });
+  it('the Laser and Shaper lists add the as-built knee templates (outline and the two-sided pocket strip), the flap template and both flaps', () => {
+    const r = bowAsMeasuredFiles(p);
+    expect(r.shaper.map((f) => f.fileName).filter((n) => n.startsWith('brake-'))).toEqual(['brake-flap-L-as-built.svg', 'brake-flap-R-as-built.svg']);
+    const knee = r.laser.find((f) => f.id === 'brake-knee-template-as-built')!;
+    expect(knee.pieces.length).toBe(2);
+    expect(r.laser.some((f) => f.id === 'brake-flap-template-as-built')).toBe(true);
+    expect(bowAsMeasuredFiles({ ...p, brakeAsMeasured: 1 }).laser.some((f) => /brake/.test(f.id))).toBe(false);
   });
 });

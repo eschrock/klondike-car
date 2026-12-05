@@ -175,7 +175,8 @@ export function buildBrakeAt(ctx: Ctx, s: number, movingOnly = false): Part[] {
     const shoeFit = pickWoodScrew(8, shoeThickIn, g.board.thick);
     const padFit = pickWoodScrew(8, g.pad.thick - 0.125, shoeThickIn + g.board.thick);
     const xBlockMid = flapLocalX(g, (bF.s0 + g.plan.sShoulder) / 2);
-    const blockScrews = pivotBlockScrewPoints(g, nBlockScrews, p.brakePivotPinDiaIn, sd);
+    const blockScrews = pivotBlockScrewPoints(g, nBlockScrews, p.brakePivotPinDiaIn, sd, sgn);
+    const yTongueLocal = sgn * g.plan.tongueOff; // D-114: the tongue's center line on the flap (0 unless the brake is fitted as built)
     // Shoe screws and glue: along the shoe's top face (the flap underside), at 1/4 and 3/4 of its length, on the center line, drilled up from the underside.
     const shoeXs = g.shoe.outline.map((q) => q[0]);
     const shoeX0 = Math.min(...shoeXs), shoeX1 = Math.max(...shoeXs);
@@ -194,11 +195,11 @@ export function buildBrakeAt(ctx: Ctx, s: number, movingOnly = false): Part[] {
       const o3: Vec3 = [c[0] - (b.thick / 2) * vUp[0], yc, c[1] - (b.thick / 2) * vUp[1]];
       const nBS = Math.round(p.brakePivotBlockScrews);
       const flap = profilePart(ctx, {
-        id: `brake-flap-${tag}`, partNo: 'brake-flap', name: `Brake flap ${tag} (white oak fender)`, group: 'brake', mat: 'oak', outline: flapOutline(g), depth: b.thick, basis: 'xy', origin: [0, 0, 0],
+        id: `brake-flap-${tag}`, partNo: 'brake-flap', name: `Brake flap ${tag} (white oak fender)`, group: 'brake', mat: 'oak', outline: flapOutline(g, sgn), depth: b.thick, basis: 'xy', origin: [0, 0, 0],
         grain: 'x', stock: { t: b.thick, w: b.w, l: b.len }, step: STEP.brake, fab: 'shaper-origin', removable: true, explode: [-0.4, sgn * 0.5, 1],
         joints: [
-          { type: 'pin', to: `brake-pivot-pin-${tag}`, count: 1, diaIn: p.brakePivotPinDiaIn, size: `1 x ${f2(p.brakePivotPinDiaIn)}" ${stainless(p)} clevis pin through the tongue (and the pivot block on it), double shear with the knee ears`, at: [[flapLocalX(g, 0), 0, b.thick - g.plan.hPin]] },
-          { type: 'glue', to: `brake-pivot-block-${tag}`, count: 1, note: 'epoxy over the whole face of the block on the tongue', at: [[xBlockMid, 0, b.thick]] },
+          { type: 'pin', to: `brake-pivot-pin-${tag}`, count: 1, diaIn: p.brakePivotPinDiaIn, size: `1 x ${f2(p.brakePivotPinDiaIn)}" ${stainless(p)} clevis pin through the tongue (and the pivot block on it), double shear with the knee ears`, at: [[flapLocalX(g, 0), yTongueLocal, b.thick - g.plan.hPin]] },
+          { type: 'glue', to: `brake-pivot-block-${tag}`, count: 1, note: 'epoxy over the whole face of the block on the tongue', at: [[xBlockMid, yTongueLocal, b.thick]] },
           { ...screw(`brake-pivot-block-${tag}`, nBS, `${nBS} x ${screwText(blockFit)}" ${stainless(p)} flat-head screws down through the block into the tongue`, `all behind the pin, at least ${PIVOT_SCREW_WOOD_IN} in of oak between a screw and the cross-hole edge, alternating across the tongue`, blockFit), at: blockScrews.map(([x, y]): Vec3 => [x, y, b.thick]) },
           { ...screw(`brake-shoe-${tag}`, 2, `2 x ${screwText(shoeFit)}" ${stainless(p)} screws up through the shoe block into the flap, glued with epoxy`, 'the screws and the glue take the pad friction', shoeFit), at: shoeScrewX.map((x): Vec3 => [x, 0, 0]) },
           { type: 'glue', to: `brake-shoe-${tag}`, count: 1, note: 'epoxy, full face of the shoe block on the underside', at: [[shoeGlueX, 0, 0]] },
@@ -225,10 +226,10 @@ export function buildBrakeAt(ctx: Ctx, s: number, movingOnly = false): Part[] {
       const nBS = Math.round(p.brakePivotBlockScrews);
       add1(box(ctx, {
         id: `brake-pivot-block-${tag}`, partNo: 'brake-pivot-block', name: `Brake pivot block ${tag} (white oak)`, group: 'brake', mat: 'oak', step: STEP.brake, grain: 'x', fab: 'table-saw', removable: true,
-        size: [sB - sA, pl.wTongue, pl.blockT], center: [cp[0], yc, cp[1]], rot: { y: -(g.sigma - phi) }, explode: [-0.2, sgn * 0.3, 1.2],
+        size: [sB - sA, pl.wTongue, pl.blockT], center: [cp[0], yc + yTongueLocal, cp[1]], rot: { y: -(g.sigma - phi) }, explode: [-0.2, sgn * 0.3, 1.2],
         joints: [
           { type: 'glue', to: `brake-flap-${tag}`, count: 1, note: 'epoxy, full face on the flap tongue' },
-          { ...screw(`brake-flap-${tag}`, nBS, `${nBS} x ${screwText(blockFit)}" ${stainless(p)} flat-head screws down through the block into the tongue`, undefined, blockFit), at: blockScrews.map(([x, y]): Vec3 => [x - xBlockMid, y, pl.blockT / 2]) },
+          { ...screw(`brake-flap-${tag}`, nBS, `${nBS} x ${screwText(blockFit)}" ${stainless(p)} flat-head screws down through the block into the tongue`, undefined, blockFit), at: blockScrews.map(([x, y]): Vec3 => [x - xBlockMid, y - yTongueLocal, pl.blockT / 2]) },
           { type: 'pin', to: `brake-pivot-pin-${tag}`, count: 1, diaIn: p.brakePivotPinDiaIn, size: `${f2(p.brakePivotPinDiaIn)}" clevis pin hole across, ${f2(g.plan.hPin)}" below the flap top surface` },
         ],
         notes: `White oak block ${f2(sB - sA)}" x ${f2(pl.wTongue)}" x ${f2(pl.blockT)}" (a scrap of 5/8" stock), on top of the flap tongue from its nose to the start of the flare. It deepens the tongue to ${f2(b.thick + pl.blockT)}" so the ${f2(p.brakePivotPinDiaIn)}" pin hole has ${f2(g.pivot.edgeTongueUp)}" of oak above and ${f2(g.pivot.edgeTongueDown)}" below it. Glue and screw it on, then drill the pin hole through block and tongue together with the knee clamped to them. The block enters the pocket in the knee with the tongue and stays under the pocket's oak roof (${f2(g.pivot.zPocketTop - g.pivot.zTongueTop)}" clear of it, so the flap can swing). ${REMOVE_NOTE}`,
