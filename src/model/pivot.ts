@@ -155,14 +155,16 @@ export function buildPivot(ctx: Ctx): Part[] {
   }
 
   // ── Thrust disc: UHMW disc lying directly on the axle beam (turns with it), screwed up to the king beam (fixed). The tongue no longer lies under it (D-58). ──
+  // D-116: cut on the Shaper from the 1/2" UHMW plate Eric already has, so the bore is exactly centered on the 3" outline; the three screw holes and their counterbores come from the joint (joinery.ts).
   {
     const od = p.kingThrustOdIn, t = p.kingThrustThickIn;
-    const z = b.top + t / 2;
+    const circle = (r: number, n = 96): Vec2[] => Array.from({ length: n }, (_, i): Vec2 => [r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n)]);
     const vol = Math.PI * ((od / 2) ** 2 - (kd / 2 + 0.03) ** 2) * t;
     parts.push(mk({
-      id: 'king-thrust', partNo: 'king-thrust', name: 'Kingpin thrust disc (UHMW)', group: 'front-end', kind: 'purchased', material: 'UHMW polyethylene disc',
-      geometry: { type: 'cylinder', radius: od / 2, length: t }, transform: translation(kx, 0, z), massLb: (vol / 1728) * UHMW_PCF, body: 'chassis', fab: 'buy', step: STEP.gear, explode: [0, 0, 0.6],
-      sourcing: { vendor: `McMaster-Carr (UHMW-PE sheet ${frac(t)}" thick, cut a ${f2(od)}" disc with a ${f2(kd + 0.06)}" bore; or a bought ${f2(od)}" UHMW thrust washer). Screwed to the underside of the king beam, the axle beam turns under it. Check the bearing pressure at the supplier's PV limit (king-bearing row)` },
+      id: 'king-thrust', partNo: 'king-thrust', name: 'Kingpin thrust disc (UHMW)', group: 'front-end', kind: 'purchased', material: 'UHMW polyethylene plate',
+      geometry: { type: 'extrusion', outline: circle(od / 2), holes: [circle(kd / 2 + 0.03)], depth: t }, transform: translation(kx, 0, b.top), massLb: (vol / 1728) * UHMW_PCF, body: 'chassis', fab: 'shaper-origin', step: STEP.gear, explode: [0, 0, 0.6],
+      stock: { t, w: od, l: od },
+      sourcing: { vendor: `UHMW-PE plate, ${frac(t)}" thick (Eric has it; McMaster or an eBay 6" × 12" sheet otherwise). Cut on the Shaper: a ${f2(od)}" disc with a ${f2(kd + 0.06)}" bore and three counterbored screw holes. Screwed to the underside of the king beam, the axle beam turns under it. Check the bearing pressure at the supplier's PV limit (king-bearing row)` },
       notes: `The thrust bearing (D-56, D-58): the king beam bears down through this ${f2(od)}" × ${frac(t)}" disc onto the TOP of the axle beam, which turns under it. It carries the static front load and the tilt of the tow pull; the one-wheel roll of a bump goes through the roll pads instead. UHMW against oak, no grease needed (wipe off sand). Its top face is the king beam bottom (z ${f2(L.king.bot)}"); the clamp plates on the beam top (to z ${f2(b.top + p.axleProudIn + p.clampPlateThickIn)}") pass under the king beam with ${f2(L.king.bot - b.top - p.axleProudIn - p.clampPlateThickIn)}" to spare.`,
     }));
   }
@@ -197,18 +199,21 @@ export function buildPivot(ctx: Ctx): Part[] {
   //    one-wheel bump (the beam tips, a pad meets the rail), so the kingpin only locates. ──
   for (const { s, tag } of SIDES) {
     const t = p.rollPadThickIn, w = p.rollPadWidthIn, l = p.rollPadLenIn;
-    const vol = w * l * t;
+    const vol = w * l * t - p.rollPadReliefWidthIn * p.rollPadReliefDepthIn * l; // D-117: less the tube relief slot
     const sc = [-1, 1].map((k) => k * Math.min(0.58, w / 2 - 0.2));
     const padFit = pickWoodScrew(8, t, b.depth);
     const padBite = padFit.lenIn - padFit.gripIn;
     (beam.joints ??= []).push({ type: 'screw', to: `roll-pad-${tag}`, count: 2, diaIn: SCREW_DIA_IN[8], fit: padFit, size: `2 × ${screwText(padFit)} ${stainless(p)} flat-head screws down through the pad (${frac(t)}") and ${f2(padBite)} in into the oak beside the stub axle groove`, at: sc.map((x) => [x, s * p.rollPadRadiusIn, b.depth / 2] as [number, number, number]), note: 'the pad lies on the beam top' });
+    const stubRod = parts.find((q) => q.id === `axle-F${tag}`);
+    if (stubRod) (stubRod.joints ??= []).push({ type: 'pin', to: `roll-pad-${tag}`, count: 1, size: 'runs in the roll pad\'s relief slot, not touching it', note: 'the rod stands proud of the beam top (D-117)' });
     parts.push(mk({
       id: `roll-pad-${tag}`, partNo: 'roll-pad', name: `Roll pad ${tag} (UHMW)`, group: 'front-end', kind: 'purchased', material: 'UHMW polyethylene',
-      geometry: { type: 'box', size: [w, l, t] }, transform: translation(kx, s * p.rollPadRadiusIn, b.top + p.axleProudIn + t / 2), massLb: (vol / 1728) * UHMW_PCF, body: 'front-axle', fab: 'table-saw', step: STEP.gear,
+      geometry: { type: 'box', size: [w, l, t] }, transform: translation(kx, s * p.rollPadRadiusIn, b.top + t / 2), massLb: (vol / 1728) * UHMW_PCF, body: 'front-axle', fab: 'table-saw', step: STEP.gear,
       explode: [0, s * 0.3, 0.8],
-      sourcing: { vendor: `McMaster-Carr (UHMW-PE sheet ${frac(t)}" thick, cut ${f2(w)}" × ${f2(l)}"; 2 × ${screwText(padFit)} ${stainless(p)} flat-head screws into the axle beam beside the stub axle groove; a layer of packing tape under the pad sets the running gap)` },
-      joints: [{ type: 'screw', to: 'beam-F', count: 2, diaIn: SCREW_DIA_IN[8], fit: padFit, size: `2 × ${screwText(padFit)} ${stainless(p)} flat-head screws, countersunk, through the pad and ${f2(padBite)} in into the oak beside the stub axle groove`, at: sc.map((x) => [x, 0, 0] as [number, number, number]), note: 'the pad lies on the axle beam top (and over the flush stub axle); the screws are beside the groove' }],
-      notes: `Roll pad (D-58): ${f2(w)}" × ${f2(l)}" × ${frac(t)}" UHMW on the axle beam top, centered ${f2(p.rollPadRadiusIn)}" from the kingpin. The rail bottom is ${f2(L.deckBot - L.railDepthF - L.beamF.top - p.axleProudIn)}" above the top of the axle tube here (beamRailClearIn; the tube stands ${f2(p.axleProudIn)}" proud of the beam top, and the pad's underside is modeled level with the tube top, so shim it ${f2(p.axleProudIn)}" off the beam with packing tape or UHMW offcut), so the pad leaves a running gap of about ${f2(L.deckBot - L.railDepthF - L.beamF.top - p.axleProudIn - t)}" (set with tape or shims, ${f2(p.rollPadGapMinIn)}" to 1/8"). In normal running the pads do not touch; when one wheel hits a bump the axle rolls a fraction of a degree and the pad on the high side meets the rail underside, which carries the roll couple into the hull. UHMW on oak: no grease. Wipe off sand.`,
+      sourcing: { vendor: `Planed down from Eric's 1/2" UHMW plate to ${frac(t)}", cut ${f2(w)}" × ${f2(l)}" on the table saw, with a ${frac(p.rollPadReliefWidthIn)}" wide × ${frac(p.rollPadReliefDepthIn)}" deep relief slot across the underside, the full length (D-117); 2 × ${screwText(padFit)} ${stainless(p)} flat-head screws into the axle beam beside the stub axle groove` },
+      joints: [{ type: 'screw', to: 'beam-F', count: 2, diaIn: SCREW_DIA_IN[8], fit: padFit, size: `2 × ${screwText(padFit)} ${stainless(p)} flat-head screws, countersunk, through the pad and ${f2(padBite)} in into the oak beside the stub axle groove`, at: sc.map((x) => [x, 0, 0] as [number, number, number]), note: 'the pad lies on the axle beam top, its relief slot over the stub axle; the screws are beside the groove' },
+        { type: 'hole', to: `axle-F${tag}`, count: 1, size: `${frac(p.rollPadReliefWidthIn)}" wide × ${frac(p.rollPadReliefDepthIn)}" deep relief slot along the whole underside, centered across the ${f2(w)}" width (table saw, D-117)`, at: [[0, 0, -t / 2]], note: 'the axle rod stands proud of the beam top and runs in the slot without touching the pad', cut: { kind: 'relief', lo: [-p.rollPadReliefWidthIn / 2, -l / 2, -t / 2], hi: [p.rollPadReliefWidthIn / 2, l / 2, -t / 2 + p.rollPadReliefDepthIn], what: 'clears the axle rod' } }],
+      notes: `Roll pad (D-58, D-117): ${f2(w)}" × ${f2(l)}" × ${frac(t)}" UHMW on the axle beam top, centered ${f2(p.rollPadRadiusIn)}" from the kingpin. A ${frac(p.rollPadReliefWidthIn)}" wide × ${frac(p.rollPadReliefDepthIn)}" deep slot runs the full ${f2(l)}" length of the underside, centered across the ${f2(w)}" width: the axle tube stands ${f2(p.axleProudIn)}" proud of the beam top and runs in the slot with ${f2(p.rollPadReliefDepthIn - p.axleProudIn)}" to spare, so the pad bears on the oak beside the tube, not on the tube. The rail bottom is ${f2(L.deckBot - L.railDepthF - L.beamF.top)}" above the beam top here (beamRailClearIn plus the tube's proud height), so the pad leaves a running gap of about ${f2(L.deckBot - L.railDepthF - L.beamF.top - t)}" (window ${f2(p.rollPadGapMinIn)}" to 1/8"); no shim. In normal running the pads do not touch; when one wheel hits a bump the axle rolls a fraction of a degree and the pad on the high side meets the rail underside, which carries the roll couple into the hull. UHMW on oak: no grease. Wipe off sand.`,
     }));
   }
 

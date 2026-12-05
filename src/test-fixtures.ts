@@ -44,6 +44,7 @@ export const PRE_D66: Partial<Params> = {
  */
 export const PRE_D71: Partial<Params> = {
   axleDiameterIn: 0.75, wheelBoreIn: 0.75, hubLengthIn: 2.28, wheelMass10Lb: 2.8, clampPlateWidthIn: 1.5, axleProudIn: 0.05,
+  rollPadThickIn: 0.3, // D-117: the pad now lies on the beam top, so 0.3 keeps this fixture's 0.10 in running gap (0.35 + 0.05 proud - 0.30)
 };
 
 /**

@@ -83,8 +83,7 @@ describe('bom', () => {
     // The wheel is a researched, quoted price (Harbor Freight, 2026-10-12, D-71); the roll pads and the bridle sleeve were not found and keep their estimates
     expect(purchased.find((l) => l.key === 'wheel')!.basis).toBe('quoted');
     expect(purchased.find((l) => l.key === 'wheel')!.qty).toBe(4);
-    expect(purchased.find((l) => l.key === 'roll-pad')!.basis).toBe('estimate');
-    expect(purchased.find((l) => l.key === 'roll-pad')!.notes).toMatch(/not found in the 2026-10-12 research/);
+    expect(purchased.find((l) => l.key === 'roll-pad')!.basis).toBe('owned'); // D-117: planed from Eric's plate
     // Table prices carry their own basis: Eric's vendor quotes (the plywood, 4/4, 8/4, 12/4 oak) and the researched prices are quoted, the rest estimates
     expect(b.sections.find((x) => x.id === 'plywood')!.lines.every((l) => l.basis === 'quoted')).toBe(true);
     const metal = b.sections.find((x) => x.id === 'metal')!.lines;
@@ -273,10 +272,10 @@ describe('bom', () => {
     expect(boltLengthFromStack(g.part, g.j, byId)).toBe(2);
     expect(jointItems(g.part, { ...g.j, size: '0.25" 316 button-head cap screws, 3 columns' }, byId)[0].label).toBe('316 button-head cap screw 1/4-20 x 2"');
     // (the hanger bolts are the hold-down angle's upright bolts, recorded once with their length in the text: no stack fallback needed)
-    // roll pad: 1/4 pad + 3/4 bite
+    // roll pad: 9/32 pad + 3/4 bite (D-117) rounds up to the 1-1/4 stock length
     const rp = byId.get('beam-F')!, rj = rp.joints!.find((q) => q.to === 'roll-pad-L')!;
-    expect(screwLengthFromStack(rp, rj, byId)).toBe(1);
-    expect(jointItems(rp, { ...rj, size: '#10 316 flat-head screws up through the pad' }, byId)[0].label).toBe('316 wood screw #10 x 1"');
+    expect(screwLengthFromStack(rp, rj, byId)).toBe(1.25);
+    expect(jointItems(rp, { ...rj, size: '#10 316 flat-head screws up through the pad' }, byId)[0].label).toBe('316 wood screw #10 x 1-1/4"');
     // thrust disc: 1/2 UHMW + 3/4 bite
     const kb = byId.get('king-beam')!, kj = kb.joints!.find((q) => q.to === 'king-thrust')!;
     expect(screwLengthFromStack(kb, kj, byId)).toBe(1.25);

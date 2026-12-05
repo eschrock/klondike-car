@@ -348,7 +348,7 @@ describe('D-71: the solid 5/8 in rod (Eric)', () => {
     const steps = assemblySteps(parts, defaults);
     const text = steps.flatMap((s) => s.instructions).join(' ');
     expect(text).toMatch(/5\/8" wide × 19\/32" deep, so the 5\/8" rod stands 1\/32" proud/);
-    expect(text).toMatch(/bearing on the stub \(1\/32" above the beam face\)/); // the roll pad sits on the proud stub (assembly review round 1); it was "shimmed 1/32 off the beam"
+    expect(text).toMatch(/the stub stands 1\/32" above the beam face and does not touch the pad/); // D-117: the pad lies on the beam top with a relief slot over the stub
     expect(text).toMatch(/5\/8" bore on the 5\/8" rod/);
     expect(text).not.toMatch(/0\.63" bore/);
     expect(text).not.toMatch(/DOM tube/);
