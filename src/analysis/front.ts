@@ -192,7 +192,7 @@ export function rollPadPatch(ctx: Ctx): PadPatch {
 /** Running gap (in) between the top of a roll pad and the rail bottom over the swing (the rail is railDepthFront deep where the beam passes under it). */
 export function rollPadGap(ctx: Ctx): number {
   const { p, L } = ctx;
-  return L.deckBot - L.railDepthF - (L.beamF.top + p.rollPadThickIn); // D-114: the pad lies on the beam top (a relief slot clears the tube, which stands axleProudIn proud of it)
+  return L.deckBot - L.railDepthF - (L.beamF.top + p.rollPadThickIn); // D-115: the pad lies on the beam top (a relief slot clears the tube, which stands axleProudIn proud of it)
 }
 
 /** The thrust disc: its annulus, and the part of it that touches the axle beam top (a strip as wide as the beam, whatever the steering angle: the disc is round). */

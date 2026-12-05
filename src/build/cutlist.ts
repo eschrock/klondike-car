@@ -1193,7 +1193,7 @@ const cap1 = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) 
 
 /**
  * One name for a row of identical parts (a cut-list row, a BOM cut line): what its members share, without one instance's side or number. "Side box rib, left" + "Side box rib, right" -> "Side box rib";
- * "Sign backing strip L1" ... "R2" -> "Sign backing strip"; "rear left axle clamp plate" + "Front right axle clamp plate 1" -> "Axle clamp plate" (the words the names end with in common).
+ * "Brake knee backer L" / "R" -> "Brake knee backer"; "rear left axle clamp plate" + "Front right axle clamp plate 1" -> "Axle clamp plate" (the words the names end with in common).
  * Members that carry a plain number keep them, so a reviewer can find them in the drawings: "Crossmember 2", "Crossmember 3", "Crossmember 4" -> "Crossmembers 2, 3, 4". With `keepPosition` an
  * "L2" / "R2" keeps its digit ("Rib knee 2"): the caller asks for it when two different rows would otherwise get the same name.
  */

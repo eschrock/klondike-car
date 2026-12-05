@@ -158,7 +158,8 @@ describe('M3 / S11 / materials', () => {
   });
   it('the shaped flat parts go to the Shaper Origin: deck, webs, grab boards, bulkhead, brake flaps, the seat-back panel; the plain rectangles are sawn (D-86)', () => {
     for (const id of ['deck', 'side-L-web', 'seat-grip-L', 'bow-bulkhead', 'brake-flap-L', 'seat-back-panel']) expect(get(id).fab, id).toBe('shaper-origin');
-    for (const id of ['storage-end-fore', 'storage-side-L', 'storage-lid', 'sign-L']) expect(get(id).fab, id).toBe('table-saw');
+    for (const id of ['storage-end-fore', 'storage-side-L', 'storage-lid']) expect(get(id).fab, id).toBe('table-saw');
+    for (const id of ['sign-base-L', 'sign-art-L']) expect(get(id).fab, id).toBe('shaper-origin'); // D-113: the sign ovals are laser-cut flat parts
     expect(parts.filter((x) => x.fab === 'cnc')).toEqual([]);
   });
   it('the sheet goods name their sources and the Baltic birch fallback, the solid-oak stocks and the finishing stack', () => {
@@ -169,7 +170,7 @@ describe('M3 / S11 / materials', () => {
     expect(n).toMatch(/Standard is exterior spar urethane over the show faces.*Extreme is the epoxy saturation coat and marine spar varnish \(D-83\)\. The stain under either is stainShowFaces \(D-99/); // D-99: the stain is its own setting
     expect(n).not.toMatch(/pre-stain conditioner/);
   });
-  it('S5: the UHMW parts are catalog thicknesses (1/2 in disc; D-114: the pads are planed to 9/32 in from the plate) and the kingpin order is a stock length', () => {
+  it('S5: the UHMW parts are catalog thicknesses (1/2 in disc; D-115: the pads are planed to 9/32 in from the plate) and the kingpin order is a stock length', () => {
     expect(defaults.kingThrustThickIn).toBe(0.5);
     expect(defaults.rollPadThickIn).toBe(0.28125);
     expect(get('kingpin').sourcing!.vendor).toMatch(/stock length/);

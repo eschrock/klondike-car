@@ -295,8 +295,7 @@ describe('part drawings read their sizes from the cut list (readability round 2)
     expect(head(knee.svg)).not.toContain(`${fin.finalText} (T × W × L`);
     for (const s of sheets) {
       const f = cl.finished.find((q) => q.ids.includes(s.partId));
-      if (f && f.partNo !== 'brake-knee' && f.partNo !== 'sign-standoff') expect(head(s.svg), s.partId).toContain(`final ${f.finalText} (T × W × L`);
-      if (f && f.partNo === 'sign-standoff') expect(head(s.svg), s.partId).toMatch(/final 3\/4(&quot;|")? dia × 9\/32/); // a disc reads as a diameter and a thickness (2026-10-24: 9/32" with the 5 mm white oak sides as bought; 1/4" before)
+      if (f && f.partNo !== 'brake-knee') expect(head(s.svg), s.partId).toContain(`final ${f.finalText} (T × W × L`);
     }
     const d = partDims(parts.find((x) => x.id === 'brake-knee-L')!, parts, p);
     expect(d.size).toBe(fin.finalText);
@@ -449,7 +448,7 @@ describe('the bridle tongue drawing agrees with its own offsets table and with t
 });
 
 describe('no drawing lists the same hole twice (D-93)', () => {
-  it('a hole position appears once per drawing: the sign shows its 4 knob holes once, and both signs are identical', () => {
+  it('a hole position appears once per drawing (D-113: the sign layers are laser files, not drawings)', () => {
     for (const s of sheets) {
       const seen = new Map<string, string>();
       for (const f of (s.features ?? []).filter((x) => x.kind === 'hole' && !/access hole/.test(x.text))) for (const pos of f.positions ?? []) {
@@ -458,8 +457,7 @@ describe('no drawing lists the same hole twice (D-93)', () => {
         seen.set(key, f.label);
       }
     }
-    const sign = sheets.find((s) => s.partNo === 'sign')!;
-    expect(sign.features.filter((x) => x.kind === 'hole').reduce((n, f) => n + f.count, 0)).toBe(4);
-    expect(sign.makeNote).toMatch(/MAKE 2 identical/);
+    // D-113: the sign layers are laser-cut ovals, so they have a laser file and a Shaper file, not a hand-drawn part sheet
+    expect(sheets.some((q) => /^sign-/.test(q.partNo))).toBe(false);
   });
 });

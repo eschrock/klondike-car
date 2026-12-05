@@ -52,7 +52,7 @@ describe('Transport mode', () => {
     const t = ids(TRANSPORT_VIEW);
     for (const id of all.filter((q) => BRAKE_KIT_RE.test(q) || isChockKit({ id: q }) || isLightKit({ id: q }))) expect(t, id).not.toContain(id);
     expect(t).not.toContain('seat-back-pad');
-    for (const id of ['sign-L', 'sign-R', 'bridle-tongue', 'bridle-sleeve', 'bridle', 'handle-bar', 'handle-post-L', 'brake-knee-L', 'brake-backer-R']) expect(t, id).toContain(id);
+    for (const id of ['sign-base-L', 'sign-art-L', 'sign-art-R', 'bridle-tongue', 'bridle-sleeve', 'bridle', 'handle-bar', 'handle-post-L', 'brake-knee-L', 'brake-backer-R']) expect(t, id).toContain(id);
     const parts = buildModel(p, { rider: 'none', cargo: false, ...TRANSPORT_VIEW });
     const bar = parts.find((x) => x.id === 'handle-bar')!;
     const up = buildModel(p, { rider: 'none', cargo: false }).find((x) => x.id === 'handle-bar')!;
@@ -61,7 +61,7 @@ describe('Transport mode', () => {
   it('the signs and the tongue are never removed, in any view', () => {
     for (const v of [{ removed: true }, { brakes: false, lights: false, chocks: false }, TRANSPORT_VIEW, { removed: true, seat: 'stowed' as const }]) {
       const t = ids(v);
-      for (const id of ['sign-L', 'sign-R', 'bridle-tongue', 'bridle-sleeve']) expect(t, `${JSON.stringify(v)} ${id}`).toContain(id);
+      for (const id of ['sign-base-L', 'sign-art-L', 'sign-base-R', 'sign-art-R', 'bridle-tongue', 'bridle-sleeve']) expect(t, `${JSON.stringify(v)} ${id}`).toContain(id);
     }
   });
 });

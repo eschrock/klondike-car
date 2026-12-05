@@ -428,20 +428,15 @@ const defs = {
     note: 'Oak chine and gunwale band height (D-62: the bands are glued on both faces of the full-height 4 mm web, no grooves; the inner chine band is shorter by the deck gap, which makes the deck rabbet). The free web between the bands is the side height less twice this.',
   },
   // ── Hull detail: captured ply, joinery, lift handles, finger guard, signs (Phase 3 workstream B, D-35…D-37) ──
-  signBackerThickIn: {
-    label: 'Sign backing strip thickness (oak, inside the side web)', group: 'body', unit: 'in',
-    default: 0.5, min: 0.375, max: 0.75, step: 0.0625, status: 'assumed', ref: 'D-62, build 3c M4',
-    note: 'D-62: nothing is screwed into the 4 mm web (a tee-nut in 0.157 in ply has 0.1 in of bite, and a 1 in screw poked into the cabin). Each side sign hangs on two vertical oak backing strips glued on the INSIDE of the web between the chine and gunwale bands, each with two #10-32 threaded inserts (3/8 long) for the knobs. The strips stand this far inboard of the web (0.27 in proud of the inner band faces), at the sign knob stations behind the box. D-63: the knob screw length is derived from this thickness and the 0.234 in sign standoff (7/8 in at the default: sign + standoff disc + web = 0.55 in, 0.33 in into the insert, 1/8 in of wood left behind its tip).',
+  signLayerIn: {
+    label: 'Side sign: thickness of each laser-cut layer', group: 'body', unit: 'in',
+    default: 0.125, min: 0.0625, max: 0.25, step: 0.0078125, status: 'assumed', ref: 'D-113',
+    note: 'D-113 (Eric, 2026-12-04): each side sign is two laser-cut layers of 1/8" Baltic birch epoxied together, a plain oval and a design layer with the lettering cut through it, then glued flat to the web between the gunwale and chine bands. The pair is 1/4" thick, a hair proud of the bands (the bands stand about 0.21 in off the web). MEASURE the sheet with calipers (laser plywood sold as 1/8" runs 3.0 to 3.2 mm).',
   },
-  signInsertLenIn: {
-    label: 'Sign threaded insert length (#10-32, in the rib)', group: 'body', unit: 'in',
-    default: 0.512, min: 0.25, max: 0.787, step: 0.001, status: 'assumed', ref: 'D-85',
-    note: 'The bought insert the sign knobs screw into, set in the box rib and the rear rib: Bolt Depot #23869, a flush-mount (no flange) zinc softwood insert, #10-32, Allen drive, 0.512 in (13 mm) long, $0.20 each (read 2026-10-24 via search). No flange, because it is turned in through the bore in the web; no #10-32 wood insert of 5/16 in is sold. The rib behind the web has about 0.94 in of oak (band-strip filler plus the 3/4 in rib), so the bore (web + insert + 1/16 in) leaves about 0.3 in behind it. The under-seat backing strips (1/2 in) cannot take it. Measure the real insert and set this; confirm its drill size on the bag.',
-  },
-  signStandoffDiscDiaIn: {
-    label: 'Sign standoff disc diameter (oak)', group: 'body', unit: 'in',
-    default: 0.75, min: 0.5, max: 1.25, step: 0.125, status: 'assumed', ref: 'D-63',
-    note: 'The four oak discs epoxied to the back of each sign, one around each knob hole, fill the gap between the sign and the web (the band thickness plus the 1/16 in the sign stands proud of the bands), so the sign cannot flex or be levered across an air gap. 3/4 in is a stock plug cutter (on the drill press, then released from the board on the bandsaw) and bears on about 0.4 sq in of web around the 7/32 in screw hole.',
+  signArtOpenFrac: {
+    label: 'Side sign: share of the design layer cut away', group: 'body', unit: '',
+    default: 0.4, min: 0, max: 0.8, step: 0.05, status: 'assumed', ref: 'D-113',
+    note: 'D-113: the lettering and artwork are cut through the design layer so the oval layer shows in them. The model has no artwork outline, so this share of the layer is taken off its mass (an estimate; the cut file comes from Eric\'s artwork).',
   },
   sideKickLbf: {
     label: 'Side web lean / kick load', group: 'loads', unit: 'lbf',
@@ -568,9 +563,9 @@ const defs = {
     note: 'Hand room under the bow hand-hold; the bow has no box behind it. The hold hangs under the bulkhead crown with liftBarMinIn of oak above (D-69), so its clearance above the deck is sideHeightBowIn + handleBowCrownIn - liftBarMinIn - liftSlotHeightIn (2.875 in at the defaults); the validator errors below this.',
   },
   signLengthIn: {
-    label: 'Side sign blank length', group: 'body', unit: 'in',
+    label: 'Side sign length (oval)', group: 'body', unit: 'in',
     default: 15, min: 8, max: 30, step: 1, status: 'assumed', ref: 'D-9, D-57',
-    note: 'Shortened automatically to fit the tall rear part of the side (the sheer falls away toward the bow) and to stay behind the rear wheel brake mount.',
+    note: 'D-113: the oval is shortened automatically to fit the tall rear part of the side (the sheer falls away toward the bow), to stay behind the rear wheel brake mount, and to lie on the web between the bands. Eric can set the final size once the sled is built.',
   },
   signEndMinXIn: {
     label: 'Side sign: least forward end (inches ahead of the rear axle)', group: 'body', unit: 'in',
@@ -578,8 +573,9 @@ const defs = {
     note: 'D-85: the sign reaches at least this far forward, so the box rib\'s fender washers (on the outside of the gunwale band, up to 1 in ahead of the rib) stay clear under the level sign\'s top edge. The sheer falls toward the bow, so a sign that ends farther forward sits lower. The sign\'s area barely changes (it is boxed in by the brake flap below and the sheer above).',
   },
   signHeightIn: {
-    label: 'Side sign blank height', group: 'body', unit: 'in',
+    label: 'Side sign height (oval)', group: 'body', unit: 'in',
     default: 6, min: 3, max: 10, step: 0.5, status: 'assumed', ref: 'D-9, D-57',
+    note: 'D-113: the tallest oval that fits under the gunwale band and over the brake flap is used, up to this height (the web between the bands is about 7 in tall at the sign\'s forward end).',
   },
   tenonDepthIn: {
     label: 'Loose-tenon depth (thin stock)', group: 'stock', unit: 'in',
@@ -1193,18 +1189,18 @@ const defs = {
   },
   rollPadThickIn: {
     label: 'Roll pad thickness (UHMW)', group: 'steering', unit: 'in',
-    default: 0.28125, min: 0.1875, max: 0.375, step: 0.03125, status: 'assumed', ref: 'D-58, D-62, D-114',
-    note: 'D-114: 9/32 in, planed down from Eric\'s 1/2 in UHMW plate (any thickness under 1/2 in is available, so it is set by the running gap, not by a catalog size). The pad lies on the beam top, not on the tube (it has a relief slot for the tube, rollPadReliefDepthIn), and the rail bottom is beamRailClearIn + axleProudIn above the beam top, so a 9/32 in pad leaves the 0.10 in running gap (window 0.03 to 0.125 in).',
+    default: 0.28125, min: 0.1875, max: 0.375, step: 0.03125, status: 'assumed', ref: 'D-58, D-62, D-115',
+    note: 'D-115: 9/32 in, planed down from Eric\'s 1/2 in UHMW plate (any thickness under 1/2 in is available, so it is set by the running gap, not by a catalog size). The pad lies on the beam top, not on the tube (it has a relief slot for the tube, rollPadReliefDepthIn), and the rail bottom is beamRailClearIn + axleProudIn above the beam top, so a 9/32 in pad leaves the 0.10 in running gap (window 0.03 to 0.125 in).',
   },
   rollPadReliefDepthIn: {
     label: 'Roll pad relief slot depth (for the axle tube)', group: 'steering', unit: 'in',
-    default: 0.0625, min: 0.04, max: 0.1, step: 0.015625, status: 'assumed', ref: 'D-114',
-    note: 'D-114: a slot across the underside of each roll pad, the full length of the pad, so the pad rests on the oak beam top (flat bearing over most of its area) and the axle tube, which stands axleProudIn (0.03 in) proud of the beam, runs in the slot without touching the plastic (0.03 in to spare). Cut on the table saw with a dado stack or two passes.',
+    default: 0.0625, min: 0.04, max: 0.1, step: 0.015625, status: 'assumed', ref: 'D-115',
+    note: 'D-115: a slot across the underside of each roll pad, the full length of the pad, so the pad rests on the oak beam top (flat bearing over most of its area) and the axle tube, which stands axleProudIn (0.03 in) proud of the beam, runs in the slot without touching the plastic (0.03 in to spare). Cut on the table saw with a dado stack or two passes.',
   },
   rollPadReliefWidthIn: {
     label: 'Roll pad relief slot width (for the axle tube)', group: 'steering', unit: 'in',
-    default: 0.6875, min: 0.5, max: 1, step: 0.015625, status: 'assumed', ref: 'D-114',
-    note: 'D-114: the tube is 5/8 in, so 11/16 in leaves 1/32 in either side. Centered across the pad width (fore-aft), over the stub axle groove. The screws sit beside it (validateParams).',
+    default: 0.6875, min: 0.5, max: 1, step: 0.015625, status: 'assumed', ref: 'D-115',
+    note: 'D-115: the tube is 5/8 in, so 11/16 in leaves 1/32 in either side. Centered across the pad width (fore-aft), over the stub axle groove. The screws sit beside it (validateParams).',
   },
   beamRailClearIn: {
     label: 'Clearance from the axle tube top to the shallow front rails', group: 'steering', unit: 'in',
@@ -2178,7 +2174,7 @@ const defs = {
       { value: PLY_SPECIES.okoumeMarine, label: 'Okoume marine (BS 1088)' },
       { value: PLY_SPECIES.balticBirchExterior, label: 'Baltic birch, exterior glue' },
     ],
-    note: 'D-73: this species covers the 12 mm deck and seat-back sheet only; the thin sheet (webs, box, lid, signs) is chosen by thinSheetMaterial. MATERIALS AND SOURCES (Eric, 2026-10-12): the deck and seat back are 12 mm (1/2 in) okoume marine plywood (BS 1088), one FULL 4 x 8 ft sheet from a local supplier (D-68); the thin sheet is 6 mm (D-80). Each side web is one piece. FALLBACK if no okoume: Baltic birch 12 mm for the deck (about 3 to 4 lb heavier at the deck alone; every cut edge and face must be epoxy-sealed, it is exterior-glue only, not marine). Solid parts are white oak: the lumber yard stocks 4/4 to 12/4 rough, so resaw and plane to the finished thickness (the stock/rough columns of the cut list already assume this). FINISHING STACK: Standard is exterior spar urethane over the show faces, with an epoxy coat on the edges, end grain and deck underside only; Extreme is the epoxy saturation coat and marine spar varnish (D-83). The stain under either is stainShowFaces (D-99: a water-based dye by default).',
+    note: 'D-73: this species covers the 12 mm deck and seat-back sheet only; the thin sheet (webs, box, lid) is chosen by thinSheetMaterial; the signs are their own 1/8 in laser layers (signLayerIn, D-113). MATERIALS AND SOURCES (Eric, 2026-10-12): the deck and seat back are 12 mm (1/2 in) okoume marine plywood (BS 1088), one FULL 4 x 8 ft sheet from a local supplier (D-68); the thin sheet is 6 mm (D-80). Each side web is one piece. FALLBACK if no okoume: Baltic birch 12 mm for the deck (about 3 to 4 lb heavier at the deck alone; every cut edge and face must be epoxy-sealed, it is exterior-glue only, not marine). Solid parts are white oak: the lumber yard stocks 4/4 to 12/4 rough, so resaw and plane to the finished thickness (the stock/rough columns of the cut list already assume this). FINISHING STACK: Standard is exterior spar urethane over the show faces, with an epoxy coat on the edges, end grain and deck underside only; Extreme is the epoxy saturation coat and marine spar varnish (D-83). The stain under either is stainShowFaces (D-99: a water-based dye by default).',
   },
   weatherSpec: {
     label: 'Weather spec', group: 'materials', unit: '',
@@ -2199,7 +2195,7 @@ const defs = {
     note: 'D-99 (Eric, 2026-10-24): the show faces are dyed so the 13 mm okoume deck, the 5 mm white oak plywood sides and the solid oak look alike: TransTint liquid dye, Golden Brown (Homestead Finishing, one 2 oz bottle), mixed with water, wiped on before the first coat of epoxy or urethane, diluted for the okoume to match the oak under the epoxy (offcut test). It applies under both weather specs. The Ready Seal Eric has is an oil stain-and-sealer: epoxy and urethane do not bond over it, so it is not used. None leaves the wood clear.',
   },
   thinSheetMaterial: {
-    label: 'Thin-sheet material (webs, box, lid, signs)', group: 'materials', unit: '',
+    label: 'Thin-sheet material (webs, box, lid)', group: 'materials', unit: '',
     default: THIN_SHEET.whiteOakPly, min: 0, max: 4, step: 1, status: 'locked', ref: 'D-73, D-80',
     options: [
       { value: THIN_SHEET.followWeather, label: 'Follow the weather setting' },
@@ -2836,7 +2832,7 @@ export function derived(p: Params) {
     plyDensityPcf: okoume ? p.okoumeDensityPcf : p.birchDensityPcf,
     plyMoePsi: okoume ? p.okoumeMoePsi : p.birchMoePsi,
     plyDesignMorPsi: ((okoume ? p.okoumeMorPsi : p.birchMorPsi) * p.wetServiceFactorStrength) / p.woodSafetyFactor,
-    /** D-73: the thin sheet (webs, box, lid, signs); the three above are the 12 mm deck / seat back sheet. */
+    /** D-73: the thin sheet (webs, box, lid); the three above are the 12 mm deck / seat back sheet. */
     thinPlyIn: thin.thicknessIn,
     thinPlyDensityPcf: thin.densityPcf,
     thinPlyMoePsi: thin.moePsi,
@@ -3036,7 +3032,7 @@ export function validateParams(input: Params): ParamIssue[] {
       const plateIn = yIn + 0.25 + p.clampPlateWidthIn; // inner station's outer edge
       const plateOut = (p.frontTrackIn - p.hubLengthIn - 0.25) / 2 - 0.25 - p.clampPlateOuterWidthIn; // outer station's inner edge
       if (p.rollPadReliefWidthIn / 2 + 0.1 > Math.min(0.58, p.rollPadWidthIn / 2 - 0.2) || p.rollPadReliefDepthIn < p.axleProudIn + 0.01 || p.rollPadReliefDepthIn > p.rollPadThickIn - 0.125)
-        warn(['rollPadReliefWidthIn', 'rollPadReliefDepthIn', 'rollPadThickIn'], 'The roll pad relief slot must clear the tube (deeper than the tube stands proud), leave 1/8" of plastic over it, and stay clear of the two screws beside it (D-114).');
+        warn(['rollPadReliefWidthIn', 'rollPadReliefDepthIn', 'rollPadThickIn'], 'The roll pad relief slot must clear the tube (deeper than the tube stands proud), leave 1/8" of plastic over it, and stay clear of the two screws beside it (D-115).');
       if (p.rollPadRadiusIn - p.rollPadLenIn / 2 < plateIn + 0.1 || p.rollPadRadiusIn + p.rollPadLenIn / 2 > plateOut - 0.1)
         warn(['rollPadRadiusIn', 'rollPadLenIn', 'frontStubLenIn'], `The roll pads (${(p.rollPadRadiusIn - p.rollPadLenIn / 2).toFixed(1)}" to ${(p.rollPadRadiusIn + p.rollPadLenIn / 2).toFixed(1)}" from the center) must lie between the stub clamp plates on the axle beam (free from ${plateIn.toFixed(1)}" to ${plateOut.toFixed(1)}").`);
     }

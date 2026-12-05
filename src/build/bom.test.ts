@@ -83,7 +83,7 @@ describe('bom', () => {
     // The wheel is a researched, quoted price (Harbor Freight, 2026-10-12, D-71); the roll pads and the bridle sleeve were not found and keep their estimates
     expect(purchased.find((l) => l.key === 'wheel')!.basis).toBe('quoted');
     expect(purchased.find((l) => l.key === 'wheel')!.qty).toBe(4);
-    expect(purchased.find((l) => l.key === 'roll-pad')!.basis).toBe('owned'); // D-114: planed from Eric's plate
+    expect(purchased.find((l) => l.key === 'roll-pad')!.basis).toBe('owned'); // D-115: planed from Eric's plate
     // Table prices carry their own basis: Eric's vendor quotes (the plywood, 4/4, 8/4, 12/4 oak) and the researched prices are quoted, the rest estimates
     expect(b.sections.find((x) => x.id === 'plywood')!.lines.every((l) => l.basis === 'quoted')).toBe(true);
     const metal = b.sections.find((x) => x.id === 'metal')!.lines;
@@ -94,10 +94,10 @@ describe('bom', () => {
 
   it('prices the thin sheet by its priceKey (this file runs the 4 mm okoume: Aircraft Spruce $121.75) and the 12 mm deck sheet at The Wood Yard, and the oak as 4/4, 5/4 and 8/4 (D-79, D-80, D-95)', () => {
     const ply = b.sections.find((s) => s.id === 'plywood')!.lines;
-    expect(ply.map((l) => l.qty)).toEqual([1, 1]);
-    expect(ply.map((l) => l.key)).toEqual(['okoume-4mm', '12 mm']);
-    expect(ply[0].unitUsd).toBe(PLYWOOD_PRICE['okoume-4mm'].usd);
-    expect(ply.map((l) => l.vendor)).toEqual(['Aircraft Spruce', 'The Wood Yard']);
+    expect(ply.map((l) => l.qty)).toEqual([1, 1, 1]);
+    expect(ply.map((l) => l.key)).toEqual(['baltic-3mm', 'okoume-4mm', '12 mm']); // D-113: the sign layers' own 1/8 in Baltic birch sheet comes first
+    expect(ply[1].unitUsd).toBe(PLYWOOD_PRICE['okoume-4mm'].usd);
+    expect(ply.map((l) => l.vendor)).toEqual(['The Wood Yard', 'Aircraft Spruce', 'The Wood Yard']);
     const lumber = b.sections.find((s) => s.id === 'lumber')!.lines.map((l) => l.key);
     expect(lumber).toEqual(['4/4', '5/4', '8/4']); // Peach State has no 6/4; 8/4 is bought for the solid blocks, and the 2-1/8" parts are face-laminated from 4/4 (D-70, D-79, D-95)
   });
@@ -250,9 +250,9 @@ describe('bom', () => {
     expect(b.unresolved).toEqual([]);
     for (const l of fasteners()) expect(l.key, l.key).not.toMatch(/per joint note/);
     for (const l of fasteners().filter((q) => /^316 .*\b(screw|bolt)\b/.test(q.key) && !/screw eye|set-screw|insert/.test(q.key))) expect(l.key, l.key).toMatch(/ x \d+(?:-\d+\/\d+|\/\d+)?"| x \d+ mm/);
-    // 8 thumb knobs (4 a sign); the brake snap hooks are purchased parts, not knob screws
-    expect(qtyOf(fasteners(), /^Thumb-knob screw/)).toBe(8);
-    expect(b.jointCounts.knob).toBe(8);
+    // no thumb knobs any more (D-113: the signs are glued); the brake snap hooks are purchased parts, not knob screws
+    expect(qtyOf(fasteners(), /^Thumb-knob screw/)).toBe(0);
+    expect(b.jointCounts.knob).toBe(0);
     expect(parts.find((x) => x.id === 'brake-snap-L')!.joints!.some((j) => j.type === 'knob')).toBe(false);
     // king beam to thrust disc: 3 screws
     const thrust = parts.find((x) => x.id === 'king-beam')!.joints!.find((j) => j.to === 'king-thrust')!;
@@ -272,7 +272,7 @@ describe('bom', () => {
     expect(boltLengthFromStack(g.part, g.j, byId)).toBe(2);
     expect(jointItems(g.part, { ...g.j, size: '0.25" 316 button-head cap screws, 3 columns' }, byId)[0].label).toBe('316 button-head cap screw 1/4-20 x 2"');
     // (the hanger bolts are the hold-down angle's upright bolts, recorded once with their length in the text: no stack fallback needed)
-    // roll pad: 9/32 pad + 3/4 bite (D-114) rounds up to the 1-1/4 stock length
+    // roll pad: 9/32 pad + 3/4 bite (D-115) rounds up to the 1-1/4 stock length
     const rp = byId.get('beam-F')!, rj = rp.joints!.find((q) => q.to === 'roll-pad-L')!;
     expect(screwLengthFromStack(rp, rj, byId)).toBe(1.25);
     expect(jointItems(rp, { ...rj, size: '#10 316 flat-head screws up through the pad' }, byId)[0].label).toBe('316 wood screw #10 x 1-1/4"');

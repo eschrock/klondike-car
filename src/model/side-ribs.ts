@@ -6,15 +6,15 @@
  * gunwale band and cut to the sheer, and the head carries a bolt-on cargo D-ring (D-83: a 2-hole strap bracket), through-bolted with two 1/4-20 button-head
  * bolts (head, inner band, web, outer band; a fender washer outside, a nylock nut on the bracket inside). The bases tie the side to the structure:
  *   1. the box rib (E1): an oak spacer epoxied between it and the storage box side, near the box's fore corner (the box is its base, study option D);
- *   (D-85: a fourth, the rear rib, stands beside the flag tube with the same spacer. The box rib moved aft to match. The sign's four knobs screw into these two ribs.)
+ *   (D-85: a fourth, the rear rib, stands beside the flag tube with the same spacer. The box rib moved aft to match.)
  *   2. the mid rib (E2): a knee on the joist nearest `sideRibMidXIn`, screwed down through the deck into it;
  *   3. the bow post (E3): a knee on the member nearest `sideRibFrontXIn` (the king beam at the defaults; the chain joist is the fallback, a verify item).
  * Between the bands the rib's back sits on a filler of band strip (it fills the band thickness down to the web), so the rib blank is one 3/4 in board.
  * They replace the six screwed lash doublers (D-41, D-47). Everything here is bandsawn from 4/4 offcuts and epoxied in after the deck is in.
  */
-import { STORAGE_LOCATION, WEATHER_SPEC, thinSheet } from '../params';
-import { STEP, box, frac16 as frac, frac64, SIDES, SIGN_PROUD_IN, stainless, dRingMat, insertMat, INSERT_DRILL_IN, type Ctx } from './build-utils';
-import { extPart, frameMat, signBackerPlan, signInsertLenIn, signKnobPlan, signPlacement } from './body';
+import { STORAGE_LOCATION, WEATHER_SPEC } from '../params';
+import { STEP, box, frac16 as frac, frac64, SIDES, stainless, dRingMat, type Ctx } from './build-utils';
+import { extPart, frameMat } from './body';
 import { transformPoint } from './bounds';
 import { joistId } from './frame';
 import { innerHalfWidth, sideSlopeAt, sideTopAt, type Layout } from './layout';
@@ -178,17 +178,6 @@ const RIB_NAME: Record<1 | 2 | 3 | 4, string> = { 1: 'box rib', 2: 'mid rib', 3:
 /** The role of each station in a part name: "Rib knee, bow post, left" (so the cut list and the drawings group and read by role and side). */
 const RIB_ROLE: Record<1 | 2 | 3 | 4, string> = { 1: 'box', 2: 'mid', 3: 'bow post', 4: 'rear' };
 
-/** D-85: true when the sign's knobs screw into the box rib and the rear rib (a rear box beside both); otherwise the sign keeps its own two backing strips (an under-seat design). */
-export function signKnobsInRibs(p: Params, L: Layout): boolean {
-  const st = sideRibStations(p, L);
-  return st.some((q) => q.n === 1 && q.kind === 'box') && st.some((q) => q.n === 4);
-}
-
-/** D-85: the sign backing strips go when the knobs are in the ribs. Called on the whole part list after the body and the ribs are built. */
-export function dropSignBackers(p: Params, L: Layout, parts: Part[]): Part[] {
-  return signKnobsInRibs(p, L) ? parts.filter((x) => !x.id.startsWith('sign-backer-')) : parts;
-}
-
 export function buildSideRibs(ctx: Ctx): Part[] {
   const { p, L } = ctx;
   const parts: Part[] = [];
@@ -231,7 +220,7 @@ export function buildSideRibs(ctx: Ctx): Part[] {
       const holeAt: Vec3[] = [-1, 1].map((a): Vec3 => [a * LASH_HOLE_DX_IN * Math.cos(sheerPhi), topAt(0) - L.railBand / 2 + a * LASH_HOLE_DX_IN * Math.sin(sheerPhi), 0]);
       const hasRing = st.n === 2 ? nRings >= 1 : st.n === 1 ? nRings >= 2 : st.n === 3 ? nRings >= 3 : nRings >= 4;
       const baseText = st.kind === 'box'
-        ? `Its base is the storage box: the box tie spacer is epoxied between its inner face and the box side${st.n === 4 ? ' near the aft corner, just ahead of the flag tube blocks' : ' near the fore corner (study option D)'}.${signKnobsInRibs(p, L) ? ' It also carries two of the sign\'s four knob inserts (D-85): they are bored from OUTSIDE, through the web and the band-strip filler into the rib, with the sign as the template, at the D-ring and sign step; the insert\'s top is flush with the web\'s inside face.' : ''}`
+        ? `Its base is the storage box: the box tie spacer is epoxied between its inner face and the box side${st.n === 4 ? ' near the aft corner, just ahead of the flag tube blocks' : ' near the fore corner (study option D)'}.`
         : `A knee is glued to its inner face and to the deck and screwed down through the deck into ${memberText(st.member)}.`;
       const rib = extPart(ctx, {
         id: ribId, partNo: RIB_PART_NO[st.n], name: `Side rib, ${RIB_ROLE[st.n]}, ${s > 0 ? 'left' : 'right'}`, group: 'body', mat: 'oak', step: STEP.seatStorage, grain: 'y', fab: 'bandsaw',
@@ -317,7 +306,6 @@ export function buildSideRibs(ctx: Ctx): Part[] {
 export function addSideRibJoints(ctx: Ctx, parts: Part[]): void {
   const { p, L } = ctx;
   const byId = new Map(parts.map((x) => [x.id, x]));
-  addSignKnobJoints(ctx, byId);
   for (const { tag } of SIDES) {
     for (const st of sideRibStations(p, L)) {
       const ribId = `side-rib-${tag}${st.n}`;
@@ -339,32 +327,4 @@ export function addSideRibJoints(ctx: Ctx, parts: Part[]): void {
 function localOf(m: number[], q: Vec3): Vec3 {
   const d = [q[0] - m[12], q[1] - m[13], q[2] - m[14]];
   return [0, 1, 2].map((c) => (d[0] * m[c * 4] + d[1] * m[c * 4 + 1] + d[2] * m[c * 4 + 2]) / (m[c * 4] ** 2 + m[c * 4 + 1] ** 2 + m[c * 4 + 2] ** 2)) as Vec3;
-}
-
-/**
- * D-85: the sign's four knobs screw through the thin web into threaded inserts in the rear rib (the two rear knobs) and the box rib (the two front ones), at the ribs' own x. The insert hole is bored
- * from OUTSIDE, through the web, into the band-strip filler and the rib behind it, and the insert's top sits flush with the web's INSIDE face: its threads are all in oak (filler and rib, glued),
- * and the knob screw engages it over `signKnobPlan().engagedIn` (about 0.27 in, 8 threads of #10-32). (With no rear box the sign keeps its backing strips and joinery.ts writes these joints.)
- */
-function addSignKnobJoints(ctx: Ctx, byId: Map<string, Part>): void {
-  const { p, L } = ctx;
-  if (!signKnobsInRibs(p, L)) return;
-  const st = sideRibStations(p, L);
-  const colRear = st.find((q) => q.n === 4)!.x, colFront = st.find((q) => q.n === 1)!.x;
-  const sg = signPlacement(ctx), { dz } = signBackerPlan(ctx), kn = signKnobPlan(ctx);
-  const ribDepth = (rib: Part): number => (rib.geometry.type === 'extrusion' ? rib.geometry.depth : 0.75);
-  const sizeA = (rib: Part) => `#10-32 × ${kn.lenIn} in thumb-knob screw through a 7/32 clearance hole in the sign, a ${frac64(kn.standoffIn)}" oak standoff disc (epoxied to the sign back) and the ${thinSheet(p).nominal} web: ${frac64(kn.engagedIn)}" into the insert, tip ${frac64(L.sideBand + ribDepth(rib) - kn.engagedIn)}" short of the back of the rib`;
-  const sizeB = `#10-32 × ${frac64(signInsertLenIn(p))} ${insertMat(p)} threaded insert (flush-mount, no flange, Allen drive; epoxied) in a blind ${frac(INSERT_DRILL_IN)} in hole bored from outside through the web into the band-strip filler and the oak rib, the insert's top flush with the web's inside face (its threads all in oak), so the hole runs ${frac(Math.max(1 / 16, signInsertLenIn(p) + 1 / 16 - L.sideBand))}" deep in the rib behind the filler`;
-  for (const { s, tag } of SIDES) {
-    const sign = byId.get(`sign-${tag}`);
-    if (!sign) continue;
-    for (const [col, ribN] of [[colRear, 4], [colFront, 1]] as const) {
-      const rib = byId.get(`side-rib-${tag}${ribN}`);
-      if (!rib) continue;
-      const world: Vec3[] = [-dz, dz].map((dzi): Vec3 => [col, s * (L.hwC + L.side + SIGN_PROUD_IN + thinSheet(p).thicknessIn / 2), sg.zc + dzi]);
-      const mouth: Vec3[] = world.map((q): Vec3 => [q[0], s * (st.find((r) => r.n === ribN)!.yIn + L.sideBand), q[2]]); // the web's inside face: the rib's back face plus the band-strip filler
-      (sign.joints ??= []).push({ type: 'knob', to: rib.id, count: 2, size: sizeA(rib), at: world.map((q) => localOf(sign.transform, q)), note: 'Sign comes off for transport (D-9). The screw goes through the web into the oak rib; nothing grips the thin ply alone (D-62, D-85).' });
-      (rib.joints ??= []).push({ type: 'threaded-insert', to: sign.id, count: 2, size: sizeB, at: mouth.map((q) => localOf(rib.transform, q)), note: 'Sign comes off for transport (D-9). The screw goes through the web into the oak rib; nothing grips the thin ply alone (D-62, D-85).' });
-    }
-  }
 }

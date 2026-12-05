@@ -38,7 +38,7 @@ import { KING_NUT_BELOW_DECK_IN, kingHeadRelief, kingNutSlot } from '../model/fr
 import { TONGUE_SHOULDER_FILLET_IN, tongueSeatHalfWidth } from '../model/pivot';
 import { boxTieGeometry, kneeScrews, lashBoltLength, sideRibStations, KNEE_SCREW_SEAT_IN, LASH_BOLT_DIA_IN, LASH_HOLE_DX_IN, LASH_BOLTS, LASH_WASHER } from '../model/side-ribs';
 import { localBounds, transformPoint, worldAABB } from '../model/bounds';
-import { BOARD_THICKNESSES, cutList, discStrip, isCapStrip, edgeJointUp, LAMINATION_SEAM_OFFSET_IN, resawUsableIn, ribFillers, ribFillerSource, type CutList, type GlueUp, type ResawPool } from './cutlist';
+import { BOARD_THICKNESSES, cutList, isCapStrip, edgeJointUp, LAMINATION_SEAM_OFFSET_IN, resawUsableIn, ribFillers, ribFillerSource, type CutList, type GlueUp, type ResawPool } from './cutlist';
 import { EPOXY_SYSTEM, epoxyTimeFactor, finishingSchedule, glueJointEstimates, isDyed } from './finishing';
 import { flatPattern } from './flat';
 import { analyzeShaperPart, type ShaperFeature } from './shaper-svg';
@@ -294,11 +294,6 @@ const tl = (ids: string[]): string => {
 const screwOf = (c: Pick<StepCtx, 'by'>, id: string, to: RegExp): string => {
   const j = c.by(id)?.joints?.find((q) => q.type === 'screw' && to.test(q.to) && q.fit);
   return j?.fit ? `${screwText(j.fit)}"` : 'the screws on the joint list';
-};
-/** "#10-32 × 1"" of the sign knob screw, read from the model's own joint. */
-const knobText = (c: Pick<StepCtx, 'by'>): string => {
-  const m = /#10-32 × ([\d.]+) in thumb-knob/.exec(c.by('sign-L')?.joints?.find((q) => q.type === 'knob')?.size ?? '');
-  return m ? `#10-32 × ${fin(Number(m[1]))}` : '#10-32';
 };
 /** The axle stock word: the solid rod of D-71, or the DOM tube of D-60. */
 const axleWord = (p: Params): string => (p.axleWallIn > 0 ? 'tube' : 'rod');
@@ -1436,16 +1431,11 @@ const TEMPLATES_1: Template[] = [
     kind: 'prep',
     steps: [0],
     view: 'side',
-    forParts: /^(side-[LR]-(web|chine-in|gunwale-in)|sign-backer-[LR]\d)$/,
+    forParts: /^side-[LR]-(web|chine-in|gunwale-in)$/,
     why: 'The first of the two glue-ups that make each side, done for the left web and then the right web. The inner bands lock the side\'s two bends (its curved top and the curve-in at the bow) into the thin web, the outer bands, after the bench is rebuilt, finish the sandwich. The sides are glued up now, ahead of the rest of the build, and stored flat and supported along their length until the frame is ready for them (the S relaxes if they hang).',
     tools: ['S-ramp', 'cleats and screws', 'bags of sand and a plastic sheet', 'epoxy pumps', 'flashlight', 'drill'],
     hardener: '556',
     build: (c) => {
-      const backers = c.parts.filter((x) => /^sign-backer/.test(x.id));
-      const webL = c.by('side-L-web');
-      const web0 = webL ? worldAABB(webL).min[0] : 0;
-      const bL = backers.filter((x) => /-L\d$/.test(x.id)).map((x) => worldAABB(x)).sort((a, b) => a.min[0] - b.min[0]);
-      const ins = feat(c, 'sign-backer-L1', 'hole', /insert/);
       const cleat = c.forms().find((d) => d.id === 'side-form')?.dims.find((q) => q.key === 'cleat-spacing')?.valueIn;
       // The side form drawing's glue-up (how many clamps, where): the form step builds the form, this step uses it.
       const glueUp = formBuild(c.forms().find((d) => d.id === 'side-form')).find((q) => /^GLUE-UP/.test(q.text));
@@ -1454,13 +1444,13 @@ const TEMPLATES_1: Template[] = [
       const hold = sub(/^No spring-back/);
       const bandSize = (id: string): string => { const st = c.by(id)?.stock; return st ? `${thick(st.t)} × ${fin(st.w)}` : ''; };
       return {
-        goal: backers.length ? 'Glue the inner bands and the sign backers to each web while the web is bent over the S-ramp.' : 'Glue the inner bands to each web while the web lies bent over the S-ramp.',
+        goal: 'Glue the inner bands to each web while the web lies bent over the S-ramp.',
         items: [
           I('Before any glue: check the cleats and the packing tape.', [
             cleat ? `The cleats stand on edge about ${near16(cleat)} apart the whole length, set against the dry web (side form drawing).` : 'The cleats run the whole length, set against the dry web (side form drawing).',
             'Screw them solid: an edge-bent band pushes about 65 lbf sideways until the epoxy cures.',
             'Rip each band to its width (cut list) and plane it to thickness today.',
-            'If a band is too short and you must scarf it (8:1): the middle third of the band only; never in the first 4" behind the transom, nor where a grab board, a rib head or a sign will go; stagger it 12" from the joint in the band on the same face.',
+            'If a band is too short and you must scarf it (8:1): the middle third of the band only; never in the first 4" behind the transom, nor where a grab board or a rib head will go; stagger it 12" from the joint in the band on the same face.',
           ]),
           I(`Dry-fit the web: lay it on the template INSIDE face up, its bottom edge on the template\'s bottom edge and its top edge 1/8" off the cleats (hold the hardboard scrap between them at a few cleats).`, [
             'The web fits the template outline only one way up: that face is its inside. Pencil INSIDE L on it (INSIDE R on the right web, when its turn comes).',
@@ -1478,13 +1468,6 @@ const TEMPLATES_1: Template[] = [
             bags ? loosen(bags) : false,
             hold ? loosen(hold.replace(/ \(24 h\)/, '')) : false,
           ]),
-          ...(backers.length
-            ? [I(`Glue the sign backers inside each web: ${plural(backers.length / 2, 'strip')} per side, grain vertical.`, [
-              bL.length ? `Forward of the web's rear end: ${bL.map((q) => `${fin(q.min[0] - web0)} to ${fin(q.max[0] - web0)}`).join(', and ')}.` : SEE_ITEM,
-              'Top edge just under the inner gunwale band.',
-              ins ? `Two #10-32 inserts each, epoxied: ${whereOf(ins)}.` : 'Two #10-32 inserts each.',
-            ], backers.map((x) => x.id))]
-            : []),
           I('The four cures run in this sequence: the left web, then the right web, on this bench; then the bench is rebuilt as the mirror ramp.', [
             'Cure 1: the left web, inside face, on the S-ramp.',
             'Cure 2: when the left web is off, unscrew the template\'s rear piece and turn it over for the right web, re-set the cleats and stops, and glue the right web\'s inside face. Keep the new cleat screws out of the old holes (offset them or fill the old ones).',
@@ -1950,7 +1933,7 @@ const TEMPLATES_2: Template[] = [
     kind: 'process',
     steps: [HULL_STEP.sides],
     // The sides were glued up at the start (the side-form steps); here they are installed in the model, the frame goes in them.
-    match: /^(side-[LR]-(web|chine|chine-in|gunwale|gunwale-in|gunwale-cap)|sign-backer-[LR]\d|scupper-.*)$/,
+    match: /^(side-[LR]-(web|chine|chine-in|gunwale|gunwale-in|gunwale-cap)|scupper-.*)$/,
     view: 'top',
     why: 'Everything is fitted dry once, upside down, before any glue: the frame and deck unit goes into the two sides, and the band ends are cut back to the webs. The next step trims the rails and drills the pilots with the unit sitting here.',
     tools: ['tape', 'story stick', 'MDF station cradles', 'flush-cut (Japanese) saw', 'hand plane'],
@@ -2911,17 +2894,17 @@ const TEMPLATES_2: Template[] = [
   },
   {
     id: 'side-holes',
-    title: 'Drill the D-ring holes and fit the grab boards (before the finish)',
+    title: 'Drill the D-ring holes, fit the grab boards and glue on the signs (before the finish)',
     kind: 'process',
     // The grab boards, their caps and strips are bolted on for good here (the nuts cannot be reached once the caps are on), so this step installs them.
     steps: [STEP.seatStorage, STEP.finish],
-    match: /^seat-grip-(cap-|backing-)?[LR]$/,
-    // D-94: the signs and the grab boards are cut here, to the ribs and the gunwale as built and after the reach check.
-    cuts: /^(sign-[LR]|seat-grip-(cap-)?[LR])$/,
+    match: /^(seat-grip-(cap-|backing-)?[LR]|sign-(base|art)-[LR])$/,
+    // D-94, D-113: the signs and the grab boards are cut here, to the ribs and the gunwale as built and after the reach check.
+    cuts: /^(sign-(base|art)-[LR]|seat-grip-(cap-)?[LR])$/,
     cutAfter: 'side-ribs',
     view: 'side',
-    why: 'The grab boards are the rider\'s hand-holds, one each side. The D-rings are cargo tie-downs, one on each rib head. The sign screws into inserts in two of the ribs. Their holes go through the sides now, while every face is still bare.',
-    tools: ['drill', 'drill press', 'cobalt bit', 'Shaper Origin', 'hex keys', 'wrenches', 'clamps', 'scrap blocks', 'small brush'],
+    why: 'The grab boards are the rider\'s hand-holds, one each side. The D-rings are cargo tie-downs, one on each rib head. The signs are glued flat to the webs between the bands, on bare wood, so they go on before the finish. The D-ring holes go through the sides now, while every face is still bare.',
+    tools: ['drill', 'drill press', 'cobalt bit', 'Shaper Origin', 'XTool S1 laser', 'paint', 'sandbags', 'hex keys', 'wrenches', 'clamps', 'scrap blocks', 'small brush'],
     hardener: '556',
     glueLine: 'Epoxy: no load on the grab boards until cured',
     build: (c) => {
@@ -2940,40 +2923,6 @@ const TEMPLATES_2: Template[] = [
       const boardHole = fileCutHole(c, 'seat-grip-L', (q) => q.joint === 'bolt');
       const gripBit = `${fractionText(nearestTo(p.gripBoltClearIn, 1 / 64), 64)}"`; // one size through the whole stack (board, bands, web, strip)
       const boardBit = boardHole?.diaIn ? `${fractionText(nearestTo(boardHole.diaIn, 1 / 64), 64)}"` : gripBit;
-      // The sign's knobs: through the web into threaded inserts in the rear and box ribs, the sign itself the drill template (all from the model's joints).
-      const signIds = c.parts.filter((x) => /^sign-[LR]$/.test(x.id)).map((x) => x.id);
-      const signL = c.by('sign-L');
-      const knobs = (signL?.joints ?? []).filter((j) => j.type === 'knob' && /^side-rib-/.test(j.to));
-      const ribIns = c.parts.filter((x) => /^side-rib-L\d$/.test(x.id)).filter((r) => (r.joints ?? []).some((j) => j.type === 'threaded-insert' && /^sign-/.test(j.to)));
-      const insJ = ribIns[0]?.joints?.find((j) => j.type === 'threaded-insert' && /^sign-/.test(j.to));
-      const signKnob = signL && knobs.length && insJ ? (() => {
-        const sb = worldAABB(signL);
-        const knobSize = knobs[0].size ?? '';
-        const clear = /(\d+\/\d+) clearance hole/.exec(knobSize)?.[1];
-        const disc = c.by('sign-standoff-L1');
-        const standoff = disc?.stock?.t ?? NaN;
-        const insM = /^(#\d+-\d+) × (\d+\/\d+) (.*?threaded insert)/.exec(insJ.size ?? '');
-        const insLen = insM ? parseFrac(insM[2]) : 5 / 16;
-        const webT = thinSheet(p).thicknessIn;
-        // The insert's mouth, from its own joint: how far it sits below the web's outer face (the web's thickness when its top is flush with the web's inside face).
-        const rib0 = ribIns[0];
-        const mouthY = rib0 && insJ.at?.[0] ? Math.abs(transformPoint(rib0.transform, insJ.at[0])[1]) : undefined;
-        const st0 = rib0 ? sideRibStations(p, L).find((q) => rib0.id.endsWith(String(q.n))) : undefined;
-        const mouthDown = mouthY !== undefined && st0 ? st0.yIn + L.sideBand + webT - mouthY : webT;
-        const ribAt = ribIns.map((r) => { const b = worldAABB(r); return { id: r.id, x: (b.min[0] + b.max[0]) / 2 - L.xRear }; }).sort((a, b) => a.x - b.x);
-        return {
-          perSign: knobs.reduce((a, j) => a + j.count, 0),
-          clear: clear ? `${clear}"` : '7/32"',
-          standoff: Number.isFinite(standoff) ? fractionText(Math.ceil(standoff * 64 - 1e-6) / 64, 64) : undefined, // rounded UP: a disc a hair thick keeps the sign off the band
-          discDia: disc?.stock?.w,
-          insert: insM ? `${insM[1]} × ${insM[2]}" ${insM[3]}` : '#10-32 × 5/16" threaded insert',
-          mouthDown,
-          bore: Math.ceil((mouthDown + insLen + 1 / 16) * 16 - 1e-9) / 16,
-          rear: near16(sb.min[0] - L.xRear), up: near16(sb.min[2] - L.deckTop),
-          ribs: ribAt.map((r) => `${fin(Math.round(r.x * 8) / 8)} (${/4$/.test(r.id) ? 'the rear rib' : /1$/.test(r.id) ? 'the box rib' : 'its rib'})`), // to 1/8", as the rib stations are set
-          ribIds: c.parts.filter((x) => /^side-rib-[LR]\d$/.test(x.id) && (x.joints ?? []).some((j) => j.type === 'threaded-insert' && /^sign-/.test(j.to))).map((x) => x.id),
-        };
-      })() : undefined;
       // Where the side starts to turn in under the grab board, and by how much at its front end (the board is flat: its back is planed to the band there).
       // Over the board's lap on the band (its lower edge, below the gunwale top), from its outline.
       const gripTurn = gripBoard && gripBoard.geometry.type === 'extrusion' ? (() => {
@@ -2983,14 +2932,15 @@ const TEMPLATES_2: Template[] = [
         const d = L.turnIn(x1) - L.turnIn(x0);
         return d > 1 / 64 ? { d } : undefined;
       })() : undefined;
+      const signIds = c.parts.filter((x) => /^sign-(base|art)-[LR]$/.test(x.id)).map((x) => x.id);
+      const signB = c.by('sign-base-L');
+      const signPlace = signB ? (() => { const b = worldAABB(signB); return { rear: near16(b.min[0] - L.xRear), up: near16(b.min[2] - L.deckTop), len: fin(Math.ceil((b.max[0] - b.min[0]) * 8 - 1e-9) / 8), ht: fin(Math.ceil((b.max[2] - b.min[2]) * 8 - 1e-9) / 8) }; })() : undefined;
       const reachPass = 'the gloved hand finds the hole without reaching or folding the arm back, the elbow stays bent, and the knuckles clear the gunwale top and the thigh';
-      const ribGap = signKnob && ribIns.length > 1 ? (() => { const xs = ribIns.map((r) => { const b = worldAABB(r); return (b.min[0] + b.max[0]) / 2; }).sort((a, b) => a - b); return xs[xs.length - 1] - xs[0]; })() : undefined;
       return {
         goal: 'Drill the D-ring holes through the sides now, and fit the grab boards for good, while every face is bare.',
-        plan: 'Day 1: measure; drill the D-ring and sign holes; cut and drill the grab boards and strips; seal every hole and glue face, and set the sign inserts in epoxy. Day 2: run the bit through again and epoxy the strips on. Day 3: bolt the boards on and glue the caps. Day 4: the caps have cured.',
+        plan: 'Day 1: measure; drill the D-ring holes; cut and drill the grab boards and strips; seal every hole and glue face. Paint the sign layers, glue each pair and glue the pairs to the webs. Day 2: run the bit through again and epoxy the strips on. Day 3: bolt the boards on and glue the caps. Day 4: the caps have cured.',
         items: [
-          I('Before you cut the signs and the grab boards: wait until the ribs and knees have cured (the next day), then measure the ribs and the gunwale as built.', [
-            signKnob ? `Rib shaft centers, from the transom's outer face, on both sides: ${listS(signKnob.ribs)} (the stations they were set at), within 1/8".${ribGap !== undefined ? ` The sign's two pairs of knob holes are about ${fin(Math.round(ribGap * 8) / 8)} apart (${fin(ribGap)} on its drawing): the rib spacing. Measure your rib spacing center to center now, before the signs are drilled; if it differs by more than 1/16", lay the two signs out with the hole pairs that far apart instead (mark the centers with a square from the sign's rear end) and drill them on the drill press. After that, slide a sign along the side to its ribs, never move a hole.` : ''}` : false,
+          I('Before you cut the grab boards: wait until the ribs and knees have cured (the next day), then measure the ribs and the gunwale as built.', [
             gripIds.length ? `The grab-board reach check (Verify, grab board): tape the cardboard board in place and sit the smallest and the biggest scout on the seat pads laid at the seat's place. It passes when ${reachPass}. If it fails, move the hole in the design (Advanced: ${PARAM_DEFS.grabHoleAheadOfHpointIn.label.toLowerCase()}), re-export the grab board files and try again. Cut nothing for the grab boards until it passes.` : false,
             gripIds.length && gripPlace ? `A straightedge on the inner gunwale band where each board goes, from ${gripPlace.from} to ${gripPlace.to} from the transom's outer face, held on the band at the board's rear end.${gripTurn ? ` The side turns in toward the bow there: the gap under the straightedge at the front end of the board's lap is about ${fin(gripTurn.d)} by design. Measure yours: the back of the board's front end is planed to it.` : ' The band is straight there: a gap over 1/32" means a side sprang in; plane the back of the board to the band.'}` : false,
           ]),
@@ -3001,21 +2951,25 @@ const TEMPLATES_2: Template[] = [
             'Brush epoxy into each hole to seal the plies of the web, let it cure, then run the bit through again so the bolts slide in.',
             'Number each bracket to its rib. They are bolted on after the finish (final fit step).',
           ], lashIds)] : []),
-          ...(signKnob ? [I(`Sign knob holes and inserts: ${signKnob.perSign} a side, through the web into the rib behind it, with the sign as the drill template (${tl(signIds)}).`, [
-            I('Saw the two signs on the table saw to their cut-list size, the best face up for the saw\'s clean side.', ['Tape them together and drill the four knob holes through both at once on the drill press, from the sign drawing or at the spacing you measured above.', 'Then iron 1/16" oak veneer banding onto all four edges of each sign and flush-trim it (the cut-list size is the plywood without it). There is no lettering file for the signs yet: paint or decal the artwork after the finish.'], signIds),
-            I(`Then the ${signKnob.perSign * signIds.length} oak standoff discs, one per hole (cut list: sign standoff discs, one strip for all).`, [
-              `Plane the strip to the band thickness plus 1/16" (${signKnob.standoff ?? '17/64'}" at the defaults): the gap between the web and the back of the sign, which stands 1/16" proud of the bands. Do not measure it with the sign held flat: its upper front corner lies over the outer gunwale band.`,
-              I(`Cut each disc from the strip with a ${fractionText(discStrip(signKnob.perSign * signIds.length, signKnob.discDia ?? 0.75).sawIn, 8)}" hole saw (its plug comes out about ${signKnob.discDia ? fin(signKnob.discDia) : '3/4"'} across), working from both faces. Its 1/4" pilot drill makes the center hole, which clears the #10 knob screw.`, [], c.parts.filter((x) => /^sign-standoff-/.test(x.id)).map((x) => x.id)),
-              'Cut two more from the strip\'s end as spacers for the next item.',
+          ...(signB && signPlace ? [I(`Laser-cut the two signs and glue them to the webs: ${tl(signIds)}.`, [
+            I('Laser-cut the layers from 1/8" Baltic birch, four pieces in all: two plain ovals and two design layers.', [
+              `Each oval is ${signPlace.len} long and ${signPlace.ht} tall. The design layer is the same oval with the lettering and artwork cut through it (the laser files carry the outline; add the artwork in XCS).`,
+              'Caliper the sheet first: if it is thicker than the cut list says, the pair stands proud of the bands by that much more.',
+              'Sand the char off the edges with 220 grit.',
             ]),
-            `Hold each sign on the outside of its side on the two spacers (one near each end, clear of the hole places), so it stands where the discs will hold it: its rear end ${signKnob.rear} forward of the transom's outer face, its bottom edge ${signKnob.up} above the deck. Tape it there.`,
-            'Each pair of holes now lands on a rib shaft: check from the inside before drilling; if a pair is off, slide the sign along the side, never move a hole.',
-            `Spot each hole through the sign with a ${signKnob.clear} bit, just into the web, then take the sign off.`,
-            `Bore each spot ${fin(INSERT_DRILL_IN)}, square to the side, ${fin(signKnob.bore)} deep from the web's outer face (a stop on the bit): through the web and into the band-strip filler and the rib behind it.`,
-            `Brush epoxy into each bore to seal the web's plies, then turn in a ${signKnob.insert} on epoxy with a hex key until its top is ${fin(signKnob.mouthDown)} below the web's outer face${Math.abs(signKnob.mouthDown - thinSheet(p).thicknessIn) < 1 / 64 ? ' (the web\'s thickness: flush with its inside face)' : ''}: its threads are in the oak, never in the plywood.`,
-            'Epoxy one disc to the back of each sign over each hole, lined up on a waxed screw through both.',
-            'Once the epoxy has cured, run each knob screw in by hand to check it. The signs are finished on the bench and hung at the final fit.',
-          ], [...signIds, ...signKnob.ribIds, ...c.parts.filter((x) => /^sign-standoff-/.test(x.id)).map((x) => x.id)])] : []),
+            I('Paint the layers two colors.', [
+              'The plain oval: the color that shows through the lettering (white). The design layer: the field color (green). Paint both faces and the edges of each.',
+              'Let the paint cure, then scuff the faces that will be glued (the front of the plain oval and the back of the design layer) with 220 grit.',
+            ]),
+            'Epoxy each design layer to its plain oval, edges flush and the lettering lined up. Weight it flat until it cures, with wax paper under the weights.',
+            I('Mark where each pair goes on the outer face of the web, between the gunwale band and the chine band.', [
+              `Its rear end is ${signPlace.rear} forward of the transom's outer face and its bottom edge ${signPlace.up} above the deck top. Both signs go at the same place.`,
+              'Dry-fit it: it must lie flat on the web, clear of both bands by about 1/8" and clear of the brake flap. If it does not, slide it forward or back, or sand a little off the oval.',
+              'Tape around the outline.',
+            ]),
+            'Scuff the web inside the tape with 80 grit, wipe it with acetone, and spread thickened epoxy over the whole back of the plain oval. Press it onto the web and weight it flat with sandbags (a sheet of plastic between). Wipe off the squeeze-out and pull the tape while the epoxy is wet.',
+            'Check that the sign is about 1/32" proud of the band faces: it must not rock or lift at any edge.',
+          ], signIds)] : []),
           ...(gripIds.length ? [
             I(`Cut the two grab boards and their oak caps on the Shaper from their files: ${tl([...gripIds, ...gripBack.filter((id) => /cap/.test(id))])}. They go on for good now, before the finish.`, [
               gripTurn ? 'Plane the back of each board\'s front end to the band, to the gap you measured: it must lie flat on the band its whole length.' : false,
@@ -3572,14 +3526,14 @@ const TEMPLATES_2: Template[] = [
             : std
               ? I('Show faces: no stain. Raise the grain once, then the clear urethane, once the offcut panel passed.', ['The deck underside and the open ply edges were epoxied at [[step:seal]], the transom and bulkhead edges at [[step:ends]]; the rest of the end grain gets its coat in the schedule.'])
               : I('Show faces: no stain. Raise the grain once, then the epoxy seal, once the offcut panel passed.', ['The deck underside and the ply edges were sealed at [[step:seal]], the transom and bulkhead edges at [[step:ends]].']),
-          I(isRemovable(c.p) ? 'Finish the removable kits on the bench: the brake knees with their flaps and chocks, the handle U and the signs.' : 'Finish the removable kits on the bench: the brake flaps and chocks, the handle U and the signs.', [
-            'The tongue and the grab boards (with their caps) are NOT removable: they stay on and are finished in place, with the screw nuts and washers masked.',
+          I(isRemovable(c.p) ? 'Finish the removable kits on the bench: the brake knees with their flaps and chocks, the handle U.' : 'Finish the removable kits on the bench: the brake flaps and chocks, the handle U.', [
+            'The tongue, the grab boards (with their caps) and the signs are NOT removable: they stay on and are finished in place, with the screw nuts and washers masked. The signs are painted already: they take only the clear topcoats, like the rest.',
             'Plug or mask the pivot bores, bolt seats and sockets.',
             ...(isRemovable(c.p) ? [
               `Take the strap off each knee (its 4 screws) and finish the knee all over: every face, the inboard face against the rail too, with ${isDyed(c.p) ? 'the dye on its outer faces, then ' : ''}epoxy and the topcoats, and the strap\'s seat. Keep the four bolt holes open, and keep finish out of the pin hole and the strap pilots.`,
               'No finish may run onto the rail: the knee is bolted on dry at the hang step.',
             ] : []),
-          ], ['brake-flap-L', 'brake-flap-R', 'handle-bar', 'sign-L', 'sign-R', 'bridle-tongue', ...(isRemovable(c.p) ? ['brake-knee-L', 'brake-knee-R'] : [])]),
+          ], ['brake-flap-L', 'brake-flap-R', 'handle-bar', 'bridle-tongue', ...(isRemovable(c.p) ? ['brake-knee-L', 'brake-knee-R'] : [])]),
           I('No hardware on the sled: axles, wheels, plates, eye bolts, hinges, handle sockets and brake pins go on after the varnish cures (next step).'),
         ],
         checks: [
@@ -3653,7 +3607,7 @@ const TEMPLATES_2: Template[] = [
   },
   {
     id: 'final-fit',
-    title: 'Final fit: signs, hardware, lights, reflectors',
+    title: 'Final fit: hardware, lights, reflectors',
     kind: 'build',
     steps: [STEP.finish],
     view: 'iso',
@@ -3668,9 +3622,8 @@ const TEMPLATES_2: Template[] = [
       const every = (re: RegExp): string[] => c.parts.filter((x) => re.test(x.id)).map((x) => x.id);
       const lash = lashBoltLength(c.p);
       return {
-        goal: 'Bolt on the last fittings: signs, storage hardware, D-rings, lights and reflectors.',
+        goal: 'Bolt on the last fittings: storage hardware, D-rings, lights and reflectors.',
         items: [
-          I(`Hang the signs (${tl(ids(/^sign-[LR]$/))}): 4 thumb-knob screws each (${knobText(c)}).`, [`Through the ${/(\d+\/\d+) clearance hole/.exec(c.by('sign-L')?.joints?.find((q) => q.type === 'knob')?.size ?? '')?.[1] ?? '7/32'}" holes, the standoff discs (epoxied to the sign back) and the web, into the inserts set at [[step:side-holes]].`]),
           I('Storage hardware.', [
             `Gasket: one continuous EPDM strip along the side and aft coaming tops under the lid frame (on the aft coaming, its aft edge ${fin(c.p.storageLidAftGapIn)} in from the box's aft face, under the lid frame's aft end), then up the fixed strip's aft face across the front, its top 1/8" below the lid top; splice it at one corner.`,
             ...(c.by('storage-turn-button-L') ? [(() => {
@@ -3704,7 +3657,7 @@ const TEMPLATES_2: Template[] = [
           I('Lights and reflectors.', ['Lamp clips snap into the bulkhead and transom hand-holds; heat-set M4 / M3 inserts.', 'The clips must be printed to the real lights, so measure the lights first and fit each clip before the inserts go in (Verify).', 'Reflectors on the gunwale outer face: wipe clean, press 60 s.'], ids(/^(lamp-clip|rear-lamp-clip|front-light|rear-light|reflector-)/)),
           I('Count the pooled fasteners against the parts list, and check each is the material the list names.', [], ['hardware']),
         ],
-        checks: [`Load test: ${c.p.lashLoadLbf} lbf pull at ${c.p.lashPullAngleDeg}° on one D-ring (its working load); hang the sled by the bowline`, 'Grab boards solid; signs stay on and do not rattle', 'Lid closes on the gasket with no gap; it opens past upright and rests on the upright seat back', 'With the seat back flipped flat, the lid folded right over lies on both bumpers'],
+        checks: [`Load test: ${c.p.lashLoadLbf} lbf pull at ${c.p.lashPullAngleDeg}° on one D-ring (its working load); hang the sled by the bowline`, 'Grab boards solid; signs bonded flat with no lifted edge', 'Lid closes on the gasket with no gap; it opens past upright and rests on the upright seat back', 'With the seat back flipped flat, the lid folded right over lies on both bumpers'],
       };
     },
   },

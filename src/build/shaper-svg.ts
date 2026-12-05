@@ -403,7 +403,7 @@ export function analyzeShaperPart(part: Part, all: Part[], p: Params): PartDrawi
       }
       if (!trusted.length) return;
       const uvs = trusted.map((g) => g.uv);
-      // D-113: a counterbored screw hole in a part cut on the Shaper (the UHMW thrust disc): the 1/8 in bit routes the through hole and the counterbore, which is cut from the face OPPOSITE the joint point
+      // D-114: a counterbored screw hole in a part cut on the Shaper (the UHMW thrust disc): the 1/8 in bit routes the through hole and the counterbore, which is cut from the face OPPOSITE the joint point
       // (the point is where the screw meets the mate; the counterbore is on the part's far, sliding face).
       const cb = kindF === 'through' ? /(\d\/\d+|[\d.]+)"\s*wide\s*[x×]\s*(\d\/\d+|[\d.]+)"\s*deep counterbore/.exec(text) : null;
       if (cb) {
