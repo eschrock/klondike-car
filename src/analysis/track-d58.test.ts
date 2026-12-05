@@ -54,7 +54,7 @@ describe('tip angles before (35.5 / 35.5 in) and after (34 1/2 / 32 in), the str
     expect(row(nw, 'tip-straight').statusCargo).toBe('pass'); // was 'marginal' at the 40 degree limit
   });
   it('250 lb cargo, for the record: 43.2 -> 41.7 deg, still above the limit', () => {
-    expect(tip(run({ ...OLD, cargoPayloadLb: 250 }), 'cargo')).toBeCloseTo(43.04, 1); // D-77: 43.04 (42.96 before); 43.05 before D-74
+    expect(tip(run({ ...OLD, cargoPayloadLb: 250 }), 'cargo')).toBeCloseTo(43.09, 1); // (2026-11-24: D-114 the pin keepers) 43.04 -> 43.09; // D-77: 43.04 (42.96 before); 43.05 before D-74
     expect(tip(run({ cargoPayloadLb: 250 }), 'cargo')).toBeCloseTo(41.49, 1); // D-110: 41.49 (the taller transom); // D-77: 41.44; D-74: 41.37; 41.45 before; 41.52 before D-65, 41.7 before D-60 dropped the cleats, 41.6 before D-62
   });
   it('slide-before-tip and tip-lock still pass for the riders; the slide margin falls 1.24 -> 1.14 (150 lb) against the 0.75 required', () => {

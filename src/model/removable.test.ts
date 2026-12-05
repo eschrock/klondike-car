@@ -15,9 +15,9 @@ const ids = (v: Parameters<typeof buildModel>[1]) => buildModel(p, { rider: 'non
 const all = ids({});
 
 describe('kits', () => {
-  it('the brake kit is the flap, pivot block, pin, clip, shoe block, pad, foot tread, cord and snap hook on each side (18 parts), never the knees, backers or chocks', () => {
+  it('the brake kit is the flap, pivot block, pin, shoe block, pad, foot tread, cord and snap hook on each side (16 parts; D-114: no clip), never the knees, backers or chocks', () => {
     const kit = all.filter((id) => BRAKE_KIT_RE.test(id));
-    expect(kit).toHaveLength(18);
+    expect(kit).toHaveLength(16);
     expect(kit.some((id) => /knee|backer|chock/.test(id))).toBe(false);
     expect(all.filter((id) => isChockKit({ id }))).toHaveLength(4); // two chocks and their two cords
     expect(all.filter((id) => isLightKit({ id })).sort()).toEqual(['front-light', 'lamp-clip', 'rear-lamp-clip', 'rear-light']);
