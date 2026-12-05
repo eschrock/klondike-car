@@ -95,7 +95,7 @@ export const LASER_NOTES: string[] = [
   'The outlines are drawn exactly as the part is, with no kerf offset. A diode kerf is a fraction of a millimeter; the templates need about 1/32 in, so none is allowed for. Check the first template against the printed drawing.',
   'Templates are cut in 1/4 in Baltic birch plywood rather than hardboard. A piece wider than the bed would be cut in bands that butt on the bench.',
   'Where the laser can only do part of a job (dados, mortises, blind holes, glue-footprint lines) the file notes say so: the Shaper file still has those.',
-  'Plain rectangles (the signs, the storage box sides and ends, the lid panel) are sawn on the table saw, not lasered: less time and smoke. Their holes are on the part drawings; the lid gets a lettering-only file.',
+  'Plain rectangles (the storage box sides and ends, the lid panel) are sawn on the table saw, not lasered: less time and smoke. The sign layers are laser work (the ovals). Their holes are on the part drawings; the lid gets a lettering-only file.',
 ];
 
 /** Lazy, cached outputs of one design. Each getter computes on first use. `timings` records the milliseconds of each stage that ran. */

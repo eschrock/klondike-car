@@ -87,7 +87,7 @@ const KNOWN_OFF_DEFAULT: RegExp[] = [
   /^beam-R x brake-chock-[LR]:/, // wheel8 (3c-4b, reported): the chock toe meets the beam end beside a small rear wheel
   /^transom-backer-[LR]\d x flag-tube:/, // a narrow body or an under-seat box (3c-4b, reported): the flag tube meets the transom backer blocks
   /^brake-knee-[LR] x reflector-[LR]1:/, // sideRear8 (3c-4b, reported)
-  /^(sign-[LR]|sign-backer-[LR]\d) x seat-grip-(backing|cap)-[LR]:/, // seatXMin (D-84): the grab board is held to the seat, so a short rear box puts the cap and strip back among the side sign and its backers
+  /^sign-(base|art)-[LR] x seat-grip-(backing|cap)-[LR]:/, // seatXMin (D-84): the grab board is held to the seat, so a short rear box puts the cap and strip back among the side sign
   /^seat-grip-(backing|cap)-[LR] x reflector-[LR]\d:/, // seatXMin (D-84): the rear reflector cannot move ahead of the sign past the cap
   /^seat-grip-backing-[LR] x brake-knee-[LR]:/, // wheel 11.5 in and up (D-71): the brake knee sits r + brakePivotAheadIn behind the axle line, which a bigger wheel pushes under the grab-board backing strip by 1/16 in; the 5/8 in axle lowers the front stack 1/16 in, so 11.5 in wheels now pass the 8 in deck rule (they were an error) and this off-default overlap shows. Reported, not patched
   /^(sign-backer-[LR]\d|seat-grip-[LR]) x side-rib-[LR]1:/, // D-76 (reported): a short rear box (seatXMin, some fuzz designs) puts the box rib among the sign backers or under the grab board; it stands a fixed inset behind the box's fore end
@@ -332,7 +332,7 @@ describe('removed', () => {
     const gone = full.filter((p) => offForTransport(p)).map((p) => p.id);
     expect(removed.some((p) => p.id === 'seat-pin-L' && p.removable)).toBe(true); // quick-release, but they stay in for the truck and hold the flat back (D-93)
     expect(gone).toEqual(expect.arrayContaining(['seat-back-pad', 'brake-flap-L', 'brake-pivot-pin-R', 'brake-chock-L', 'front-light', 'rear-light', 'lamp-clip', 'rear-lamp-clip']));
-    for (const id of ['bridle', 'bridle-tongue', 'bridle-sleeve', 'sign-L', 'sign-R', 'handle-bar', 'handle-post-L', 'handle-post-R', 'brake-backer-L']) expect(removed.some((p) => p.id === id), `${id} stays`).toBe(true);
+    for (const id of ['bridle', 'bridle-tongue', 'bridle-sleeve', 'sign-base-L', 'sign-art-L', 'sign-base-R', 'sign-art-R', 'handle-bar', 'handle-post-L', 'handle-post-R', 'brake-backer-L']) expect(removed.some((p) => p.id === id), `${id} stays`).toBe(true);
     expect(gone).toContain('brake-knee-L'); // D-78: removable knees (the default) come off in Transport mode; glued knees stay (d78.test.ts)
     for (const id of ['beam-F', 'kingpin', 'king-beam', 'king-thrust', 'steer-eye-L', 'steer-anchor-L', 'axle-FL', 'wheel-FL', 'wheel-FR', 'bow-bulkhead', 'deck', 'transom-rear']) expect(removed.some((p) => p.id === id), id).toBe(true);
     expect(gone.some((id) => /^sign/.test(id))).toBe(false); // Eric, D-65: the signs are NOT removable ("that seems excessive")

@@ -150,7 +150,7 @@ describe('seat back, handle and finish tags (D-44)', () => {
     for (const id of ['axle-hanger-L', 'beam-F', 'king-beam', 'bridle-tongue']) expect(get(parts, id).finish?.surface, id).toBe('oak');
     expect(get(parts, 'bow-bulkhead').finish?.surface).toBe('oak');
     expect(get(parts, 'bow-bulkhead').finish?.roundoverIn).toBeGreaterThan(0);
-    expect(get(parts, 'sign-L').finish?.surface).toBe('okoume');
+    expect(get(parts, 'sign-art-L').finish?.surface).toBe('okoume');
     expect(parts.some((x) => /^(stick-cable|cable-crossbar|lap-belt|belt-anchor|guard-)/.test(x.id))).toBe(false);
     expect(parts.find((x) => x.material.includes('rope'))!.finish?.surface).toBe('rope');
   });

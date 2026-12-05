@@ -913,7 +913,7 @@ const brakeKit: FigFn = (c) => {
   S(pv.yTongue[0], pv.zTongueBot + g.board.thick, pv.yTongue[1], pv.zTongueTop, BLOCK);
   { const a = fb.at([pv.yTongue[0], pv.zTongueTop]), b = fb.at([pv.yTongue[1], pv.zTongueBot + g.board.thick]); F.hatch(a[0], a[1], b[0] - a[0], b[1] - a[1], MAT.oak.stroke, 5); }
   S(sp.y0, sp.z0, sp.y1, sp.z1, acc('steel'));
-  // the pin: blind in the inboard wall, through the tongue stack and the strap, its end under the keeper (D-113)
+  // the pin: blind in the inboard wall, through the tongue stack and the strap, its end under the keeper (D-114)
   S(pinIn, g.H[1] - pv.dia / 2, pinOut, g.H[1] + pv.dia / 2, acc('steel', { width: 1.2 }));
   const kp = g.keeper;
   S(kp.y0, kp.z0, kp.y1, kp.z1, acc('steel'));

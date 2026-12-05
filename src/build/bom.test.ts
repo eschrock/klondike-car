@@ -88,17 +88,17 @@ describe('bom', () => {
     // Table prices carry their own basis: Eric's vendor quotes (the plywood, 4/4, 8/4, 12/4 oak) and the researched prices are quoted, the rest estimates
     expect(b.sections.find((x) => x.id === 'plywood')!.lines.every((l) => l.basis === 'quoted')).toBe(true);
     const metal = b.sections.find((x) => x.id === 'metal')!.lines;
-    expect(metal.filter((l) => l.basis === 'estimate').map((l) => l.key).sort()).toEqual(['316 stainless flat bar 1/8" x 1-1/4"', '316 stainless flat bar 1/8" x 3/4"', '5/8" OD x 0.120" wall DOM tube (ASTM A513 Type 5)']); // D-113: the pin keepers' bar, an estimate // 2026-10-14 research: the 1/4 x 2 and 1/8 x 2 bars, the angle, the aluminum tube and the 1045 rod have real prices; the 1/16 x 1 strip is stocked nowhere; the Speedy 0.109 wall price is the DOM stand-in (D-71)
+    expect(metal.filter((l) => l.basis === 'estimate').map((l) => l.key).sort()).toEqual(['316 stainless flat bar 1/8" x 1-1/4"', '316 stainless flat bar 1/8" x 3/4"', '5/8" OD x 0.120" wall DOM tube (ASTM A513 Type 5)']); // D-114: the pin keepers' bar, an estimate // 2026-10-14 research: the 1/4 x 2 and 1/8 x 2 bars, the angle, the aluminum tube and the 1045 rod have real prices; the 1/16 x 1 strip is stocked nowhere; the Speedy 0.109 wall price is the DOM stand-in (D-71)
     expect(metal.filter((l) => l.basis === 'quoted').length).toBe(4);
     for (const l of b.sections.find((x) => x.id === 'lumber')!.lines) expect(l.basis, l.key).toBe(OAK_PRICE_PER_BF[l.key].basis);
   });
 
   it('prices the thin sheet by its priceKey (this file runs the 4 mm okoume: Aircraft Spruce $121.75) and the 12 mm deck sheet at The Wood Yard, and the oak as 4/4, 5/4 and 8/4 (D-79, D-80, D-95)', () => {
     const ply = b.sections.find((s) => s.id === 'plywood')!.lines;
-    expect(ply.map((l) => l.qty)).toEqual([1, 1]);
-    expect(ply.map((l) => l.key)).toEqual(['okoume-4mm', '12 mm']);
-    expect(ply[0].unitUsd).toBe(PLYWOOD_PRICE['okoume-4mm'].usd);
-    expect(ply.map((l) => l.vendor)).toEqual(['Aircraft Spruce', 'The Wood Yard']);
+    expect(ply.map((l) => l.qty)).toEqual([1, 1, 1]);
+    expect(ply.map((l) => l.key)).toEqual(['baltic-3mm', 'okoume-4mm', '12 mm']); // D-113: the sign layers' own 1/8 in Baltic birch sheet comes first
+    expect(ply[1].unitUsd).toBe(PLYWOOD_PRICE['okoume-4mm'].usd);
+    expect(ply.map((l) => l.vendor)).toEqual(['The Wood Yard', 'Aircraft Spruce', 'The Wood Yard']);
     const lumber = b.sections.find((s) => s.id === 'lumber')!.lines.map((l) => l.key);
     expect(lumber).toEqual(['4/4', '5/4', '8/4']); // Peach State has no 6/4; 8/4 is bought for the solid blocks, and the 2-1/8" parts are face-laminated from 4/4 (D-70, D-79, D-95)
   });
@@ -251,9 +251,9 @@ describe('bom', () => {
     expect(b.unresolved).toEqual([]);
     for (const l of fasteners()) expect(l.key, l.key).not.toMatch(/per joint note/);
     for (const l of fasteners().filter((q) => /^316 .*\b(screw|bolt)\b/.test(q.key) && !/screw eye|set-screw|insert/.test(q.key))) expect(l.key, l.key).toMatch(/ x \d+(?:-\d+\/\d+|\/\d+)?"| x \d+ mm/);
-    // 8 thumb knobs (4 a sign); the brake snap hooks are purchased parts, not knob screws
-    expect(qtyOf(fasteners(), /^Thumb-knob screw/)).toBe(8);
-    expect(b.jointCounts.knob).toBe(8);
+    // no thumb knobs any more (D-113: the signs are glued); the brake snap hooks are purchased parts, not knob screws
+    expect(qtyOf(fasteners(), /^Thumb-knob screw/)).toBe(0);
+    expect(b.jointCounts.knob).toBe(0);
     expect(parts.find((x) => x.id === 'brake-snap-L')!.joints!.some((j) => j.type === 'knob')).toBe(false);
     // king beam to thrust disc: 3 screws
     const thrust = parts.find((x) => x.id === 'king-beam')!.joints!.find((j) => j.to === 'king-thrust')!;
@@ -627,7 +627,7 @@ describe('price research applied (2026-10-12)', () => {
     expect(s8.extUsd).toBeCloseTo(33 * 0.53, 2);
     // D-77: the two brake pivot straps take 4 PAN-HEAD #8 x 1-1/4 each, a line of their own (the flat-head line stays 33); priced as the flat-head screw until quoted
     const pan = line('316 pan-head wood screw #8 x 1-1/4"');
-    expect([pan.qty, pan.unitUsd]).toEqual([12, 0.53]); // D-113: +4, the two pin keepers' screws // 316 pan-head wood screws: still the flat-head price, not found
+    expect([pan.qty, pan.unitUsd]).toEqual([12, 0.53]); // D-114: +4, the two pin keepers' screws // 316 pan-head wood screws: still the flat-head price, not found
     expect(pan.basis).toBe('estimate');
     expect(pan.notes).toMatch(/pan-head/);
     const w = line('316 fender washer 1/4"');

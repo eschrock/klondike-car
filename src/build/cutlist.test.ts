@@ -189,11 +189,12 @@ describe('cutList', () => {
   });
 
   it('splits plywood into the 4 mm and 12 mm sheets', () => {
-    expect(cl.sheets.map((s) => s.label)).toEqual(['4 mm', '12 mm']);
-    const thick = cl.sheets[1].rows.map((r) => r.partNo).sort();
-    expect(thick).toEqual(['deck', 'seat-back-panel']);
-    const thin = cl.sheets[0].rows.map((r) => r.partNo);
-    for (const n of ['side-web', 'storage-lid', 'sign']) expect(thin).toContain(n);
+    expect(cl.sheets.map((s) => s.label)).toEqual(['3 mm', '4 mm', '12 mm']); // D-113: the sign layers are a 1/8 in sheet of their own
+    const sheet = (label: string) => cl.sheets.find((s) => s.label === label)!;
+    expect(sheet('12 mm').rows.map((r) => r.partNo).sort()).toEqual(['deck', 'seat-back-panel']);
+    const thin = sheet('4 mm').rows.map((r) => r.partNo);
+    for (const n of ['side-web', 'storage-lid']) expect(thin).toContain(n);
+    expect(sheet('3 mm').rows.map((r) => r.partNo).sort()).toEqual(['sign-art', 'sign-base']);
     const sheetIds = parts.filter((x) => isBuilt(x) && x.kind === 'sheet').map((x) => x.id).sort();
     expect(cl.sheets.flatMap((s) => ids(s.rows)).sort()).toEqual(sheetIds);
   });

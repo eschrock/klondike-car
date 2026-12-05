@@ -22,7 +22,7 @@ describe('D-106: the as-measured bow bulkhead is an extra file; the design stays
     expect(doms.length).toBe(2);
     for (const m of doms) { expect(m.bit).toBe('1/4 in'); expect(m.label).toMatch(/one plunge of the 1\/4" bit/); }
     expect(alt.features.find((f) => /side-L-web/.test(f.label))!.label).toMatch(/0\.288 wide/);
-    expect(d.shaper.filter((f) => f.alternate).length).toBe(4); // the bulkhead, the transom (D-108) and the two as-built brake flaps (D-114)
+    expect(d.shaper.filter((f) => f.alternate).length).toBe(4); // the bulkhead, the transom (D-108) and the two as-built brake flaps (D-115)
     expect(d.laser.find((f) => f.id === 'end-templates')).toBeDefined();
     const tpl = d.laser.find((f) => f.id === 'bulkhead-template-as-measured')!;
     expect(tpl.pieces.length).toBe(1);
@@ -68,7 +68,7 @@ describe('D-106: the as-measured bow bulkhead is an extra file; the design stays
   });
 });
 
-describe('D-114: the brake fitted to the wheels and the knees as built is an extra set of files', () => {
+describe('D-115: the brake fitted to the wheels and the knees as built is an extra set of files', () => {
   const p = defaultParams();
   it('as built, the knee reaches 4 in, the pocket ends at its outboard edge and the flap centers on the measured tire, its tongue shifted to the pocket', () => {
     const q = { ...p, brakeAsMeasured: 1 };

@@ -11,7 +11,6 @@ import { partsOverlap, worldAABB } from './bounds';
 import { storageGeometry } from './storage';
 import { boxTieGeometry, kneeScrewDriftLimitIn, kneeScrews, lashBoltLength, ribWasherSpan, sideRibStations, KNEE_MIN_WOOD_IN } from './side-ribs';
 import { transformPoint } from './bounds';
-import { signPlacement } from './body';
 import { screwFitOk } from './rear-mount';
 import type { Part } from './types';
 
@@ -212,20 +211,23 @@ describe('clearances (D-76)', () => {
   });
 });
 
-describe('rear rib and the sign (D-85)', () => {
-  it('the box rib\'s fender washers clear the level sign\'s top edge, and the rear rib stands clear of the flag tube blocks', () => {
-    const sg = signPlacement({ p, L });
-    const signTop = sg.zc + sg.height / 2;
+describe('rear rib and the sign (D-85, D-113)', () => {
+  it('the box rib\'s fender washers stay above the oval sign (it lies on the web under the gunwale band), and the rear rib stands clear of the flag tube blocks', () => {
+    const base = get('sign-base-L');
+    if (base.geometry.type !== 'extrusion') throw new Error('extrusion');
     const st = sideRibStations(p, L)[0];
     const [x0, x1] = ribWasherSpan(st);
-    const lowest = Math.min(sideTopAt(L, x0 + 0.375), sideTopAt(L, x1 - 0.375)) - L.railBand / 2 - 0.375; // washer center is half a band under the sheer, radius 3/8
-    expect(lowest - 0.375 + 0.375 - signTop).toBeGreaterThan(0.05);
+    // a washer's lowest edge is 3/8 above the band's lower edge (center half a band under the sheer, radius 3/8); the oval lies at least 1/8 under the band, so at least 1/2 apart
+    for (const q of base.geometry.outline) {
+      const w = transformPoint(base.transform, [q[0], q[1], 0]);
+      if (w[0] >= x0 && w[0] <= x1) expect(sideTopAt(L, w[0]) - L.railBand / 2 - 0.375 - w[2], `x=${w[0].toFixed(2)}`).toBeGreaterThan(0.25);
+    }
     const rear = worldAABB(get('side-rib-L4'));
     expect(worldAABB(get('flag-block-top')).max[0]).toBeLessThan(rear.min[0] - 0.1);
     expect(worldAABB(get('flag-block-bottom')).max[0]).toBeLessThan(rear.min[0] - 0.1);
   });
-  it('the sign\'s knobs are in the ribs: two inserts a rib, at the ribs\' own x', () => {
-    for (const n of [1, 4]) expect(get(`side-rib-L${n}`).joints!.filter((j) => j.type === 'threaded-insert' && j.to === 'sign-L').reduce((a, j) => a + j.count, 0)).toBe(2);
+  it('the ribs carry no sign hardware: no insert, no knob, no backing strip (D-113)', () => {
+    for (const n of [1, 4]) expect(get(`side-rib-L${n}`).joints!.filter((j) => /^sign-/.test(j.to))).toEqual([]);
     expect(parts.some((x) => x.id.startsWith('sign-backer'))).toBe(false);
   });
   it('a short box drops the rear rib rather than overlapping the box rib', () => {

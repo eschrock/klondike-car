@@ -32,7 +32,8 @@ describe('the cut list flags the laser parts', () => {
   it('says yes for the thin panels that fit and why not for the rest', () => {
     const by = (n: RegExp) => rows.find((r) => n.test(r.name))!;
     // D-86: plain rectangles are sawn; the lid is sawn and only its lettering is lasered.
-    expect(by(/Side sign/).laser.text).toMatch(/^no: sawn/);
+    expect(by(/Side sign oval layer/).laser.ok).toBe(true); // D-113: the sign layers are laser work
+    expect(by(/Side sign design layer/).laser.ok).toBe(true);
     expect(by(/Storage box side/).laser.text).toMatch(/^no: sawn/);
     expect(by(/Storage box end/).laser.text).toMatch(/^no: sawn/);
     expect(by(/Side panel \(web\)/).laser.ok).toBe(true);
@@ -55,7 +56,8 @@ describe('the cut list flags the laser parts', () => {
 describe('laser part files', () => {
   it('exist for the thin parts that fit, and none for the 12 mm sheets', () => {
     expect(byId('side-web').fits).toBe(true);
-    for (const no of ['sign', 'storage-side', 'storage-end', 'storage-lid']) expect(files.find((f) => f.id === no), no).toBeUndefined(); // sawn (D-86)
+    for (const no of ['storage-side', 'storage-end', 'storage-lid']) expect(files.find((f) => f.id === no), no).toBeUndefined(); // sawn (D-86)
+    for (const no of ['sign-base', 'sign-art']) expect(byId(no).fits, no).toBe(true); // D-113: the sign layers are cut on the laser
     const lettering = byId('storage-lid-lettering');
     expect(lettering.svg).toMatch(/id="storage-lid-frame" d="[^"]*" fill="none" stroke="#000000"/);
     expect(lettering.svg).not.toMatch(/stroke="#FF0000"/);

@@ -428,20 +428,15 @@ const defs = {
     note: 'Oak chine and gunwale band height (D-62: the bands are glued on both faces of the full-height 4 mm web, no grooves; the inner chine band is shorter by the deck gap, which makes the deck rabbet). The free web between the bands is the side height less twice this.',
   },
   // ── Hull detail: captured ply, joinery, lift handles, finger guard, signs (Phase 3 workstream B, D-35…D-37) ──
-  signBackerThickIn: {
-    label: 'Sign backing strip thickness (oak, inside the side web)', group: 'body', unit: 'in',
-    default: 0.5, min: 0.375, max: 0.75, step: 0.0625, status: 'assumed', ref: 'D-62, build 3c M4',
-    note: 'D-62: nothing is screwed into the 4 mm web (a tee-nut in 0.157 in ply has 0.1 in of bite, and a 1 in screw poked into the cabin). Each side sign hangs on two vertical oak backing strips glued on the INSIDE of the web between the chine and gunwale bands, each with two #10-32 threaded inserts (3/8 long) for the knobs. The strips stand this far inboard of the web (0.27 in proud of the inner band faces), at the sign knob stations behind the box. D-63: the knob screw length is derived from this thickness and the 0.234 in sign standoff (7/8 in at the default: sign + standoff disc + web = 0.55 in, 0.33 in into the insert, 1/8 in of wood left behind its tip).',
+  signLayerIn: {
+    label: 'Side sign: thickness of each laser-cut layer', group: 'body', unit: 'in',
+    default: 0.125, min: 0.0625, max: 0.25, step: 0.0078125, status: 'assumed', ref: 'D-113',
+    note: 'D-113 (Eric, 2026-12-04): each side sign is two laser-cut layers of 1/8" Baltic birch epoxied together, a plain oval and a design layer with the lettering cut through it, then glued flat to the web between the gunwale and chine bands. The pair is 1/4" thick, a hair proud of the bands (the bands stand about 0.21 in off the web). MEASURE the sheet with calipers (laser plywood sold as 1/8" runs 3.0 to 3.2 mm).',
   },
-  signInsertLenIn: {
-    label: 'Sign threaded insert length (#10-32, in the rib)', group: 'body', unit: 'in',
-    default: 0.512, min: 0.25, max: 0.787, step: 0.001, status: 'assumed', ref: 'D-85',
-    note: 'The bought insert the sign knobs screw into, set in the box rib and the rear rib: Bolt Depot #23869, a flush-mount (no flange) zinc softwood insert, #10-32, Allen drive, 0.512 in (13 mm) long, $0.20 each (read 2026-10-24 via search). No flange, because it is turned in through the bore in the web; no #10-32 wood insert of 5/16 in is sold. The rib behind the web has about 0.94 in of oak (band-strip filler plus the 3/4 in rib), so the bore (web + insert + 1/16 in) leaves about 0.3 in behind it. The under-seat backing strips (1/2 in) cannot take it. Measure the real insert and set this; confirm its drill size on the bag.',
-  },
-  signStandoffDiscDiaIn: {
-    label: 'Sign standoff disc diameter (oak)', group: 'body', unit: 'in',
-    default: 0.75, min: 0.5, max: 1.25, step: 0.125, status: 'assumed', ref: 'D-63',
-    note: 'The four oak discs epoxied to the back of each sign, one around each knob hole, fill the gap between the sign and the web (the band thickness plus the 1/16 in the sign stands proud of the bands), so the sign cannot flex or be levered across an air gap. 3/4 in is a stock plug cutter (on the drill press, then released from the board on the bandsaw) and bears on about 0.4 sq in of web around the 7/32 in screw hole.',
+  signArtOpenFrac: {
+    label: 'Side sign: share of the design layer cut away', group: 'body', unit: '',
+    default: 0.4, min: 0, max: 0.8, step: 0.05, status: 'assumed', ref: 'D-113',
+    note: 'D-113: the lettering and artwork are cut through the design layer so the oval layer shows in them. The model has no artwork outline, so this share of the layer is taken off its mass (an estimate; the cut file comes from Eric\'s artwork).',
   },
   sideKickLbf: {
     label: 'Side web lean / kick load', group: 'loads', unit: 'lbf',
@@ -568,9 +563,9 @@ const defs = {
     note: 'Hand room under the bow hand-hold; the bow has no box behind it. The hold hangs under the bulkhead crown with liftBarMinIn of oak above (D-69), so its clearance above the deck is sideHeightBowIn + handleBowCrownIn - liftBarMinIn - liftSlotHeightIn (2.875 in at the defaults); the validator errors below this.',
   },
   signLengthIn: {
-    label: 'Side sign blank length', group: 'body', unit: 'in',
+    label: 'Side sign length (oval)', group: 'body', unit: 'in',
     default: 15, min: 8, max: 30, step: 1, status: 'assumed', ref: 'D-9, D-57',
-    note: 'Shortened automatically to fit the tall rear part of the side (the sheer falls away toward the bow) and to stay behind the rear wheel brake mount.',
+    note: 'D-113: the oval is shortened automatically to fit the tall rear part of the side (the sheer falls away toward the bow), to stay behind the rear wheel brake mount, and to lie on the web between the bands. Eric can set the final size once the sled is built.',
   },
   signEndMinXIn: {
     label: 'Side sign: least forward end (inches ahead of the rear axle)', group: 'body', unit: 'in',
@@ -578,8 +573,9 @@ const defs = {
     note: 'D-85: the sign reaches at least this far forward, so the box rib\'s fender washers (on the outside of the gunwale band, up to 1 in ahead of the rib) stay clear under the level sign\'s top edge. The sheer falls toward the bow, so a sign that ends farther forward sits lower. The sign\'s area barely changes (it is boxed in by the brake flap below and the sheer above).',
   },
   signHeightIn: {
-    label: 'Side sign blank height', group: 'body', unit: 'in',
+    label: 'Side sign height (oval)', group: 'body', unit: 'in',
     default: 6, min: 3, max: 10, step: 0.5, status: 'assumed', ref: 'D-9, D-57',
+    note: 'D-113: the tallest oval that fits under the gunwale band and over the brake flap is used, up to this height (the web between the bands is about 7 in tall at the sign\'s forward end).',
   },
   tenonDepthIn: {
     label: 'Loose-tenon depth (thin stock)', group: 'stock', unit: 'in',
@@ -1627,19 +1623,19 @@ const defs = {
 
   brakeAsMeasured: {
     label: 'Brake: fit to the wheels and knees as built', group: 'brake', unit: '',
-    default: 0, min: 0, max: 1, step: 1, status: 'explore', ref: 'D-114',
+    default: 0, min: 0, max: 1, step: 1, status: 'explore', ref: 'D-115',
     options: [{ value: 0, label: 'Design (the as-built knee and flap files are an extra download)' }, { value: 1, label: 'As built' }],
-    note: 'D-114: at Design the model keeps the design brake (the flap and the pocket centered on the design track). The Laser and Shaper tabs carry extra knee and flap files fitted to the two measurements below. As built puts them in the model itself.',
+    note: 'D-115: at Design the model keeps the design brake (the flap and the pocket centered on the design track). The Laser and Shaper tabs carry extra knee and flap files fitted to the two measurements below. As built puts them in the model itself.',
   },
   brakeWheelFromFaceIn: {
     label: 'Brake: measured rear tire center from the rail face', group: 'brake', unit: 'in',
-    default: 3.5, min: 2, max: 6, step: 0.0625, status: 'locked', ref: 'D-114',
-    note: 'D-114 (Eric, 2026-12-05, measured on the assembled sled): the rear tire spans 2 in to 5 in out from the rail\'s outer face, so its center is 3-1/2 in out. The as-built flap and pad are centered there.',
+    default: 3.5, min: 2, max: 6, step: 0.0625, status: 'locked', ref: 'D-115',
+    note: 'D-115 (Eric, 2026-12-05, measured on the assembled sled): the rear tire spans 2 in to 5 in out from the rail\'s outer face, so its center is 3-1/2 in out. The as-built flap and pad are centered there.',
   },
   brakeKneeAcrossIn: {
     label: 'Brake: knee reach as built (rail face to outboard edge)', group: 'brake', unit: 'in',
-    default: 4, min: 2.5, max: 6, step: 0.0625, status: 'locked', ref: 'D-114',
-    note: 'D-114 (Eric, 2026-12-05): the glued knee blocks are finished 4 in across. The as-built knee keeps that reach, its pocket open at the outboard edge, and the flap tongue shifts across the flap to line up with the pocket.',
+    default: 4, min: 2.5, max: 6, step: 0.0625, status: 'locked', ref: 'D-115',
+    note: 'D-115 (Eric, 2026-12-05): the glued knee blocks are finished 4 in across. The as-built knee keeps that reach, its pocket open at the outboard edge, and the flap tongue shifts across the flap to line up with the pocket.',
   },
   brakeKneeLegIn: {
     label: 'Knee leg thickness (against the hull)', group: 'brake', unit: 'in',
@@ -1680,7 +1676,7 @@ const defs = {
   brakePivotPinDiaIn: {
     label: 'Flap pivot pin diameter (316 stainless clevis pin)', group: 'brake', unit: 'in',
     default: 0.375, min: 0.25, max: 0.5, step: 0.0625, status: 'assumed', ref: 'D-65',
-    note: 'D-65 (Eric): the screwed butt hinge is replaced by a pull pin. A 3/8 in stainless clevis pin goes through the strap (D-77), the flap\'s tongue and into the knee\'s inboard side (double shear) and a stainless keeper plate screwed over its outboard end holds it in (D-113; the hitch-pin clip outboard of the strap could not). D-77: the outboard ear is a stainless strap now; the pin runs strap, tongue and block, then 1 in blind into the inboard ear (still double shear).',
+    note: 'D-65 (Eric): the screwed butt hinge is replaced by a pull pin. A 3/8 in stainless clevis pin goes through the strap (D-77), the flap\'s tongue and into the knee\'s inboard side (double shear) and a stainless keeper plate screwed over its outboard end holds it in (D-114; the hitch-pin clip outboard of the strap could not). D-77: the outboard ear is a stainless strap now; the pin runs strap, tongue and block, then 1 in blind into the inboard ear (still double shear).',
   },
 
   brakePivotTongueIn: {
@@ -1773,8 +1769,8 @@ const defs = {
 
   brakeKeeperWidthIn: {
     label: 'Brake pin keeper plate width', group: 'brake', unit: 'in',
-    default: 0.75, min: 0.5, max: 1, step: 0.125, status: 'assumed', ref: 'D-113',
-    note: 'D-113 (Eric, 2026-12-05): a 1/8" stainless keeper plate screwed over the pivot pin\'s outboard end keeps the pin in (the hitch-pin clip outboard of the strap could not: nothing stopped it moving out with the pin). It sits between the strap\'s two screw columns, so 3/4" clears their pan heads by about 9/64" a side and still covers the pin\'s end.',
+    default: 0.75, min: 0.5, max: 1, step: 0.125, status: 'assumed', ref: 'D-114',
+    note: 'D-114 (Eric, 2026-12-05): a 1/8" stainless keeper plate screwed over the pivot pin\'s outboard end keeps the pin in (the hitch-pin clip outboard of the strap could not: nothing stopped it moving out with the pin). It sits between the strap\'s two screw columns, so 3/4" clears their pan heads by about 9/64" a side and still covers the pin\'s end.',
   },
   brakeBungeeAnchorBelowTopIn: {
     label: 'Bungee eye below the rear transom top', group: 'brake', unit: 'in',
@@ -2189,7 +2185,7 @@ const defs = {
       { value: PLY_SPECIES.okoumeMarine, label: 'Okoume marine (BS 1088)' },
       { value: PLY_SPECIES.balticBirchExterior, label: 'Baltic birch, exterior glue' },
     ],
-    note: 'D-73: this species covers the 12 mm deck and seat-back sheet only; the thin sheet (webs, box, lid, signs) is chosen by thinSheetMaterial. MATERIALS AND SOURCES (Eric, 2026-10-12): the deck and seat back are 12 mm (1/2 in) okoume marine plywood (BS 1088), one FULL 4 x 8 ft sheet from a local supplier (D-68); the thin sheet is 6 mm (D-80). Each side web is one piece. FALLBACK if no okoume: Baltic birch 12 mm for the deck (about 3 to 4 lb heavier at the deck alone; every cut edge and face must be epoxy-sealed, it is exterior-glue only, not marine). Solid parts are white oak: the lumber yard stocks 4/4 to 12/4 rough, so resaw and plane to the finished thickness (the stock/rough columns of the cut list already assume this). FINISHING STACK: Standard is exterior spar urethane over the show faces, with an epoxy coat on the edges, end grain and deck underside only; Extreme is the epoxy saturation coat and marine spar varnish (D-83). The stain under either is stainShowFaces (D-99: a water-based dye by default).',
+    note: 'D-73: this species covers the 12 mm deck and seat-back sheet only; the thin sheet (webs, box, lid) is chosen by thinSheetMaterial; the signs are their own 1/8 in laser layers (signLayerIn, D-113). MATERIALS AND SOURCES (Eric, 2026-10-12): the deck and seat back are 12 mm (1/2 in) okoume marine plywood (BS 1088), one FULL 4 x 8 ft sheet from a local supplier (D-68); the thin sheet is 6 mm (D-80). Each side web is one piece. FALLBACK if no okoume: Baltic birch 12 mm for the deck (about 3 to 4 lb heavier at the deck alone; every cut edge and face must be epoxy-sealed, it is exterior-glue only, not marine). Solid parts are white oak: the lumber yard stocks 4/4 to 12/4 rough, so resaw and plane to the finished thickness (the stock/rough columns of the cut list already assume this). FINISHING STACK: Standard is exterior spar urethane over the show faces, with an epoxy coat on the edges, end grain and deck underside only; Extreme is the epoxy saturation coat and marine spar varnish (D-83). The stain under either is stainShowFaces (D-99: a water-based dye by default).',
   },
   weatherSpec: {
     label: 'Weather spec', group: 'materials', unit: '',
@@ -2210,7 +2206,7 @@ const defs = {
     note: 'D-99 (Eric, 2026-10-24): the show faces are dyed so the 13 mm okoume deck, the 5 mm white oak plywood sides and the solid oak look alike: TransTint liquid dye, Golden Brown (Homestead Finishing, one 2 oz bottle), mixed with water, wiped on before the first coat of epoxy or urethane, diluted for the okoume to match the oak under the epoxy (offcut test). It applies under both weather specs. The Ready Seal Eric has is an oil stain-and-sealer: epoxy and urethane do not bond over it, so it is not used. None leaves the wood clear.',
   },
   thinSheetMaterial: {
-    label: 'Thin-sheet material (webs, box, lid, signs)', group: 'materials', unit: '',
+    label: 'Thin-sheet material (webs, box, lid)', group: 'materials', unit: '',
     default: THIN_SHEET.whiteOakPly, min: 0, max: 4, step: 1, status: 'locked', ref: 'D-73, D-80',
     options: [
       { value: THIN_SHEET.followWeather, label: 'Follow the weather setting' },
@@ -2847,7 +2843,7 @@ export function derived(p: Params) {
     plyDensityPcf: okoume ? p.okoumeDensityPcf : p.birchDensityPcf,
     plyMoePsi: okoume ? p.okoumeMoePsi : p.birchMoePsi,
     plyDesignMorPsi: ((okoume ? p.okoumeMorPsi : p.birchMorPsi) * p.wetServiceFactorStrength) / p.woodSafetyFactor,
-    /** D-73: the thin sheet (webs, box, lid, signs); the three above are the 12 mm deck / seat back sheet. */
+    /** D-73: the thin sheet (webs, box, lid); the three above are the 12 mm deck / seat back sheet. */
     thinPlyIn: thin.thicknessIn,
     thinPlyDensityPcf: thin.densityPcf,
     thinPlyMoePsi: thin.moePsi,

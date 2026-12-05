@@ -7,7 +7,7 @@
  * The mechanism (a kick-scooter fender brake, no welding, no custom steel):
  *   • An oak FLAP lies over each rear tire, a Shaper-cut tapered fender: its front end narrows to a TONGUE that carries a small oak PIVOT BLOCK and enters a slot in the
  *     rear of an oak OUTRIGGER ("knee") AHEAD of the tire (pin at x = r + brakePivotAheadIn); a 3/8" 316 stainless clevis pin through the knee ears, the tongue and the
- *     block (double shear, held in by a keeper plate screwed over its outboard end, D-113) is the pivot, and PULLING IT lets the flap come off (D-65). The knee is bolted through the hull rail into an oak BACKER
+ *     block (double shear, held in by a keeper plate screwed over its outboard end, D-114) is the pivot, and PULLING IT lets the flap come off (D-65). The knee is bolted through the hull rail into an oak BACKER
  *     glued to the inside of the rail. The flap reaches back over the tire to a foot tread that ENDS at the rear transom face (D-65; the handler stands behind the transom
  *     and steps on it with one foot while pushing with the handlebow).
  *   • Under the flap a wedge-shaped oak SHOE BLOCK carries a rubber / leather PAD on the tread, `brakePadAngleDeg` behind the top of the tire. Stepping down swings the
@@ -70,7 +70,7 @@ export const STRAP_SCREW_EDGE_IN = 0.3;
 export const PIVOT_HOLE_CLEAR_IN = 1 / 32;
 /** The pin enters the knee's inboard ear this deep (blind hole), in (D-77). */
 export const PIN_BLIND_IN = 1;
-/** D-113: the pin's outboard end stops this far inside the strap's outer face, so the keeper plate screwed over it bears on the strap, not on the pin (in). */
+/** D-114: the pin's outboard end stops this far inside the strap's outer face, so the keeper plate screwed over it bears on the strap, not on the pin (in). */
 export const PIN_KEEPER_GAP_IN = 1 / 32;
 /** NDS wet-service factor C_M on screw withdrawal (Table 11.3.3): a code constant, not a design number. */
 export const WITHDRAWAL_WET_CM = 0.7;
@@ -196,7 +196,7 @@ export interface BrakeGeom {
   /** Board: start/end distance along u from the pin, length, thickness, width (full), and its center in the applied pose. */
   board: { s0: number; s1: number; len: number; thick: number; w: number; c: V2 };
   /** Plan of the Shaper-cut flap: tongue width, the stations (along u from the pin) where the flare starts and the full width is reached, and the pivot block. */
-  plan: { wTongue: number; sShoulder: number; sFull: number; blockT: number; blockLen: number; hPin: number; /** D-114: the tongue's center across the flap from the flap's center, + outboard */ tongueOff: number };
+  plan: { wTongue: number; sShoulder: number; sFull: number; blockT: number; blockLen: number; hPin: number; /** D-115: the tongue's center across the flap from the flap's center, + outboard */ tongueOff: number };
   /** Shoe block outline (applied pose, x–z) and its width across. */
   shoe: { outline: V2[]; w: number; area: number };
   /** Swing from released to applied (rad, CCW), the drop of the foot point over the stroke (in) and the horizontal foot arm (pin to foot). */
@@ -219,7 +219,7 @@ export interface BrakeGeom {
   /** D-77 pivot STRAP: a straight stainless flat bar (t thick, w fore-aft, len tall) on the knee's outboard face across the pocket's open side, |y| y0 (inner face) to y1 (outer face),
    *  x0..x1, z0..z1; the pin hole (pin + 1/32) and the #8 screws at cols x rows (side grain of the outer layers, the roof above the pocket and the floor below it). */
   strap: { t: number; w: number; len: number; x0: number; x1: number; z0: number; z1: number; y0: number; y1: number; pinHole: number; screwDia: number; screwHole: number; xs: number[]; zs: number[]; count: number };
-  /** D-113: the stainless keeper plate over the pin's outboard end, on the strap's outer face, centered between the strap's two screw columns, screwed in the strap's two rows (one screw each). */
+  /** D-114: the stainless keeper plate over the pin's outboard end, on the strap's outer face, centered between the strap's two screw columns, screwed in the strap's two rows (one screw each). */
   keeper: { t: number; w: number; len: number; x: number; z0: number; z1: number; y0: number; y1: number; zs: number[]; screwHole: number; count: number };
   /** Bungee: eye on the flap (surface point, applied), transom anchor (x, y, z), cord lengths released / applied (3-D), cord tension released / applied, and the moment arm data. */
   bungee: { sEye: number; E: V2; Erel: V2; A: [number, number, number]; lenRel: number; lenApp: number; tRel: number; tApp: number; rate: number; fRel: V2; fApp: V2; mRel: number; mApp: number };
@@ -249,7 +249,7 @@ export const atPose = (g: Pick<BrakeGeom, 'H' | 'theta'>, s: number, q: V2): V2 
 export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
   const r = L.r;
   const O: V2 = [0, r];
-  // D-114: as built, the flap and pad center on the tire as measured from the rail's outer face, and the knee keeps its measured reach.
+  // D-115: as built, the flap and pad center on the tire as measured from the rail's outer face, and the knee keeps its measured reach.
   const asBuilt = p.brakeAsMeasured === 1;
   const yFace = L.hwC + L.side;
   const yW = asBuilt ? yFace + p.brakeWheelFromFaceIn : p.rearTrackIn / 2;
@@ -298,7 +298,7 @@ export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
   const sShoulder = (xp - kneeRearX) / Math.cos(sigma) + SHOULDER_CLEAR_IN;
   const sPadC = dot2(sub(C, P), u);
   const sFull = Math.max(sShoulder + 2, sPadC - p.brakePadLengthIn / 2 - 0.5);
-  // D-114: as built, the pocket's outboard face is the knee's outboard edge, so the tongue centers there less half the slot, and shifts across the flap by tongueOff (+ = outboard).
+  // D-115: as built, the pocket's outboard face is the knee's outboard edge, so the tongue centers there less half the slot, and shifts across the flap by tongueOff (+ = outboard).
   const slotHalf = wTongue / 2 + p.brakePivotSlotClearIn;
   const yTongueC = asBuilt ? yFace + p.brakeKneeAcrossIn - slotHalf : yW;
   const tongueOff = yTongueC - yW;
@@ -416,7 +416,7 @@ export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
     t: sT, w: sW, len: sLen, x0: sx0, x1: sx1, z0: sz0, z1: sz0 + sLen, y0: yOut, y1: yOut + sT, pinHole: pinDia + PIVOT_HOLE_CLEAR_IN,
     screwDia: 0.164, screwHole: 0.1875, xs: sXs, zs: sZs, count: sXs.length * sZs.length,
   };
-  // D-113: the keeper. Centered between the strap's screw columns (clear of their heads, over the pin's end), one screw in each of the strap's rows, the strap's end-distance rule past them.
+  // D-114: the keeper. Centered between the strap's screw columns (clear of their heads, over the pin's end), one screw in each of the strap's rows, the strap's end-distance rule past them.
   const kT = sT, kW = p.brakeKeeperWidthIn;
   const kLen = up16(sZs[1] - sZs[0] + 2 * STRAP_SCREW_EDGE_IN);
   const kz0 = (sZs[0] + sZs[1]) / 2 - kLen / 2;
@@ -489,7 +489,7 @@ export function flapHalfWidth(g: Pick<BrakeGeom, 'plan' | 'board'>, s: number): 
   return tongue + (full - tongue) * t * t * (3 - 2 * t);
 }
 
-/** D-114: how far the flap's center line at station `s` sits across from the tire's (the flap's) center, in the local frame of side `sgn`: the tongue's offset ahead of the flare, fading out through it with the same S-curve. */
+/** D-115: how far the flap's center line at station `s` sits across from the tire's (the flap's) center, in the local frame of side `sgn`: the tongue's offset ahead of the flare, fading out through it with the same S-curve. */
 export function flapTongueShift(g: Pick<BrakeGeom, 'plan'>, s: number, sgn: 1 | -1 = 1): number {
   const { sShoulder, sFull, tongueOff } = g.plan;
   const off = sgn * tongueOff;
@@ -543,6 +543,6 @@ export function pivotBlockScrewPoints(g: Pick<BrakeGeom, 'board' | 'plan'>, n: n
   const xFwd = xPin - (pinDiaIn / 2 + PIVOT_HOLE_CLEAR_IN / 2 + PIVOT_SCREW_WOOD_IN + screwDiaIn / 2);
   const xRear = Math.min(xFwd, flapLocalX(g, g.plan.sShoulder) + PIVOT_SCREW_EDGE_IN);
   const yMax = Math.max(0, g.plan.wTongue / 2 - PIVOT_SCREW_EDGE_IN - 0.05);
-  const yc = sgn * g.plan.tongueOff; // D-114: on the tongue's center line
+  const yc = sgn * g.plan.tongueOff; // D-115: on the tongue's center line
   return Array.from({ length: n }, (_, i): V2 => [i % 2 === 0 ? xFwd : xRear, yc + (n === 1 ? 0 : -yMax + (2 * yMax * i) / (n - 1))]);
 }

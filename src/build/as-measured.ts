@@ -27,7 +27,7 @@ function endFiles(p: Params, q: Params, partId: string, templateId: string, file
 
 export const BRAKE_AS_BUILT_NOTE = 'Alternate: the brake fitted to the sled as built (the knees as glued, 4" across; the flap centered on the tire as measured, its tongue shifted to line up with the knee pocket). Use these in place of the design knee and flap files.';
 
-/** D-114: the brake knee templates (outline and pocket) and the flap (Shaper file and template) fitted to the wheel and the knees as built. */
+/** D-115: the brake knee templates (outline and pocket) and the flap (Shaper file and template) fitted to the wheel and the knees as built. */
 function brakeFiles(q: Params): { shaper: ShaperFile[]; laser: LaserFile[] } {
   const parts = buildModel(q);
   const forms = formDrawings(parts, q);
@@ -41,7 +41,7 @@ function brakeFiles(q: Params): { shaper: ShaperFile[]; laser: LaserFile[] } {
   return { shaper, laser };
 }
 
-/** D-106, D-108, D-114: the bow bulkhead, the rear transom and the brake as measured, each when it is measured and not already in the model. */
+/** D-106, D-108, D-115: the bow bulkhead, the rear transom and the brake as measured, each when it is measured and not already in the model. */
 export function bowAsMeasuredFiles(p: Params): { shaper: ShaperFile[]; laser: LaserFile[] } {
   const out: { shaper: ShaperFile[]; laser: LaserFile[] } = { shaper: [], laser: [] };
   const bow: Params = { ...p, bowAsMeasured: 1 };

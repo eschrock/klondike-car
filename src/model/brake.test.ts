@@ -178,7 +178,7 @@ describe('step brake parts', () => {
     expect(pin.min[0]).toBeGreaterThan(knee.min[0]); // D-65: the pin is inside the knee, with oak behind it (the ears) and ahead of it
     expect(pin.max[0]).toBeLessThan(knee.max[0]);
     expect(pin.max[1]).toBeGreaterThan(knee.max[1]); // its outboard end runs into the strap on the knee's outer face
-    expect(pin.max[1] - knee.max[1]).toBeCloseTo(defaults.brakeStrapThickIn - 1 / 32, 6); // D-113: it stops 1/32 in inside the strap's outer face, under the keeper
+    expect(pin.max[1] - knee.max[1]).toBeCloseTo(defaults.brakeStrapThickIn - 1 / 32, 6); // D-114: it stops 1/32 in inside the strap's outer face, under the keeper
     expect(pin.min[2]).toBeGreaterThan(knee.min[2]); expect(pin.max[2]).toBeLessThan(knee.max[2]);
   });
   it('the knee stays out of the sign zone on the side (D-57 item 9: x up to 6 in) and the bungee eye is on the transom, not on the side', () => {
@@ -245,7 +245,7 @@ describe('step brake parts', () => {
       for (const k of ['flap', 'pivot-block', 'pivot-pin', 'shoe', 'pad', 'foot-tread', 'cord', 'snap', 'chock', 'chock-cord']) {
         const x = byId(`brake-${k}-${tag}`);
         expect(x.removable, x.id).toBe(true);
-        if (!/chock/.test(k)) expect(x.notes, x.id).toMatch(/REMOVABLE \(D-65.*D-113\)/);
+        if (!/chock/.test(k)) expect(x.notes, x.id).toMatch(/REMOVABLE \(D-65.*D-114\)/);
       }
       for (const k of ['knee', 'backer']) expect(byId(`brake-${k}-${tag}`).removable, k).toBeFalsy();
     }

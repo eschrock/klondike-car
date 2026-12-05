@@ -249,7 +249,7 @@ describe('build review round 1: finish after hardware (MUST-1)', () => {
     for (const id of ['bridle-tongue', 'bridle-sleeve', 'beam-R', 'beam-F', 'kingpin', 'beam-hold-down-L', 'brake-flap-L', 'handle-bar', 'brake-knee-L']) expect(hang.partIds, id).not.toContain(id);
     for (const x of hardware) expect(['purchased', 'metal', 'printed'], x.id).toContain(x.kind);
     const fin = get('finish').instructions.join(' ');
-    expect(fin).toMatch(/tongue and the grab boards \(with their caps\) are NOT removable/);
+    expect(fin).toMatch(/tongue, the grab boards \(with their caps\) and the signs are NOT removable/);
     expect(fin).not.toMatch(/\(brake flaps, handle, signs, tongue\)/);
     expect(get('tongue').instructions.join(' ')).toMatch(/not removable/);
   });
@@ -1095,7 +1095,7 @@ describe('D-76: side ribs, knees and box ties (tie-down bases)', () => {
       expect(box).toMatch(/Its top stands 1\/8" below the top of the plywood wall, clear of the coaming/);
       // D-ring and grab-board holes are drilled at the rib step, before any finish, with the bracket as the template and a scrap block outside; the final fit only bolts
       const rib = txt(get('side-holes'));
-      expect(get('side-holes').title).toBe('Drill the D-ring holes and fit the grab boards (before the finish)');
+      expect(get('side-holes').title).toBe('Drill the D-ring holes, fit the grab boards and glue on the signs (before the finish)');
       expect(txt(get('side-ribs'))).not.toMatch(/Grab boards:|scrap block/);
       expect(list.map((q) => q.id).indexOf('side-holes')).toBe(list.map((q) => q.id).indexOf('side-ribs') + 1);
       expect(rib).toMatch(/Hold each bracket on the inner face of its rib head[^\n]*The bracket is the template/);
@@ -1104,13 +1104,13 @@ describe('D-76: side ribs, knees and box ties (tie-down bases)', () => {
       expect(rib).toMatch(/Brush epoxy into each hole[^\n]*run the bit through again/);
       // the board's own holes (cut with it on the Shaper) are the template: the side is drilled through them, the board never again; the reach check comes first
       expect(rib).toMatch(/reach check[\s\S]*Cut the two grab boards and their oak caps on the Shaper[\s\S]*Drill the stainless strips on the drill press[\s\S]*Drill the side through each board's own holes[\s\S]*Drill dry from the inside through them, the inner band, the web and the outer band[\s\S]*Do not drill the board again/);
-      // the sign: knob holes through the web and inserts in the ribs, the sign as the template, before the finish; the final fit only hangs it
-      expect(rib).toMatch(/Sign knob holes and inserts: 4 a side, through the web into the rib behind it, with the sign as the drill template/);
-      expect(rib).toMatch(/Rib shaft centers, from the transom's outer face, on both sides: 4-1\/2" \(the rear rib\) and 13" \(the box rib\) \(the stations they were set at\), within 1\/8"/); // to each rib's center, at the side-rib step's 1/8" stations
-      expect(rib).toMatch(/Bore each spot 5\/16", square to the side, 13\/16" deep from the web's outer face/); // the web, the 33/64" flush insert (signInsertLenIn) and 1/16" (2026-10-24: 13 mm deck, 5 mm combi-core white oak sides as bought)
-      expect(rib).toMatch(/#10-32 × 33\/64" [^\n]*threaded insert on epoxy/);
-      expect(rib).toMatch(/Then the 8 oak standoff discs, one per hole/);
-      expect(txt(get('final-fit'))).toMatch(/Through the 7\/32" holes, the standoff discs \(epoxied to the sign back\) and the web, into the inserts set at step \d+/);
+      // the signs (D-113): two laser-cut 1/8" layers, painted, glued together and to the web on bare wood before the finish; no hole, insert or knob anywhere
+      expect(rib).toMatch(/Laser-cut the two signs and glue them to the webs/);
+      expect(rib).toMatch(/Laser-cut the layers from 1\/8" Baltic birch, four pieces in all/);
+      expect(rib).toMatch(/Epoxy each design layer to its plain oval/);
+      expect(rib).toMatch(/Its rear end is [\d/-]+" forward of the transom's outer face and its bottom edge [\d/-]+" above the deck top/);
+      expect(rib).not.toMatch(/knob|insert|standoff|Rib shaft centers/i);
+      expect(txt(get('final-fit'))).not.toMatch(/Hang the signs|thumb-knob/);
       const fit = txt(get('final-fit'));
       expect(fit).not.toMatch(/Drill all \d holes|drill all the layers/i);
       expect(fit).toContain(`drilled at step ${list.map((q) => q.id).indexOf('side-holes')}, before the finish`);
@@ -1634,7 +1634,7 @@ describe('D-94: every shop-cut part is cut to its final size in exactly one step
     expect(idx('ends')).toBeLessThan(idx('transom'));
     for (const id of ['brake-flap-L', 'brake-flap-R']) expect(at(id)).toBe('brake-flaps');
     expect(idx('gear-fit')).toBeLessThan(idx('brake-flaps'));
-    for (const id of ['sign-L', 'sign-R', 'seat-grip-L', 'seat-grip-R', 'seat-grip-cap-L', 'seat-grip-cap-R']) expect(at(id)).toBe('side-holes');
+    for (const id of ['sign-base-L', 'sign-art-L', 'sign-base-R', 'sign-art-R', 'seat-grip-L', 'seat-grip-R', 'seat-grip-cap-L', 'seat-grip-cap-R']) expect(at(id)).toBe('side-holes');
     for (const id of ['storage-side-L', 'storage-end-aft']) expect(at(id)).toBe('storage-box');
     expect(at('storage-lid')).toBe('storage-lid');
     // the old cut-everything-first step is gone

@@ -45,7 +45,7 @@ describe('D-77 the pivot strap replaces the outboard ear', () => {
     expect(g.strap.x0).toBeCloseTo(g.knee.x0, 9); // flush with the knee's rear face, the 2 in bar inside the knee's 2-1/8 in depth
     expect(g.strap.x1).toBeLessThanOrEqual(g.knee.x1);
   });
-  it('the pin goes through the strap, the tongue and blind into the inboard ear (double shear); D-113: its end stops just inside the strap, under the keeper screwed over it', () => {
+  it('the pin goes through the strap, the tongue and blind into the inboard ear (double shear); D-114: its end stops just inside the strap, under the keeper screwed over it', () => {
     const pin = worldAABB(get('brake-pivot-pin-L'));
     expect(pin.max[1]).toBeCloseTo(g.strap.y1 - PIN_KEEPER_GAP_IN, 6);
     expect(pin.min[1]).toBeCloseTo(g.pivot.ySlot[0] - g.pivot.blind, 6);

@@ -192,10 +192,10 @@ describe('Bolt Depot by the piece', () => {
   it('prices the Standard fasteners below the Extreme ones', () => {
     const sub = (b: typeof bStd) => b.sections.find((s) => s.id === 'fasteners')!.subtotalUsd;
     expect(sub(bStd)).toBeLessThan(sub(bExt));
-    // Eric 2026-10-24: the seat-back hinge inserts are the sign inserts' Bolt Depot 0.512 in flush insert (an oak pad behind the panel gives the room), quoted, one line: 8 sign + 6 hinge
+    // Eric 2026-10-24: the seat-back hinge inserts are the Bolt Depot 0.512 in flush insert (an oak pad behind the panel gives the room), quoted, one line: the 6 hinge inserts (D-113: the 8 sign inserts are gone)
     expect(lines(bStd).some((l) => l.key === 'zinc threaded insert #10-32 x 5/16"')).toBe(false);
     const signIns = lines(bStd).find((l) => l.key === 'zinc threaded insert #10-32 x 33/64"')!;
-    expect([signIns.basis, signIns.qty, signIns.unitUsd]).toEqual(['quoted', 14, 0.2]);
+    expect([signIns.basis, signIns.qty, signIns.unitUsd]).toEqual(['quoted', 6, 0.2]);
     expect(signIns.decision).toBeFalsy();
     expect(signIns.url).toMatch(/product=23869$/);
     // the #8 x 2-1/2 that replaced the #6 is a real quoted screw (D-82)
