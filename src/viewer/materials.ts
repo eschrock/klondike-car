@@ -18,7 +18,7 @@ export function lookOf(part: Part): Look {
   if (part.id === 'truck-ground') return 'ground';
   if (part.body === 'truck') return 'truck';
   if (part.group === 'reference' || part.kind === 'reference') return isShopAid(part) ? 'jig' : 'mannequin';
-  if (part.partNo === 'sign') return 'sign';
+  if (part.partNo === 'sign-base' || part.partNo === 'sign-art') return 'sign';
   const f = part.finish?.surface;
   if (f) return f;
   if (part.geometry.type === 'wheel') return 'rubber';

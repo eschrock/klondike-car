@@ -25,7 +25,7 @@ describe('full 4 x 8 ft sheets of 4 mm and 12 mm okoume (local supplier), one-pi
   });
   it('every ply blank fits a full 4 x 8 sheet', () => {
     const blanks = allPlyBlanks(parts);
-    expect(blanks.map((b) => b.id)).toEqual(expect.arrayContaining(['deck', 'side-L-web', 'side-R-web', 'sign-L', 'storage-lid', 'seat-back-panel']));
+    expect(blanks.map((b) => b.id)).toEqual(expect.arrayContaining(['deck', 'side-L-web', 'side-R-web', 'sign-base-L', 'sign-art-L', 'storage-lid', 'seat-back-panel']));
     expect(isThinPly(get('deck'))).toBe(false);
     expect(isPly(get('deck'))).toBe(true);
     for (const b of blanks) expect(b.fits, `${b.id} ${b.l.toFixed(2)} x ${b.w.toFixed(2)}`).toBe(true);
@@ -33,8 +33,8 @@ describe('full 4 x 8 ft sheets of 4 mm and 12 mm okoume (local supplier), one-pi
   });
   it('rough sheet count at the default: one thin sheet and ONE deck sheet (the deck, with the frameless seat back cut from its offcut, D-62)', () => {
     const n = plySheets(allPlyBlanks(parts));
-    expect(n).toEqual({ 5: 1, 13: 1 }); // (2026-10-24: 13 mm deck, 5 mm combi-core white oak sides as bought; the seat back comes from the deck offcut, so it is 13 mm too.) D-80: { 6: 1, 12: 1 } on the follow-the-weather 6 mm sheet and the 12 mm deck, { 3: 1, ... } with the 3 mm Baltic birch
-    expect(plySheets(allPlyBlanks(buildModel({ ...defaults, thinSheetMaterial: THIN_SHEET.followWeather, deckPlyIn: 0.472, seatBackPlyIn: 0.472, seatBackThickIn: 0.472 })))).toEqual({ 6: 1, 12: 1 }); // (2026-10-24: D-96/97/98) the old sheets set explicitly
+    expect(n).toEqual({ 3: 1, 5: 1, 13: 1 }); // (D-113: the sign layers are their own 1/8 in sheet.) // (2026-10-24: 13 mm deck, 5 mm combi-core white oak sides as bought; the seat back comes from the deck offcut, so it is 13 mm too.) D-80: { 6: 1, 12: 1 } on the follow-the-weather 6 mm sheet and the 12 mm deck, { 3: 1, ... } with the 3 mm Baltic birch
+    expect(plySheets(allPlyBlanks(buildModel({ ...defaults, thinSheetMaterial: THIN_SHEET.followWeather, deckPlyIn: 0.472, seatBackPlyIn: 0.472, seatBackThickIn: 0.472 })))).toEqual({ 3: 1, 6: 1, 12: 1 }); // (D-113: + the sign layers' 1/8 in sheet.) (2026-10-24: D-96/97/98) the old sheets set explicitly
     expect(isThinPly(parts.find((x) => x.id === 'seat-back-panel')!)).toBe(false);
     expect(NEST_KERF_IN).toBeGreaterThan(0);
   });

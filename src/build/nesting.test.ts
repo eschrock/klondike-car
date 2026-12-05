@@ -17,7 +17,7 @@ const bbox = (pts: Array<[number, number]>) => ({
 describe('nestPlywood', () => {
   it('places every sheet part on one sheet per thickness', () => {
     expect(nest.unplaced).toEqual([]);
-    expect(nest.sheets.map((s) => s.label)).toEqual(['5 mm white oak plywood', '13 mm okoume']); // (2026-10-24: 13 mm deck, 5 mm combi-core white oak sides as bought.) D-73, D-80: on follow-the-weather the thin sheet is the 6 mm Baltic birch (Standard) or '6 mm okoume' (Extreme)
+    expect(nest.sheets.map((s) => s.label)).toEqual(['3 mm Baltic birch', '5 mm white oak plywood', '13 mm okoume']); // (D-113: the sign layers are a 1/8 in Baltic birch sheet of their own.) // (2026-10-24: 13 mm deck, 5 mm combi-core white oak sides as bought.) D-73, D-80: on follow-the-weather the thin sheet is the 6 mm Baltic birch (Standard) or '6 mm okoume' (Extreme)
     const ply = parts.filter((x) => isBuilt(x) && x.kind === 'sheet').map((x) => x.id).sort();
     expect(nest.sheets.flatMap((s) => s.placements.map((q) => q.partId)).sort()).toEqual(ply);
     for (const s of nest.sheets) { expect(s.widthIn).toBe(SHEET_WIDTH_IN); expect(s.lengthIn).toBe(SHEET_LENGTH_IN); }
@@ -68,7 +68,7 @@ describe('nestPlywood', () => {
 
   it('reports a utilization and an offcut for each sheet', () => {
     for (const s of nest.sheets) {
-      expect(s.utilizationPct).toBeGreaterThan(5);
+      expect(s.utilizationPct).toBeGreaterThan(2); // (the 1/8 in sign sheet holds four small pieces)
       expect(s.utilizationPct).toBeLessThan(100);
       expect(s.offcut.areaIn2 + s.usedAreaIn2).toBeCloseTo(SHEET_LENGTH_IN * SHEET_WIDTH_IN, 3);
       expect(s.offcut.largest.widthIn * s.offcut.largest.heightIn).toBeGreaterThan(500);

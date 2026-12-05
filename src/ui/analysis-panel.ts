@@ -125,7 +125,7 @@ function materials(p: Params, isOpen: boolean, onToggle: (o: boolean) => void): 
       ]),
       h('h4', {}, `Thin sheet (D-73): ${thin.name}`),
       rows([
-        ['Sheet', `${thin.thicknessIn} in, ${thin.sheetWidthIn / 12} × ${thin.sheetLengthIn / 12} ft, ${thin.glue} glue`, 'sides, box, lid and signs; weather spec and thinSheetMaterial'],
+        ['Sheet', `${thin.thicknessIn} in, ${thin.sheetWidthIn / 12} × ${thin.sheetLengthIn / 12} ft, ${thin.glue} glue`, 'sides, box and lid; weather spec and thinSheetMaterial'],
         ['Density', `${thin.densityPcf} lb/ft³`],
         ['E / MOR (face grain along span)', `${f0(thin.moePsi)} / ${f0(thin.morPsi)} psi`],
         ['Design bending', `${f0(d.thinPlyDesignMorPsi)} psi`, `MOR × C_M / SF ${p.woodSafetyFactor}`],

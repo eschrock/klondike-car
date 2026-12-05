@@ -158,7 +158,8 @@ describe('M3 / S11 / materials', () => {
   });
   it('the shaped flat parts go to the Shaper Origin: deck, webs, grab boards, bulkhead, brake flaps, the seat-back panel; the plain rectangles are sawn (D-86)', () => {
     for (const id of ['deck', 'side-L-web', 'seat-grip-L', 'bow-bulkhead', 'brake-flap-L', 'seat-back-panel']) expect(get(id).fab, id).toBe('shaper-origin');
-    for (const id of ['storage-end-fore', 'storage-side-L', 'storage-lid', 'sign-L']) expect(get(id).fab, id).toBe('table-saw');
+    for (const id of ['storage-end-fore', 'storage-side-L', 'storage-lid']) expect(get(id).fab, id).toBe('table-saw');
+    for (const id of ['sign-base-L', 'sign-art-L']) expect(get(id).fab, id).toBe('shaper-origin'); // D-113: the sign ovals are laser-cut flat parts
     expect(parts.filter((x) => x.fab === 'cnc')).toEqual([]);
   });
   it('the sheet goods name their sources and the Baltic birch fallback, the solid-oak stocks and the finishing stack', () => {

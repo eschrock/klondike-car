@@ -6,7 +6,7 @@
  * (`plan-wall.ts`): constant thickness, centerline at the hull's plan curve (`Layout.turnIn`). The deck is ONE flat sheet that ends in a dado in the bow bulkhead. Joint
  * records are added in joinery.ts after all parts exist.
  */
-import { SIGN_PROUD_IN, HULL_STEP, STEP, box, cylinder, frac64, roughOf, span, SIDES, IN3_PER_FT3, woodMassLb, type Ctx, stainless } from './build-utils';
+import { HULL_STEP, STEP, box, cylinder, frac64, roughOf, span, SIDES, IN3_PER_FT3, woodMassLb, type Ctx, stainless } from './build-utils';
 import { handleGeometry, socketScrewZ } from './handle';
 import { SCREW_DIA_IN } from './rear-mount';
 import { transformPoint } from './bounds';
@@ -14,7 +14,7 @@ import { innerHalfWidth, samples, sideSlopeAt, sideTopAt, type Layout } from './
 import { planWallGeometry } from './plan-wall';
 import { SIGN_X_MAX_IN, brakeGeometry } from './brake-layout';
 import { compose } from './mat4';
-import { bowWebAsBuilt, rearWebAsBuilt, STORAGE_LOCATION, thinSheet, WEATHER_SPEC, type Params } from '../params';
+import { bowWebAsBuilt, rearWebAsBuilt, thinSheet, WEATHER_SPEC, type Params } from '../params';
 import type { Dims, EdgeCondition, Mat4, Part, PartGroup, Vec2, Vec3 } from './types';
 
 /** Shop clearance: the rear transom backers stop this far in from the inner band's face, so a band end standing a hair proud does not hold the transom off (round 2 fix). */
@@ -584,29 +584,30 @@ export function buildBody(ctx: Ctx): Part[] {
     }
   }
 
-  // ── Signs (D-57): the Troop 455 sign on the outside of the tall rear part of each side, following the sheer ──
+  // ── Signs (D-57, D-113): the Troop 455 sign is two laser-cut 1/8" oval layers glued flat to the web between the gunwale and chine bands ──
   if (p.showSideSigns) {
     const sg = signPlacement(ctx);
+    const t = p.signLayerIn;
+    const yWeb = L.hwC + L.side - L.sideBand; // |y| of the web's outer face: the base layer lies on it
+    const openFrac = Math.min(0.9, Math.max(0, p.signArtOpenFrac));
     for (const { s, tag } of SIDES) {
-      const sign = box(ctx, {
-        id: `sign-${tag}`, partNo: 'sign', name: `Side sign ${tag}`, group: 'body', mat: 'ply', thin: true, edges: 'edged', step: STEP.finish, fab: 'table-saw',
-        size: [sg.length, pl, sg.height], center: [sg.xc, s * (L.hwC + L.side + SIGN_PROUD_IN + pl / 2), sg.zc], // 1/16 in proud of the band faces
-      });
-      sign.massLb += edgeBandLb(ctx, 2 * (sg.length + sg.height), pl);
-      sign.notes = `D-57: the sign is back, on the outside of the tall rear part of the side (${frac64(sg.length)}" × ${frac64(sg.height)}", level, not tilted to follow the sheer (3c-5), its top edge ${frac64(sg.topMargin)}" under the gunwale line at its forward end). ${mmOf(pl)} mm ply blank, all four edges banded with oak, a plain RECTANGLE sawn on the table saw (D-86; the viewer paints the Troop 455 artwork on it with signTexture. A rounded-oval outline would be a new outline: ask Eric). The cut list is the PLY blank; the 1/16" oak banding adds to it; hung on four thumb-knob screws (#10-32 x ${frac64(signKnobPlan(ctx).lenIn)}") that go through four ${frac64(signKnobPlan(ctx).standoffIn)}" standoff discs epoxied to its back (oak, D-93) and the thin web into threaded inserts in ${p.storageLocation === STORAGE_LOCATION.rearOverAxle ? 'the box rib and the rear rib of that side (D-85: two knobs in each)' : 'two oak backing strips glued inside it'} (nothing is screwed into the ply alone, D-62), so it CAN come off for repairs, but it STAYS ON for transport (D-65, Eric: taking the signs off "seems excessive"; it is not a removable part). Saw the blank on the table saw and drill its four knob holes from its drawing (the two signs taped together). It stays clear of the rear wheel and of the brake knees.`;
-      parts.push(sign);
-      // Two oak backing strips glued inside the web, one per knob pair (build 3c M4): the sign screws through the thin web into threaded inserts in them.
-      const bk = signBackerPlan(ctx);
-      const kn = signKnobPlan(ctx);
-      // D-85: with a rear box the knobs screw into the box rib and the rear rib (side-ribs.ts), which drops these strips (dropSignBackers); they stay for an under-seat design.
-      bk.xs.forEach((bx, i) => {
-        const yInnerFace = L.hwC + L.sideBand; // the web's inboard face, |y|
-        parts.push(box(ctx, {
-          id: `sign-backer-${tag}${i + 1}`, partNo: 'sign-backer', name: `Sign backing strip ${tag}${i + 1}`, group: 'body', mat: 'oak', grain: 'z', step: HULL_STEP.sides,
-          ...span([bx - bk.w / 2, bx + bk.w / 2], s > 0 ? [yInnerFace - bk.t, yInnerFace] : [-yInnerFace, -yInnerFace + bk.t], [bk.zc - bk.h / 2, bk.zc + bk.h / 2]),
-          notes: `Oak backing strip for the sign (D-62, build 3c M4): ${bk.t}" × ${bk.w}" × ${bk.h.toFixed(1)}", grain vertical, epoxied to the INSIDE of the thin web in the free panel between the chine and gunwale bands (its top is ${bk.clearTop.toFixed(2)}" under the inner gunwale band). Two #10-32 × 3/8 stainless threaded inserts, epoxied ${(2 * bk.dz).toFixed(1)}" apart, take the sign's thumb-knob screws (${kn.lenIn} in long: ${frac64(kn.stackIn)}" through the sign, the ${frac64(kn.standoffIn)}" standoff disc and the web, ${frac64(kn.engagedIn)}" into the insert, the tip ${frac64(kn.tipShortIn)}" short of the back of the strip, D-63). Glue it on the bench with the side assembly. Keep the sign at x ≥ ${(sg.xc - sg.length / 2).toFixed(1)}", clear of the flag tube blocks.`,
-        }));
-      });
+      for (const layer of ['base', 'art'] as const) {
+        const art = layer === 'art';
+        const y0 = yWeb + (art ? t : 0); // |y| of the layer's inner face
+        // Local x = model x (mirrored on the left so local z points outward), local y = model z.
+        const tf = frameMat([s > 0 ? -1 : 1, 0, 0], [0, 0, 1], [0, s > 0 ? 1 : -1, 0], [sg.xc, s * y0, sg.zc]);
+        const outline = signOvalOutline(sg.length, sg.height);
+        const sign = extPart(ctx, {
+          id: `sign-${layer}-${tag}`, partNo: `sign-${layer}`, name: art ? `Side sign design layer ${tag}` : `Side sign oval layer ${tag}`, group: 'body', mat: 'ply', step: STEP.finish,
+          grain: 'x', edges: 'edged', center: [sg.xc, s * (y0 + t / 2), sg.zc], outline, depth: t, transform: tf, stock: { t, w: sg.height, l: sg.length },
+          notes: signNotes(ctx, art, sg),
+        });
+        sign.material = SIGN_LAYER_MATERIAL;
+        // Baltic birch, not the deck sheet's species; the art layer has its lettering cut out of it.
+        const vol = polyArea(outline) * t;
+        sign.massLb = woodMassLb(p, vol * (art ? 1 - openFrac : 1), polyArea(outline) * 2 * (art ? 1 - openFrac : 1), p.birchDensityPcf);
+        parts.push(sign);
+      }
     }
   }
 
@@ -614,126 +615,73 @@ export function buildBody(ctx: Ctx): Part[] {
   return parts;
 }
 
+/** Superellipse exponent of the sign outline (2 = an ellipse; 2.6 = the fuller "plank oval"). The viewer's painted sign uses the same one. */
+export const SIGN_OVAL_EXP = 2.6;
+/** The bought sheet of both sign layers (D-113): 1/8" laser-grade Baltic birch plywood. */
+export const SIGN_LAYER_MATERIAL = 'Baltic birch plywood 1/8" (laser grade)';
+/** Counter-clockwise outline of the sign oval (a superellipse, `SIGN_OVAL_EXP`), `w` × `h`, centered on the origin. */
+export function signOvalOutline(w: number, h: number, segs = 96): Vec2[] {
+  const pts: Vec2[] = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    pts.push([(w / 2) * Math.sign(c) * Math.abs(c) ** (2 / SIGN_OVAL_EXP), (h / 2) * Math.sign(s) * Math.abs(s) ** (2 / SIGN_OVAL_EXP)]);
+  }
+  return pts;
+}
+const polyArea = (o: Vec2[]): number => Math.abs(o.reduce((a, q, i) => a + q[0] * o[(i + 1) % o.length][1] - o[(i + 1) % o.length][0] * q[1], 0)) / 2;
+
+/** The part notes of a sign layer. */
+function signNotes(ctx: Pick<Ctx, 'p' | 'L'>, art: boolean, sg: ReturnType<typeof signPlacement>): string {
+  const { p } = ctx;
+  const size = `${frac64(sg.length)}" × ${frac64(sg.height)}" oval, ${frac64(p.signLayerIn)}" thick`;
+  const common = `D-113: ${art ? 'the design layer' : 'the oval layer'} of the side sign (${size}), laser cut from 1/8" Baltic birch (the outline is a squared-off oval, so the sign has no corner to catch). The two layers are painted in two colors and epoxied together, then the pair is epoxied flat to the web between the gunwale band and the chine band (${frac64(p.signLayerIn * 2)}" in all: about ${frac64(Math.max(0, p.signLayerIn * 2 - (ctx.L.sideBand)))}" proud of the band faces). `;
+  return common + (art
+    ? `This layer carries the design: the lettering and artwork are cut through it, so the oval layer's color shows in them. The lettering is Eric's artwork (cut from his file; about ${Math.round(p.signArtOpenFrac * 100)}% of the layer is open, which the mass assumes).`
+    : 'This layer is the plain oval: paint it the color that shows through the design (for example white).');
+}
+
 /**
- * Where the side sign goes (D-57, 3c-5): LEVEL (not tilted to follow the sheer; Eric), on the outside of the tall rear part of the side, starting just ahead of the rear transom. Its
- * top edge is `topMargin` under the gunwale line at its FORWARD end (where the sheer is lowest, so the whole board stays inside the side), and its bottom edge clears the rear
- * wheel's brake flap, which stands out beside the side there and would hide the lower third of the board from a side view. The forward end is chosen (never ahead of `SIGN_X_MAX_IN`,
- * the brake knee) to give the biggest board that is at least `SIGN_MIN_ASPECT` long for its height, so the artwork keeps its two lines instead of stacking.
+ * Where the side sign goes (D-57, D-113): LEVEL (not tilted to follow the sheer; Eric), an oval glued flat on the web between the gunwale band and the chine band, on the tall rear part of
+ * the side, starting just ahead of the rear transom. The oval stays under the outer gunwale band (which follows the sheer, so its lower edge falls toward the bow), above the chine band and above
+ * the brake flap that stands out beside the side there (the flap would hide the lower part of the sign from a side view). The forward end is chosen (never ahead of `SIGN_X_MAX_IN`, the brake
+ * knee) to give the biggest oval that is at least `SIGN_MIN_ASPECT` long for its height, so the artwork keeps its two lines instead of stacking.
  */
 export function signPlacement(ctx: Pick<Ctx, 'p' | 'L'>) {
   const { p, L } = ctx;
-  const x0 = L.xSideStart + 1.3; // the turned corner of the board stays ahead of the rear end of the side
-  const topMargin = 0.75;
+  const x0 = L.xSideStart + 1.3; // the rounded end of the oval stays ahead of the rear end of the side
   const bg = brakeGeometry(p, L);
   const flapSlope = bg.u[0] !== 0 ? bg.u[1] / bg.u[0] : 0; // z per x along the flap's top surface (positive: it rises toward the pivot)
   const flapTop = (x: number) => bg.P[1] + (Math.min(x, bg.P[0]) - bg.P[0]) * flapSlope + SIGN_FLAP_CLEAR_IN;
-  let best = { length: 4, height: 2, x1: x0 + 4, zTop: 0, zBot: 0, area: -1 };
+  const zTopAt = (x: number) => sideTopAt(L, x) - L.railBand - SIGN_BAND_CLEAR_IN; // under the outer gunwale band
+  const zBotAt = (x: number) => Math.max(L.chineBot + L.chineH + SIGN_BAND_CLEAR_IN, flapTop(x)); // over the chine band and the brake flap
+  const n = SIGN_OVAL_EXP, STEPS = 24;
+  const prof = (u: number) => (1 - Math.abs(u) ** n) ** (1 / n); // half-height of the oval at u in [-1, 1], as a fraction of its half-height
+  let best = { length: 4, height: 2, xc: x0 + 2, zc: 0, area: -1 };
   for (let x1 = Math.min(SIGN_X_MAX_IN, x0 + p.signLengthIn); x1 >= Math.max(x0 + 4, Math.min(p.signEndMinXIn, SIGN_X_MAX_IN)) - 1e-9; x1 -= 0.25) {
-    const length = x1 - x0;
-    const zTop = sideTopAt(L, x1) - topMargin;
-    const zBot = Math.max(L.deckTop + 0.5, flapTop(x1));
-    const height = Math.min(p.signHeightIn, zTop - zBot, length / SIGN_MIN_ASPECT);
-    if (height < 2) continue;
-    if (length * height > best.area + 1e-9) best = { length, height, x1, zTop, zBot, area: length * height };
+    const length = x1 - x0, xc = (x0 + x1) / 2;
+    for (let h = Math.min(p.signHeightIn, length / SIGN_MIN_ASPECT); h >= 2 - 1e-9; h -= 1 / 32) {
+      let lo = -Infinity, hi = Infinity;
+      for (let k = 0; k <= STEPS; k++) {
+        const u = -1 + (2 * k) / STEPS, x = xc + (u * length) / 2, e = (h / 2) * prof(u);
+        lo = Math.max(lo, zBotAt(x) + e); hi = Math.min(hi, zTopAt(x) - e);
+      }
+      if (lo > hi + 1e-9) continue;
+      if (length * h > best.area + 1e-9) best = { length, height: h, xc, zc: (lo + hi) / 2, area: length * h };
+      break; // the tallest oval that fits this length
+    }
   }
-  if (best.area < 0) { // no room above the flap: fall back to the old board over the chine
+  if (best.area < 0) { // no room above the flap: a small oval right over the chine band
     const length = Math.max(4, Math.min(p.signLengthIn, SIGN_X_MAX_IN - x0));
-    const zTop = sideTopAt(L, x0 + length) - topMargin;
-    const height = Math.max(2, Math.min(p.signHeightIn, zTop - (L.deckTop + 0.5)));
-    best = { length, height, x1: x0 + length, zTop, zBot: zTop - height, area: length * height };
+    best = { length, height: 2, xc: x0 + length / 2, zc: zBotAt(x0 + length / 2) + 1, area: 2 * length };
   }
-  // Center the board in the band between the flap and the gunwale line when the height is limited by the aspect rather than the room.
-  const zc = best.zTop - best.height / 2 - Math.max(0, (best.zTop - best.zBot - best.height) / 2);
-  return { length: best.length, height: best.height, xc: x0 + best.length / 2, zc, slope: 0, topMargin };
-}
-/**
- * Where the sign's four knobs and the two oak backing strips behind them go (D-62, build 3c M4). The knob rows sit `dz` above and below the sign center; the upper row is kept low enough that its
- * strip (a little taller than the knob rows) stays in the free web under the inner gunwale band, whatever the sheer does along the sign.
- */
-export function signBackerPlan(ctx: Pick<Ctx, 'p' | 'L'>) {
-  const { p, L } = ctx;
-  const sg = signPlacement(ctx);
-  const dx = Math.max(0.5, sg.length / 2 - 2);
-  const topFree = Math.min(sideTopAt(L, sg.xc - dx - 2), sideTopAt(L, sg.xc + dx + 2)) - L.railBand - 0.15; // the strips (1.5 in wide) stay under the gunwale band along their whole width (and the 1.25 in slab boxes the overlap test lays along it)
-  const dz = Math.max(0.3, Math.min(1.5, sg.height / 2 - 1.2, topFree - SIGN_BACKER_PAD_IN - sg.zc));
-  const zLo = sg.zc - dz - SIGN_BACKER_PAD_IN, zHi = Math.min(sg.zc + dz + SIGN_BACKER_PAD_IN, topFree); // never into the inner gunwale band
-  return { xs: [sg.xc - dx, sg.xc + dx], dx, dz, zc: (zLo + zHi) / 2, zLo, zHi, w: 1.5, t: p.signBackerThickIn, h: zHi - zLo, clearTop: topFree + 0.15 - zHi };
-}
-/** The strip extends this far past each knob row. */
-const SIGN_BACKER_PAD_IN = 0.6;
-/** The sign's threaded insert (#10-32, `signInsertLenIn`: the bought flush insert, longer than the seat back's); the knob screw should engage at least 6 threads (about 0.2 in) of it and leave 1/8 in of wood behind its tip. */
-export const signInsertLenIn = (p: Pick<Params, 'signInsertLenIn'>): number => p.signInsertLenIn;
-const SIGN_SCREW_BEHIND_IN = 0.125;
-
-/**
- * The sign's knob screws against its standoff and the backing strip (D-63, build 3c-8 S4). The sign hangs level with the OUTER faces of the bands plus 1/16 in
- * (so it clears the strip wherever the seat puts the board); the bands stand about 0.21 to 0.25 in proud of the thin web, so the gap behind the sign (`standoffIn`, 0.297 in) is crossed by each screw before it
- * reaches the strip: sign + standoff + web. The standoff is filled by four oak discs (about 0.30 in thick, 1/2 in across) epoxied to the sign back around the screw holes, or 5/16 in nylon spacers,
- * so the sign cannot flex or be levered across an air gap. The screw is the longest 1/8 in length that leaves 1/8 in of wood behind its tip in the strip: 7/8 in at the defaults, 0.26 in engaged
- * in the insert (the old 1 in screw assumed no standoff and would come within 0.05 in of the back of the strip; 3/4 in engages only 0.14 in).
- */
-export function signKnobPlan(ctx: Pick<Ctx, 'p' | 'L'>) {
-  const { p, L } = ctx;
-  const pl = thinSheet(p).thicknessIn;
-  const standoffIn = Math.max(0, L.side - L.sideBand - pl + SIGN_PROUD_IN); // the gap between the sign's inner face (1/16 in proud of the band faces) and the web's outer face
-  const stackIn = pl + standoffIn + pl; // sign + standoff + web
-  const stripT = p.signBackerThickIn;
-  const lenIn = Math.max(0.5, Math.floor((stackIn + stripT - SIGN_SCREW_BEHIND_IN) * 8 + 1e-9) / 8);
-  const engagedIn = lenIn - stackIn;
-  return { standoffIn, stackIn, lenIn, engagedIn, tipShortIn: stripT - engagedIn, stripT, insertLenIn: signInsertLenIn(p) };
-}
-
-/**
- * D-63: the sign's standoff discs, one around each knob screw, epoxied to the sign back: oak, as thick as the gap between the sign and the web (`signKnobPlan().standoffIn`), `signStandoffDiscDiaIn`
- * across, drilled for the screw at the center. Read from the sign's own knob joints (the ribs' or the backing strips'), so it runs after the joinery. Parts, so they reach the cut list and the BOM.
- */
-/** A model-frame point in a part's own frame (a rigid transform: the transpose of the rotation). */
-const toLocalOf = (m: Mat4, w: Vec3): Vec3 => {
-  const d = [w[0] - m[12], w[1] - m[13], w[2] - m[14]];
-  return [m[0] * d[0] + m[1] * d[1] + m[2] * d[2], m[4] * d[0] + m[5] * d[1] + m[6] * d[2], m[8] * d[0] + m[9] * d[1] + m[10] * d[2]];
-};
-export function addSignStandoffs(ctx: Ctx, parts: Part[]): void {
-  const { p } = ctx;
-  const kn = signKnobPlan(ctx);
-  if (kn.standoffIn < 1e-3) return;
-  for (const { s, tag } of SIDES) {
-    const sign = parts.find((x) => x.id === `sign-${tag}`);
-    if (!sign) continue;
-    const pts = (sign.joints ?? []).filter((j) => j.type === 'knob').flatMap((j) => (j.at ?? []).map((a) => transformPoint(sign.transform, a)));
-    const sb = sign.geometry.type === 'box' ? sign.geometry.size : null;
-    if (!sb) continue;
-    const yInner = Math.abs(transformPoint(sign.transform, [0, 0, 0])[1]) - Math.min(...sb) / 2; // the sign's inner face, |y|
-    // Never wider than the knob spacing allows (a short sign brings its two knob rows close): 1/16 in between neighbors.
-    const gap = Math.min(...pts.flatMap((a, i) => pts.slice(i + 1).map((b) => Math.hypot(a[0] - b[0], a[2] - b[2]))));
-    const dia = Math.max(0.375, Math.min(p.signStandoffDiscDiaIn, gap - 1 / 16));
-    pts.sort((a, b) => a[0] - b[0] || a[2] - b[2]).forEach((q, i) => {
-      const id = `sign-standoff-${tag}${i + 1}`;
-      const d = cylinder(ctx, {
-        id, partNo: 'sign-standoff', name: `Sign standoff disc ${tag}${i + 1}`, group: 'body', mat: 'oak', step: STEP.finish, fab: 'bandsaw',
-        axis: 'y', radius: dia / 2, length: kn.standoffIn, center: [q[0], s * (yInner - kn.standoffIn / 2), q[2]],
-        stock: { t: kn.standoffIn, w: dia, l: dia },
-        ...(sign.removable ? { removable: true } : {}),
-        notes: `D-63, D-93: an oak standoff disc, ${frac64(kn.standoffIn)}" thick (the gap between the sign and the web: plane the strip to the measured gap) and ${frac64(dia)}" across, cut with a hole saw from both faces of the strip; the saw's 1/4" pilot drill makes the center hole for the knob screw. Epoxied to the back of the sign, so the sign bears on the web and cannot flex or be levered across an air gap.`,
-      });
-      d.grain = 'x'; // face grain across the disc (a plug cut from the face of a board)
-      d.massLb = ((Math.PI * (dia / 2) ** 2 * kn.standoffIn) / IN3_PER_FT3) * p.oakDensityPcf; // glued between the sign and the web: no finish on it
-      d.explode = sign.explode;
-      // Glued to the sign back: the joint on both parts, at the disc's face against the sign (each part's own frame).
-      const face: Vec3 = [q[0], s * yInner, q[2]];
-      const note = 'epoxied to the back of the sign over its knob hole, lined up on a waxed screw through both (D-63)';
-      d.joints = [
-        { type: 'glue', to: sign.id, count: 1, size: 'thickened epoxy, full face', at: [toLocalOf(d.transform, face)], note },
-        { type: 'hole', to: id, count: 1, diaIn: 0.25, size: '1/4 clearance hole through the center, for the #10-32 thumb-knob screw (the hole saw\'s pilot drill makes it)', at: [[0, 0, 0]], note: 'lined up on the sign\'s own knob hole when it is glued on (not in the sign\'s Shaper file)' },
-      ];
-      (sign.joints ??= []).push({ type: 'glue', to: id, count: 1, size: 'thickened epoxy, full face', at: [toLocalOf(sign.transform, face)], note });
-      parts.push(d);
-    });
-  }
+  return { length: best.length, height: best.height, xc: best.xc, zc: best.zc, slope: 0 };
 }
 
 /** Least length / height of the sign (signTexture stacks the words below 2.2:1), and the clearance over the brake flap's top surface. */
 export const SIGN_MIN_ASPECT = 2.2;
 const SIGN_FLAP_CLEAR_IN = 0.3;
+/** The sign's clearance (in) under the outer gunwale band and over the chine band, so the oval lies wholly on the web. */
+const SIGN_BAND_CLEAR_IN = 0.125;
 /** The sign never reaches past this x (in): the rear wheel's hub, and the brake mount ahead of the tire, are beyond it (D-57). Defined with the brake layout, which keeps the knee ahead of it. */
 export { SIGN_X_MAX_IN };
 

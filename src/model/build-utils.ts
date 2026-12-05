@@ -39,7 +39,7 @@ export interface Ctx {
   /** Steering angle in radians (clamped to the lock). */
   steerRad: number;
   plyName: string;
-  /** Material text of the thin sheet (webs, box, lid, signs; D-73). */
+  /** Material text of the thin sheet (webs, box, lid; D-73). */
   thinName: string;
 }
 

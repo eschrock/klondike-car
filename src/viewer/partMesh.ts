@@ -282,6 +282,30 @@ export function buildPart(part: Part): BuiltPart | null {
     return { geometry: figureGeometry(kind, size, c), material: figureMaterial(kind), look, edges: null };
   }
 
+  // Painted sign (D-113: an extruded oval layer; before, a plain box): the oval plank with the painted texture on both faces.
+  const signLook = (): { geometry: THREE.BufferGeometry; material: SurfaceMats; edges: THREE.BufferGeometry } => {
+      const thin = minAxis(size);
+        // Painted sign (review r1 MUST 4; Sign v2): the model part is a plain blank, but it is drawn as a rounded-oval plank
+        // (same outline the texture's border follows). The two big faces carry the painted texture, mapped right-reading as
+        // seen from outside on both sides (the right sign is not a mirror image); the rim keeps the ply-edge look.
+        const [ua, va] = ([0, 1, 2] as const).filter((x) => x !== thin);
+        const oval = signOvalGeometry(size, thin, ua, va, [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2]);
+        const geo = applyGrain(oval.geometry, part, 'okoume', size, thin, ua);
+        const pos = geo.getAttribute('position'), nrm = geo.getAttribute('normal'), uv = geo.getAttribute('uv');
+        const w = worldAxis(part.transform, thin)[1];
+        const longVerts = geo.groups[0]?.count ?? 0;
+        const mid = [(b.min[ua] + b.max[ua]) / 2, (b.min[va] + b.max[va]) / 2];
+        for (let i = 0; i < longVerts; i++) {
+          const outward = (nrm.getComponent(i, thin) >= 0 ? 1 : -1) * Math.sign(w || 1); // +1: this face looks toward +Y (left)
+          const x = (pos.getComponent(i, ua) - mid[0]) / size[ua];
+          uv.setXY(i, 0.5 + (outward > 0 ? -x : x), 0.5 + (pos.getComponent(i, va) - mid[1]) / size[va]);
+        }
+        const geometry = geo;
+        const material = signMaterials(size[ua] / size[va]);
+        const edges = oval.edges;
+      return { geometry, material, edges };
+  };
+
   switch (g.type) {
     case 'box': {
       // Phase 3c-5: the lamps and reflectors are drawn as the real things inside their boxes (lights.ts).
@@ -303,24 +327,7 @@ export function buildPart(part: Part): BuiltPart | null {
       const soft = look === 'vinyl';
       const thin = minAxis(size);
       if (look === 'sign') {
-        // Painted sign (review r1 MUST 4; Sign v2): the model part is a plain blank, but it is drawn as a rounded-oval plank
-        // (same outline the texture's border follows). The two big faces carry the painted texture, mapped right-reading as
-        // seen from outside on both sides (the right sign is not a mirror image); the rim keeps the ply-edge look.
-        const [ua, va] = ([0, 1, 2] as const).filter((x) => x !== thin);
-        const oval = signOvalGeometry(size, thin, ua, va, [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2]);
-        const geo = applyGrain(oval.geometry, part, 'okoume', size, thin, ua);
-        const pos = geo.getAttribute('position'), nrm = geo.getAttribute('normal'), uv = geo.getAttribute('uv');
-        const w = worldAxis(part.transform, thin)[1];
-        const longVerts = geo.groups[0]?.count ?? 0;
-        const mid = [(b.min[ua] + b.max[ua]) / 2, (b.min[va] + b.max[va]) / 2];
-        for (let i = 0; i < longVerts; i++) {
-          const outward = (nrm.getComponent(i, thin) >= 0 ? 1 : -1) * Math.sign(w || 1); // +1: this face looks toward +Y (left)
-          const x = (pos.getComponent(i, ua) - mid[0]) / size[ua];
-          uv.setXY(i, 0.5 + (outward > 0 ? -x : x), 0.5 + (pos.getComponent(i, va) - mid[1]) / size[va]);
-        }
-        geometry = geo;
-        material = signMaterials(size[ua] / size[va]);
-        edges = oval.edges;
+        ({ geometry, material, edges } = signLook());
         break;
       }
       if (soft) {
@@ -398,6 +405,10 @@ export function buildPart(part: Part): BuiltPart | null {
       break;
     }
     case 'extrusion': {
+      if (look === 'sign') {
+        ({ geometry, material, edges } = signLook());
+        break;
+      }
       const r = Math.min(f?.roundoverIn ?? 0, g.depth * 0.49);
       if (look === 'vinyl' && f?.soft) {
         geometry = softExtrusion(g, part);

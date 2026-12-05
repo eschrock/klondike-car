@@ -95,10 +95,10 @@ describe('bom', () => {
 
   it('prices the thin sheet by its priceKey (this file runs the 4 mm okoume: Aircraft Spruce $121.75) and the 12 mm deck sheet at The Wood Yard, and the oak as 4/4, 5/4 and 8/4 (D-79, D-80, D-95)', () => {
     const ply = b.sections.find((s) => s.id === 'plywood')!.lines;
-    expect(ply.map((l) => l.qty)).toEqual([1, 1]);
-    expect(ply.map((l) => l.key)).toEqual(['okoume-4mm', '12 mm']);
-    expect(ply[0].unitUsd).toBe(PLYWOOD_PRICE['okoume-4mm'].usd);
-    expect(ply.map((l) => l.vendor)).toEqual(['Aircraft Spruce', 'The Wood Yard']);
+    expect(ply.map((l) => l.qty)).toEqual([1, 1, 1]);
+    expect(ply.map((l) => l.key)).toEqual(['baltic-3mm', 'okoume-4mm', '12 mm']); // D-113: the sign layers' own 1/8 in Baltic birch sheet comes first
+    expect(ply[1].unitUsd).toBe(PLYWOOD_PRICE['okoume-4mm'].usd);
+    expect(ply.map((l) => l.vendor)).toEqual(['The Wood Yard', 'Aircraft Spruce', 'The Wood Yard']);
     const lumber = b.sections.find((s) => s.id === 'lumber')!.lines.map((l) => l.key);
     expect(lumber).toEqual(['4/4', '5/4', '8/4']); // Peach State has no 6/4; 8/4 is bought for the solid blocks, and the 2-1/8" parts are face-laminated from 4/4 (D-70, D-79, D-95)
   });
@@ -251,9 +251,9 @@ describe('bom', () => {
     expect(b.unresolved).toEqual([]);
     for (const l of fasteners()) expect(l.key, l.key).not.toMatch(/per joint note/);
     for (const l of fasteners().filter((q) => /^316 .*\b(screw|bolt)\b/.test(q.key) && !/screw eye|set-screw|insert/.test(q.key))) expect(l.key, l.key).toMatch(/ x \d+(?:-\d+\/\d+|\/\d+)?"| x \d+ mm/);
-    // 8 thumb knobs (4 a sign); the brake snap hooks are purchased parts, not knob screws
-    expect(qtyOf(fasteners(), /^Thumb-knob screw/)).toBe(8);
-    expect(b.jointCounts.knob).toBe(8);
+    // no thumb knobs any more (D-113: the signs are glued); the brake snap hooks are purchased parts, not knob screws
+    expect(qtyOf(fasteners(), /^Thumb-knob screw/)).toBe(0);
+    expect(b.jointCounts.knob).toBe(0);
     expect(parts.find((x) => x.id === 'brake-snap-L')!.joints!.some((j) => j.type === 'knob')).toBe(false);
     // king beam to thrust disc: 3 screws
     const thrust = parts.find((x) => x.id === 'king-beam')!.joints!.find((j) => j.to === 'king-thrust')!;

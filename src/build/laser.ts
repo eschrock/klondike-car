@@ -80,6 +80,7 @@ function partFiles(parts: Part[], p: Params, shaper: ShaperFile[]): LaserFile[] 
     if (marks.length) notes.push(`${marks.length} drill mark${marks.length === 1 ? '' : 's'} scored as a circle and cross (not cut): drill them on the drill press.`);
     if (hidden) notes.push(`${hidden} mark${hidden === 1 ? ' is' : 's are'} on the other face: take ${hidden === 1 ? 'it' : 'them'} from the Shaper file.`);
     if (pockets) notes.push(`${pockets} dado${pockets === 1 ? '' : 'es'} or mortise${pockets === 1 ? '' : 's'} in the Shaper file ${pockets === 1 ? 'is' : 'are'} not laser work: cut ${pockets === 1 ? 'it' : 'them'} on the Shaper or router.`);
+    if (sf.partNo === 'sign-art') notes.push('This is the oval outline only: the lettering and artwork are cut through this layer from Eric\'s artwork (add it in XCS as cut shapes, with the letters\' islands held by bridges), so the plain oval under it shows through.');
     notes.push('Glue-footprint lines and tags are in the Shaper file only.');
     let shape: LaserShape = { ...emptyShape(sf.partNo, part.name, d.f.outer.map(view)), circles, holes, marks, score };
     // The long side runs along the conveyor.

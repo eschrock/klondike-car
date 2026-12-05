@@ -6,11 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import { defaultParams, derived, STORAGE_LOCATION, thinSheet, validateParams, type Params } from '../params';
 import { buildModel } from './index';
-import { computeLayout } from './layout';
+import { computeLayout, sideTopAt } from './layout';
 import { liftBarStressPsi, liftSlot, scupperSites, sheerBlank, sideBandLengths, transomBackerBlocks, TRANSOM_BACKER_BAND_CLEAR_IN } from './body';
 import { handleGeometry, socketScrewZ } from './handle';
 import { chooseDomino, DOMINOS, endJoint, frac, joinerySummary } from './joinery';
-import { SIGN_PROUD_IN, HULL_STEP, box, makeCtx } from './build-utils';
+import { HULL_STEP, box, makeCtx } from './build-utils';
 import { localBounds, transformPoint, worldAABB } from './bounds';
 import { totalMass } from './mass';
 import { joistId } from './frame';
@@ -384,25 +384,20 @@ describe('joinery: structured joints', () => {
       .reduce((m, x) => m + (x.joints ?? []).reduce((a, j) => a + j.count, 0), 0);
     expect(both).toBeGreaterThan(s.total);
   });
-  it('the signs hang on knobs into threaded inserts in the box rib and the rear rib inside the 4 mm web (D-85; backing strips only in an under-seat design), never into the ply alone (D-62); on by default (D-57); not a removable part (D-65)', () => {
-    expect(parts.some((x) => x.id.startsWith('sign-'))).toBe(true);
+  it('the signs are two laser-cut layers glued to the web: no knob, insert, backing strip or standoff anywhere (D-113); on by default (D-57); not a removable part (D-65)', () => {
     const ps = parts;
-    const sign = get(ps, 'sign-L');
-    expect(sign.removable).toBeFalsy();
-    expect(sign.joints!.filter((j) => j.type === 'knob').reduce((m, j) => m + j.count, 0)).toBe(4);
-    expect(sign.joints!.every((j) => !/web/.test(j.to))).toBe(true); // no joint to the ply web: the knobs go into the strips
-    expect(ps.some((x) => x.id.startsWith('sign-backer'))).toBe(false); // D-85: the ribs take the knobs
-    for (const k of [4, 1]) {
-      const rib = get(ps, `side-rib-L${k}`);
-      expect(rib.material).toBe('white oak');
-      expect(rib.joints!.filter((j) => j.type === 'threaded-insert' && j.to === 'sign-L').reduce((m, j) => m + j.count, 0)).toBe(2);
-      expect(rib.joints!.some((j) => j.type === 'glue' && /^side-L-web/.test(j.to))).toBe(true);
+    for (const id of ['sign-base-L', 'sign-art-L', 'sign-base-R', 'sign-art-R']) expect(get(ps, id).removable, id).toBeFalsy();
+    expect(ps.some((x) => /^sign-(backer|standoff)/.test(x.id))).toBe(false);
+    for (const x of ps) for (const j of x.joints ?? []) {
+      if (/^sign-/.test(x.id) || /^sign-/.test(j.to)) expect(['knob', 'threaded-insert', 'screw', 'bolt'], `${x.id} -> ${j.to}`).not.toContain(j.type);
     }
-    // an under-seat design has no rear box, so the sign keeps its two backing strips
-    const under = buildModel({ ...defaults, storageLocation: STORAGE_LOCATION.underSeat });
-    for (const k of [1, 2]) expect(get(under, `sign-backer-L${k}`).joints!.filter((j) => j.type === 'threaded-insert' && j.to === 'sign-L').reduce((m, j) => m + j.count, 0)).toBe(2);
-    // nothing in the model screws into a side web
+    expect(get(ps, 'sign-base-L').joints!.some((j) => j.type === 'glue' && j.to === 'side-L-web')).toBe(true);
+    expect(get(ps, 'sign-art-L').joints!.some((j) => j.type === 'glue' && j.to === 'sign-base-L')).toBe(true);
+    // the glue joints are on the web's face and the oval's, and nothing screws into a side web
     for (const x of ps) for (const j of x.joints ?? []) if (/^side-[LR]-web/.test(j.to)) expect(['screw', 'knob', 'threaded-insert', 'bolt'], `${x.id} -> ${j.to}`).not.toContain(j.type);
+    // no rib carries a sign joint any more, in either storage layout
+    const under = buildModel({ ...defaults, storageLocation: STORAGE_LOCATION.underSeat });
+    for (const set of [ps, under]) expect(set.some((x) => (x.joints ?? []).some((j) => /^sign-/.test(j.to) && x.id.startsWith('side-rib')))).toBe(false);
   });
 });
 
@@ -491,29 +486,45 @@ describe('lift hand-hold (M9, D-37): the rear transom only', () => {
 
 describe('signs (D-9, D-35, D-57)', () => {
   const parts = buildModel(defaults);
-  it('two 6 mm blanks (not removable, D-65), banded on all edges, with four knob screws each, on the outside of the tall rear part of the side and turned to its slope', () => {
+  it('two 1/8" laser-cut ovals a side (not removable, D-65): the oval layer on the web between the bands, the design layer on it, level', () => {
     const { L } = makeCtx(defaults);
     for (const tag of ['L', 'R']) {
-      const s = get(parts, `sign-${tag}`);
-      expect(s.removable).toBeFalsy();
-      expect(s.edges).toBe('edged');
-      expect(s.geometry.type === 'box' && s.geometry.size[1]).toBeCloseTo(thinSheet(defaults).thicknessIn, 9);
-      expect(s.group).toBe('body');
-      expect(s.notes).toMatch(/banded/);
-      const c = transformPoint(s.transform, [0, 0, 0]);
-      expect(Math.abs(c[1])).toBeCloseTo(L.hwC + L.side + SIGN_PROUD_IN + thinSheet(defaults).thicknessIn / 2, 6); // D-63: 1/16 in proud of the band faces, 
-      expect(c[2]).toBeGreaterThan(L.web.z0); // level with the free web
-      expect(c[2]).toBeLessThan(8 + 14 - defaults.railBandIn);
-      expect(s.transform[2]).toBeCloseTo(0, 9); // 3c-5: LEVEL, its length axis is not tilted to follow the sheer
+      const sgn = tag === 'L' ? 1 : -1;
+      const base = get(parts, `sign-base-${tag}`), art = get(parts, `sign-art-${tag}`);
+      for (const s of [base, art]) {
+        expect(s.removable).toBeFalsy();
+        expect(s.edges).toBe('edged');
+        expect(s.group).toBe('body');
+        expect(s.geometry.type).toBe('extrusion');
+        expect(s.geometry.type === 'extrusion' && s.geometry.depth).toBeCloseTo(defaults.signLayerIn, 9);
+        expect(s.material).toMatch(/Baltic birch/);
+        expect(s.stock!.t).toBeCloseTo(defaults.signLayerIn, 9);
+        expect(s.fab).toBe('shaper-origin');
+      }
+      // On the web's outer face: |y| runs from the web's face out through the two layers, a hair past the band faces.
+      const yWeb = L.hwC + L.side - L.sideBand;
+      const bb = worldAABB(base), ba = worldAABB(art);
+      expect(sgn > 0 ? bb.min[1] : -bb.max[1]).toBeCloseTo(yWeb, 6);
+      expect(sgn > 0 ? ba.max[1] : -ba.min[1]).toBeCloseTo(yWeb + 2 * defaults.signLayerIn, 6);
+      expect(sgn > 0 ? ba.max[1] : -ba.min[1]).toBeLessThan(L.hwC + L.side + 1 / 16);
+      // Between the bands: over the chine band, under the gunwale band's lower edge at every x along it.
+      expect(bb.min[2]).toBeGreaterThan(L.chineBot + L.chineH);
+      if (base.geometry.type !== 'extrusion') throw new Error('extrusion');
+      for (const q of base.geometry.outline) {
+        const w = transformPoint(base.transform, [q[0], q[1], 0]);
+        expect(w[2], `outline point at x = ${w[0].toFixed(1)}`).toBeLessThan(sideTopAt(L, w[0]) - L.railBand);
+      }
+      expect(base.transform[2]).toBeCloseTo(0, 9); // LEVEL: its length axis is not tilted to follow the sheer
     }
-    expect(buildModel(defaults, { removed: true }).filter((x) => /^sign-[LR]$/.test(x.id))).toHaveLength(2); // D-65: they stay on in Transport mode
+    expect(buildModel(defaults, { removed: true }).filter((x) => /^sign-(base|art)-[LR]$/.test(x.id))).toHaveLength(4); // D-65: they stay on in Transport mode
   });
-  it('banding adds oak mass over the bare ply', () => {
-    const s = get(parts, 'sign-L');
-    if (s.geometry.type !== 'box') return;
-    const [l, t, h] = s.geometry.size;
-    const bare = (l * t * h / 1728) * derived(defaults).plyDensityPcf + (2 * (l * t + t * h + l * h) / 144) * defaults.finishLbPerFt2;
-    expect(s.massLb).toBeGreaterThan(bare + 0.03);
+  it('the oval is a superellipse, the design layer weighs less than the plain layer, and neither has banding', () => {
+    const base = get(parts, 'sign-base-L'), art = get(parts, 'sign-art-L');
+    if (base.geometry.type !== 'extrusion') throw new Error('extrusion');
+    expect(base.geometry.outline.length).toBeGreaterThan(48);
+    expect(art.massLb).toBeLessThan(base.massLb);
+    expect(art.massLb).toBeCloseTo(base.massLb * (1 - defaults.signArtOpenFrac), 6);
+    expect(base.notes).not.toMatch(/banded/);
   });
 });
 

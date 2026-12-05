@@ -6,8 +6,8 @@ import { flatPattern } from './flat';
 import { distToPoly } from './svg-util';
 
 const p = defaultParams();
-// D-86: the signs, storage walls and lid panel are sawn by default; they go back on the Shaper here so its drill marks, mirror sharing and engraving stay covered.
-const SAWN_RECT = /^(sign-[LR]|storage-(side-[LR]|end-(aft|fore)|lid))$/;
+// D-86: the storage walls and lid panel are sawn by default; they go back on the Shaper here so its drill marks, mirror sharing and engraving stay covered.
+const SAWN_RECT = /^storage-(side-[LR]|end-(aft|fore)|lid)$/;
 const parts = buildModel(p).map((x) => (SAWN_RECT.test(x.id) ? { ...x, fab: 'shaper-origin' as const } : x));
 const files = shaperFiles(parts, p);
 const shaperParts = parts.filter((x) => x.fab === 'shaper-origin');
@@ -94,18 +94,14 @@ describe('Shaper SVG files', () => {
   const jointHoles = (id: string) => parts.find((x) => x.id === id)!.joints!.filter((j) => ['bolt', 'screw', 'pin', 'knob', 'threaded-insert'].includes(j.type)).reduce((n, j) => n + (j.at?.length ?? j.count), 0);
   const featureHoles = (f: { features: { kind: string; count: number }[] }) => f.features.filter((x) => x.kind === 'hole' || x.kind === 'drill').reduce((n, x) => n + x.count, 0);
 
-  it('puts as many holes in the seat back, grab boards and signs as their joints have', () => {
+  it('puts as many holes in the seat back and grab boards as their joints have', () => {
     expect(jointHoles('seat-back-panel')).toBe(8);
     expect(featureHoles(fileOf('seat-back-panel'))).toBe(jointHoles('seat-back-panel'));
     expect(jointHoles('seat-grip-L')).toBe(5);
     expect(featureHoles(fileOf('seat-grip-L'))).toBe(5 + 1); // five bolts and the hand hole
-    expect(jointHoles('sign-L')).toBe(4);
-    expect(featureHoles(fileOf('sign-L'))).toBe(4);
     // And the SVG carries them: the grab board has 6 inside cuts, the seat back 2 pin holes (the inserts are untrusted guide marks).
     expect(paths(fileOf('seat-grip-L').svg).filter((t) => attr(t, 'shaper:cutType') === 'inside').length).toBe(6);
     expect(paths(fileOf('seat-back-panel').svg).filter((t) => attr(t, 'shaper:cutType') === 'inside').length).toBe(2);
-    expect(paths(fileOf('sign-L').svg).filter((t) => attr(t, 'shaper:cutType') === 'inside').length).toBe(0); // #10 holes are under the routing size: drill marks
-    expect(fileOf('sign-L').svg.match(/<title>drill<\/title>/g)!.length).toBe(4);
   });
 
   it('keeps the grab-board bolt holes on the board (the joints are in the board\'s local frame)', () => {
@@ -165,11 +161,12 @@ describe('Shaper SVG files', () => {
     }
   });
 
-  it('drills the sign knob holes at 7/32 (0.219), the clearance of a #10-32 screw', () => {
-    const f = fileOf('sign-L');
-    const holes = f.features.filter((x) => x.kind === 'drill' && x.joint === 'knob');
-    expect(holes.reduce((n, x) => n + x.count, 0)).toBe(4);
-    for (const x of holes) expect(x.diaIn).toBeCloseTo(7 / 32, 6);
+  it('cuts the sign layers as plain ovals with no holes: they are glued, not screwed (D-113)', () => {
+    for (const id of ['sign-base-L', 'sign-art-L']) {
+      const f = fileOf(id);
+      expect(f.features.filter((x) => x.kind === 'hole' || x.kind === 'drill')).toEqual([]);
+      expect(paths(f.svg).filter((t) => attr(t, 'shaper:cutType') === 'outside').length).toBeGreaterThan(0);
+    }
   });
 
   it('engraves DO NOT STEP on the lid as on-line strokes at the legend depth', () => {
@@ -182,8 +179,8 @@ describe('Shaper SVG files', () => {
   });
 
   it('shares one file between identical parts and separates mirror images', () => {
-    expect(fileOf('sign-L')).toBe(fileOf('sign-R'));
-    expect(fileOf('sign-L').qty).toBe(2);
+    expect(fileOf('sign-art-L')).toBe(fileOf('sign-art-R'));
+    expect(fileOf('sign-art-L').qty).toBe(2);
     expect(fileOf('seat-grip-L')).toBe(fileOf('seat-grip-R'));
     expect(fileOf('side-L-web')).toBe(fileOf('side-R-web'));
     expect(fileOf('brake-flap-L')).not.toBe(fileOf('brake-flap-R')); // the cord eye is inboard: a mirror image
