@@ -170,7 +170,7 @@ describe('M3 / S11 / materials', () => {
     expect(n).toMatch(/Standard is exterior spar urethane over the show faces.*Extreme is the epoxy saturation coat and marine spar varnish \(D-83\)\. The stain under either is stainShowFaces \(D-99/); // D-99: the stain is its own setting
     expect(n).not.toMatch(/pre-stain conditioner/);
   });
-  it('S5: the UHMW parts are catalog thicknesses (1/2 in disc; D-115: the pads are planed to 9/32 in from the plate) and the kingpin order is a stock length', () => {
+  it('S5: the UHMW parts are catalog thicknesses (1/2 in disc; D-117: the pads are planed to 9/32 in from the plate) and the kingpin order is a stock length', () => {
     expect(defaults.kingThrustThickIn).toBe(0.5);
     expect(defaults.rollPadThickIn).toBe(0.28125);
     expect(get('kingpin').sourcing!.vendor).toMatch(/stock length/);

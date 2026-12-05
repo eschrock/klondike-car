@@ -913,17 +913,17 @@ const brakeKit: FigFn = (c) => {
   S(pv.yTongue[0], pv.zTongueBot + g.board.thick, pv.yTongue[1], pv.zTongueTop, BLOCK);
   { const a = fb.at([pv.yTongue[0], pv.zTongueTop]), b = fb.at([pv.yTongue[1], pv.zTongueBot + g.board.thick]); F.hatch(a[0], a[1], b[0] - a[0], b[1] - a[1], MAT.oak.stroke, 5); }
   S(sp.y0, sp.z0, sp.y1, sp.z1, acc('steel'));
-  // the pin: blind in the inboard wall, through the tongue stack and the strap, the clip outboard
+  // the pin: blind in the inboard wall, through the tongue stack and the strap, its end under the keeper (D-114)
   S(pinIn, g.H[1] - pv.dia / 2, pinOut, g.H[1] + pv.dia / 2, acc('steel', { width: 1.2 }));
-  const clipY = sp.y1 + (pinOut - sp.y1) * 0.6;
-  F.line(fb.at([clipY, g.H[1] + 0.45]), fb.at([clipY, g.H[1] - 0.45]), { stroke: ACCENT, width: 2.2 });
+  const kp = g.keeper;
+  S(kp.y0, kp.z0, kp.y1, kp.z1, acc('steel'));
   const yb = (z: number): number => fb.at([0, z])[1];
   F.label(fb.at([pinIn + 0.3, g.H[1] + pv.dia / 2]), [240, 494], [`the pin goes ${f8(pv.blind)} into the`, 'pocket\'s inside wall (blind)'], { size: 12 });
   F.label(fb.at([(pv.yTongue[0] + pv.yTongue[1]) / 2 - 0.3, pv.zTongueBot + 0.2]), [240, yb(pv.zTongueBot) + 8], 'flap tongue in the pocket', { size: 12 });
   F.label(fb.at([yFace - L.side / 2, zLo + 0.6]), [240, yb(zLo) - 4], 'hull side', { size: 12, color: MUTED });
   F.label(fb.at([pv.yTongue[1] - 0.15, pv.zTongueTop - 0.12]), [500, 494], 'pivot block, glued and screwed on', { size: 12 });
   F.label(fb.at([sp.y1, sp.z1 - 0.2]), [500, 526], 'strap across the open side', { size: 12 });
-  F.label(fb.at([clipY, g.H[1] - 0.4]), [500, yb(g.H[1]) + 26], 'hitch-pin clip outside the strap', { size: 12 });
+  F.label(fb.at([(kp.y0 + kp.y1) / 2, g.H[1] - 0.4]), [500, yb(g.H[1]) + 26], 'keeper screwed over the pin\'s end', { size: 12 });
   F.label(fb.at([(kn.poly[0][0] + pv.ySlot[0]) / 2, zLo + 0.4]), [500, yb(zLo) - 4], 'knee', { size: 12, color: MUTED });
   legend(F, ['oak', 'steel', 'rubber', 'ghost']);
   F.note('A and B each to scale');

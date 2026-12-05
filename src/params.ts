@@ -1189,18 +1189,18 @@ const defs = {
   },
   rollPadThickIn: {
     label: 'Roll pad thickness (UHMW)', group: 'steering', unit: 'in',
-    default: 0.28125, min: 0.1875, max: 0.375, step: 0.03125, status: 'assumed', ref: 'D-58, D-62, D-115',
-    note: 'D-115: 9/32 in, planed down from Eric\'s 1/2 in UHMW plate (any thickness under 1/2 in is available, so it is set by the running gap, not by a catalog size). The pad lies on the beam top, not on the tube (it has a relief slot for the tube, rollPadReliefDepthIn), and the rail bottom is beamRailClearIn + axleProudIn above the beam top, so a 9/32 in pad leaves the 0.10 in running gap (window 0.03 to 0.125 in).',
+    default: 0.28125, min: 0.1875, max: 0.375, step: 0.03125, status: 'assumed', ref: 'D-58, D-62, D-117',
+    note: 'D-117: 9/32 in, planed down from Eric\'s 1/2 in UHMW plate (any thickness under 1/2 in is available, so it is set by the running gap, not by a catalog size). The pad lies on the beam top, not on the tube (it has a relief slot for the tube, rollPadReliefDepthIn), and the rail bottom is beamRailClearIn + axleProudIn above the beam top, so a 9/32 in pad leaves the 0.10 in running gap (window 0.03 to 0.125 in).',
   },
   rollPadReliefDepthIn: {
     label: 'Roll pad relief slot depth (for the axle tube)', group: 'steering', unit: 'in',
-    default: 0.0625, min: 0.04, max: 0.1, step: 0.015625, status: 'assumed', ref: 'D-115',
-    note: 'D-115: a slot across the underside of each roll pad, the full length of the pad, so the pad rests on the oak beam top (flat bearing over most of its area) and the axle tube, which stands axleProudIn (0.03 in) proud of the beam, runs in the slot without touching the plastic (0.03 in to spare). Cut on the table saw with a dado stack or two passes.',
+    default: 0.0625, min: 0.04, max: 0.1, step: 0.015625, status: 'assumed', ref: 'D-117',
+    note: 'D-117: a slot across the underside of each roll pad, the full length of the pad, so the pad rests on the oak beam top (flat bearing over most of its area) and the axle tube, which stands axleProudIn (0.03 in) proud of the beam, runs in the slot without touching the plastic (0.03 in to spare). Cut on the table saw with a dado stack or two passes.',
   },
   rollPadReliefWidthIn: {
     label: 'Roll pad relief slot width (for the axle tube)', group: 'steering', unit: 'in',
-    default: 0.6875, min: 0.5, max: 1, step: 0.015625, status: 'assumed', ref: 'D-115',
-    note: 'D-115: the tube is 5/8 in, so 11/16 in leaves 1/32 in either side. Centered across the pad width (fore-aft), over the stub axle groove. The screws sit beside it (validateParams).',
+    default: 0.6875, min: 0.5, max: 1, step: 0.015625, status: 'assumed', ref: 'D-117',
+    note: 'D-117: the tube is 5/8 in, so 11/16 in leaves 1/32 in either side. Centered across the pad width (fore-aft), over the stub axle groove. The screws sit beside it (validateParams).',
   },
   beamRailClearIn: {
     label: 'Clearance from the axle tube top to the shallow front rails', group: 'steering', unit: 'in',
@@ -1631,6 +1631,22 @@ const defs = {
     note: 'The oak outrigger that carries the hinge sits ahead of the tire; the bolt columns spread over this depth. D-74: 2-1/8 in = 3 layers of 3/4 in (4/4) face-laminated, less the 1/8 in cleanup (was 2-1/2 in).',
   },
 
+  brakeAsMeasured: {
+    label: 'Brake: fit to the wheels and knees as built', group: 'brake', unit: '',
+    default: 0, min: 0, max: 1, step: 1, status: 'explore', ref: 'D-115',
+    options: [{ value: 0, label: 'Design (the as-built knee and flap files are an extra download)' }, { value: 1, label: 'As built' }],
+    note: 'D-115: at Design the model keeps the design brake (the flap and the pocket centered on the design track). The Laser and Shaper tabs carry extra knee and flap files fitted to the two measurements below. As built puts them in the model itself.',
+  },
+  brakeWheelFromFaceIn: {
+    label: 'Brake: measured rear tire center from the rail face', group: 'brake', unit: 'in',
+    default: 3.5, min: 2, max: 6, step: 0.0625, status: 'locked', ref: 'D-115',
+    note: 'D-115 (Eric, 2026-12-05, measured on the assembled sled): the rear tire spans 2 in to 5 in out from the rail\'s outer face, so its center is 3-1/2 in out. The as-built flap and pad are centered there.',
+  },
+  brakeKneeAcrossIn: {
+    label: 'Brake: knee reach as built (rail face to outboard edge)', group: 'brake', unit: 'in',
+    default: 4, min: 2.5, max: 6, step: 0.0625, status: 'locked', ref: 'D-115',
+    note: 'D-115 (Eric, 2026-12-05): the glued knee blocks are finished 4 in across. The as-built knee keeps that reach, its pocket open at the outboard edge, and the flap tongue shifts across the flap to line up with the pocket.',
+  },
   brakeKneeLegIn: {
     label: 'Knee leg thickness (against the hull)', group: 'brake', unit: 'in',
     default: 1.75, min: 1.25, max: 3, step: 0.25, status: 'assumed', ref: 'D-57, D-60',
@@ -1670,7 +1686,7 @@ const defs = {
   brakePivotPinDiaIn: {
     label: 'Flap pivot pin diameter (316 stainless clevis pin)', group: 'brake', unit: 'in',
     default: 0.375, min: 0.25, max: 0.5, step: 0.0625, status: 'assumed', ref: 'D-65',
-    note: 'D-65 (Eric): the screwed butt hinge is replaced by a pull pin. A 3/8 in stainless clevis pin goes through the strap (D-77), the flap\'s tongue and into the knee\'s inboard side (double shear) and is held by a hitch-pin clip: pull the pin, unhook the cord, and the flap lifts off. D-77: the outboard ear is a stainless strap now; the pin runs strap, tongue and block, then 1 in blind into the inboard ear (still double shear), the clip outboard of the strap.',
+    note: 'D-65 (Eric): the screwed butt hinge is replaced by a pull pin. A 3/8 in stainless clevis pin goes through the strap (D-77), the flap\'s tongue and into the knee\'s inboard side (double shear) and a stainless keeper plate screwed over its outboard end holds it in (D-114; the hitch-pin clip outboard of the strap could not). D-77: the outboard ear is a stainless strap now; the pin runs strap, tongue and block, then 1 in blind into the inboard ear (still double shear).',
   },
 
   brakePivotTongueIn: {
@@ -1761,6 +1777,11 @@ const defs = {
     note: 'A 1/4" shock cord of this stiffness (a few lbf per inch of stretch at a 6 to 12 in length).',
   },
 
+  brakeKeeperWidthIn: {
+    label: 'Brake pin keeper plate width', group: 'brake', unit: 'in',
+    default: 0.75, min: 0.5, max: 1, step: 0.125, status: 'assumed', ref: 'D-114',
+    note: 'D-114 (Eric, 2026-12-05): a 1/8" stainless keeper plate screwed over the pivot pin\'s outboard end keeps the pin in (the hitch-pin clip outboard of the strap could not: nothing stopped it moving out with the pin). It sits between the strap\'s two screw columns, so 3/4" clears their pan heads by about 9/64" a side and still covers the pin\'s end.',
+  },
   brakeBungeeAnchorBelowTopIn: {
     label: 'Bungee eye below the rear transom top', group: 'brake', unit: 'in',
     default: 2.5, min: 1, max: 6, step: 0.5, status: 'assumed', ref: 'D-57',
@@ -3032,7 +3053,7 @@ export function validateParams(input: Params): ParamIssue[] {
       const plateIn = yIn + 0.25 + p.clampPlateWidthIn; // inner station's outer edge
       const plateOut = (p.frontTrackIn - p.hubLengthIn - 0.25) / 2 - 0.25 - p.clampPlateOuterWidthIn; // outer station's inner edge
       if (p.rollPadReliefWidthIn / 2 + 0.1 > Math.min(0.58, p.rollPadWidthIn / 2 - 0.2) || p.rollPadReliefDepthIn < p.axleProudIn + 0.01 || p.rollPadReliefDepthIn > p.rollPadThickIn - 0.125)
-        warn(['rollPadReliefWidthIn', 'rollPadReliefDepthIn', 'rollPadThickIn'], 'The roll pad relief slot must clear the tube (deeper than the tube stands proud), leave 1/8" of plastic over it, and stay clear of the two screws beside it (D-115).');
+        warn(['rollPadReliefWidthIn', 'rollPadReliefDepthIn', 'rollPadThickIn'], 'The roll pad relief slot must clear the tube (deeper than the tube stands proud), leave 1/8" of plastic over it, and stay clear of the two screws beside it (D-117).');
       if (p.rollPadRadiusIn - p.rollPadLenIn / 2 < plateIn + 0.1 || p.rollPadRadiusIn + p.rollPadLenIn / 2 > plateOut - 0.1)
         warn(['rollPadRadiusIn', 'rollPadLenIn', 'frontStubLenIn'], `The roll pads (${(p.rollPadRadiusIn - p.rollPadLenIn / 2).toFixed(1)}" to ${(p.rollPadRadiusIn + p.rollPadLenIn / 2).toFixed(1)}" from the center) must lie between the stub clamp plates on the axle beam (free from ${plateIn.toFixed(1)}" to ${plateOut.toFixed(1)}").`);
     }

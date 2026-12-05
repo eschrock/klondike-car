@@ -286,10 +286,10 @@ describe('the oak tongue, shackle and bridle (D-56, D-58)', () => {
 });
 
 describe('the roll pads (D-58)', () => {
-  it('two UHMW pads lie on the beam top (a relief slot clears the tube, D-115), rollPadRadiusIn either side of the kingpin, 9/32 in thick (planed from the plate), turning with the axle, with a running gap under the rails', () => {
+  it('two UHMW pads lie on the beam top (a relief slot clears the tube, D-117), rollPadRadiusIn either side of the kingpin, 9/32 in thick (planed from the plate), turning with the axle, with a running gap under the rails', () => {
     for (const [tag, s] of [['L', 1], ['R', -1]] as const) {
       const b = worldAABB(get(parts, `roll-pad-${tag}`));
-      expect(b.min[2]).toBeCloseTo(L.beamF.top, 9); // on the beam top; the relief slot clears the tube (D-115)
+      expect(b.min[2]).toBeCloseTo(L.beamF.top, 9); // on the beam top; the relief slot clears the tube (D-117)
       expect(b.max[2] - b.min[2]).toBeCloseTo(defaults.rollPadThickIn, 9);
       expect((b.min[1] + b.max[1]) / 2).toBeCloseTo(s * defaults.rollPadRadiusIn, 9);
       expect(b.max[1] - b.min[1]).toBeCloseTo(defaults.rollPadLenIn, 9);

@@ -952,6 +952,12 @@ function kneePlan(parts: Part[], p: Params): Plan | null {
   const pinV = V(k.zTop - pv.edgeEarUp);
   const rowsV = bolts.zs.map(V);
   const legU: [number, number] = [U(k.poly[1][0]), wIn];
+  // The pocket template: a strip as wide as the knee and as tall as its outboard edge, with the pocket notched into BOTH long edges (mirror-symmetric), so it registers on the top and
+  // both side edges of either knee's rear face without flipping. Its v runs up from the strip's bottom edge.
+  const nH = k.zTop - k.zArmBot, nDeep = pocketU[1] - pocketU[0];
+  const nV: [number, number] = [nH - (k.zTop - pv.zPocketBot), nH - (k.zTop - pv.zPocketTop)];
+  const notchOutline: Vec2[] = [[0, 0], [wIn, 0], [wIn, nV[0]], [wIn - nDeep, nV[0]], [wIn - nDeep, nV[1]], [wIn, nV[1]], [wIn, nH], [0, nH], [0, nV[1]], [nDeep, nV[1]], [nDeep, nV[0]], [0, nV[0]]];
+  const nU0 = wIn + 1; // drawn beside the outline template
   const dims: FormDim[] = [
     lenDim('knee-width', 'Knee width (outboard edge to inboard edge)', wIn),
     lenDim('knee-height', 'Knee height (bottom end to top end)', hIn),
@@ -962,6 +968,7 @@ function kneePlan(parts: Part[], p: Params): Plan | null {
     `Router template for a pattern bit: the outline is the finished knee seen from its REAR face, and the bit's bearing rides its edge (${inch(TEMPLATE_STOCK_IN)} hardboard or MDF, flat on the ${inch(thick)} thick laminated block). Bandsaw the block about 1/16" proud first, then flush-trim.`,
     `Marks (guides, not cuts): the pocket rectangle at the top end (${inch(pocketU[1] - pocketU[0])} in from the outboard edge, ${inch(hIn - pocketV[1])} to ${inch(hIn - pocketV[0])} below the top end; it is notched in the rear and center layers before the glue-up and recessed ${inch(pocketDepth)} deep from the rear face), the pivot pin line (${inch(pv.edgeEarUp)} below the top end; the pin hole itself is drilled through the strap with the flap tongue clamped in the pocket) and the ${rowsV.length} bolt rows across the leg (the columns are measured from the rear face on the knee drawing).`,
     'Left knee shown; the right knee is the mirror image. Flip the template over for it.',
+    `Pocket template: a ${inch(wIn)} × ${inch(nH)} strip with the pocket notched ${inch(nDeep)} into BOTH long edges, ${inch(k.zTop - pv.zPocketTop)} to ${inch(k.zTop - pv.zPocketBot)} below its top edge. Line its top and side edges up with the knee's top and side edges on the REAR face; the notch on the outboard side is the one you rout, and the same template does the other knee without flipping. A pattern bit leaves the pocket's two inner corners round: square them with a chisel, because the tongue is square.`,
   ];
   const build: FormBuildStep[] = [
     { step: `TEMPLATE (laser): cut ONE template in ${frac(TEMPLATE_STOCK_IN)} plywood from the laser file for this drawing, to the outline at offset 0 (${frac(wIn)} wide × ${frac(hIn)} tall): the bit's bearing rides its edge.` },
@@ -971,13 +978,22 @@ function kneePlan(parts: Part[], p: Params): Plan | null {
       step: `USE: bandsaw the laminated block (${inch(thick)} thick) 1/16" proud of the line, stick the template on its REAR face with double-sided tape, and flush-trim with a pattern bit.`,
       sub: ['If your bit cuts less than the block is thick, trim half the thickness, flip the block and the template over, and trim the other half from the other face.', 'For the right knee flip the template over (mirror image). No base, braces or clamps: this is a routing template.'],
     },
+    {
+      step: `POCKET (laser, the same file): cut the ${frac(wIn)} × ${frac(nH)} pocket template. It has the pocket notch on both long edges, so it fits either knee.`,
+      sub: [
+        `Tape it on the knee's REAR face, its top edge flush with the knee top and its side edges flush with the knee's sides.`,
+        `Rout the notch on the OUTBOARD side ${frac(pocketDepth)} deep with a pattern bit, in passes: once the first pass is cut, the bearing can ride the pocket's own walls.`,
+        'Square the two inner corners with a chisel.',
+      ],
+    },
   ];
   const materials: string[] = [
     `${TEMPLATE_PLY}: 1 laser template, ${roughFrac(wIn)} × ${roughFrac(hIn)}, and a second layer the same size if you want a longer edge for the bearing`,
+    `${TEMPLATE_PLY}: 1 pocket template, ${roughFrac(wIn)} × ${roughFrac(nH)}`,
     'double-sided tape, to stick the template on the block',
   ];
   return {
-    id: 'brake-knee-template', title: 'Brake knee router template (left knee)', w: wIn, h: hIn + 0.6, dims, notes, build, materials,
+    id: 'brake-knee-template', title: 'Brake knee router template (left knee)', w: nU0 + wIn, h: hIn + 0.6, dims, notes, build, materials,
     laser: [{
       id: 'brake-knee-template', title: 'Brake knee router template (left knee)', material: '1/4" Baltic birch plywood', thicknessIn: TEMPLATE_STOCK_IN,
       items: [{
@@ -987,8 +1003,14 @@ function kneePlan(parts: Part[], p: Params): Plan | null {
           ...rowsV.map((v): Vec2[] => [[legU[0], v], [legU[1], v]]),
         ]),
         qty: 1,
+      }, {
+        shape: emptyShape('brake-knee-pocket-template', 'Brake knee pocket template (either knee)', notchOutline),
+        qty: 1,
       }],
-      notes: ['Left knee shown, seen from the REAR face; for the right knee turn the template over. Scored: the pocket rectangle, the pivot pin hole line and the bolt rows.'],
+      notes: [
+        'Left knee shown, seen from the REAR face; for the right knee turn the template over. Scored: the pocket rectangle, the pivot pin hole line and the bolt rows.',
+        `The pocket template has the notch on both long edges, so it fits either knee as is: top and side edges flush with the knee's, rout the outboard notch ${inch(pocketDepth)} deep.`,
+      ],
     }],
     subtitle: [`Outline offset 0; ${inch(wIn)} wide × ${inch(hIn)} tall; for a ${inch(thick)} thick cross-laminated block.`],
     draw: (place) => {
@@ -1001,6 +1023,11 @@ function kneePlan(parts: Part[], p: Params): Plan | null {
       for (const v of rowsV) g.push(guideEl(polyD([[legU[0], v], [legU[1], v]], T, false), { dashed: true }));
       g.push(label(T, [legU[0] + 0.1, rowsV[rowsV.length - 1] + 0.1], 'bolt rows', 0.13));
       g.push(dimTo(T, [0, 0], [wIn, 0], `width ${inch(wIn)}`, -0.5), dimTo(T, [wIn, 0], [wIn, hIn], `height ${inch(hIn)}`, 0.5));
+      // The pocket template, beside it, its top edge level with the knee top.
+      const N: Xf = ([u, v]) => T([nU0 + u, hIn - nH + v]);
+      out.push(`<g id="pocket-template">${outsideCut(notchOutline, N, TEMPLATE_STOCK_IN, 'knee pocket template, either knee (offset 0)')}</g>`);
+      g.push(label(N, [0, nH + 0.15], 'pocket template (either knee)', 0.14));
+      g.push(dimTo(N, [0, nH], [wIn, nH], `${inch(wIn)}`, 0.5), dimTo(N, [wIn, nV[0]], [wIn, nV[1]], `pocket ${inch(nV[1] - nV[0])}`, 0.5), dimTo(N, [wIn - nDeep, nV[0]], [wIn, nV[0]], `${inch(nDeep)}`, -0.4));
       out.push(`<g id="guides" ${ANNOTATION_ATTRS}>${g.join('')}</g>`);
       return out.join('');
     },

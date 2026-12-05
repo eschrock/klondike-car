@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { buildModel } from '.';
 import { KNEE_MOUNT, defaultParams, type Params } from '../params';
 import { makeCtx, stainless } from './build-utils';
-import { brakeGeometry, PIN_STICKOUT_IN, PIVOT_HOLE_CLEAR_IN } from './brake-layout';
+import { brakeGeometry, PIN_KEEPER_GAP_IN, PIVOT_HOLE_CLEAR_IN } from './brake-layout';
 import { buildBrakeAt } from './brake';
 import { worldAABB, partsOverlap } from './bounds';
 import { METAL_FABS, noFabViolations } from './no-fab';
@@ -45,16 +45,21 @@ describe('D-77 the pivot strap replaces the outboard ear', () => {
     expect(g.strap.x0).toBeCloseTo(g.knee.x0, 9); // flush with the knee's rear face, the 2 in bar inside the knee's 2-1/8 in depth
     expect(g.strap.x1).toBeLessThanOrEqual(g.knee.x1);
   });
-  it('the pin goes through the strap, the tongue and blind into the inboard ear (double shear), the clip outboard of the strap', () => {
+  it('the pin goes through the strap, the tongue and blind into the inboard ear (double shear); D-114: its end stops just inside the strap, under the keeper screwed over it', () => {
     const pin = worldAABB(get('brake-pivot-pin-L'));
-    expect(pin.max[1]).toBeCloseTo(g.strap.y1 + PIN_STICKOUT_IN, 6);
+    expect(pin.max[1]).toBeCloseTo(g.strap.y1 - PIN_KEEPER_GAP_IN, 6);
     expect(pin.min[1]).toBeCloseTo(g.pivot.ySlot[0] - g.pivot.blind, 6);
-    const clip = worldAABB(get('brake-pivot-clip-L'));
-    expect(clip.min[1]).toBeGreaterThan(g.strap.y1);
+    expect(parts.some((x) => x.id === 'brake-pivot-clip-L')).toBe(false);
+    const keeper = worldAABB(get('brake-keeper-L'));
+    expect(keeper.min[1]).toBeCloseTo(g.strap.y1, 6); // on the strap's outer face
+    expect(keeper.min[0]).toBeLessThan(g.H[0] + p.brakePivotPinDiaIn / 2); expect(keeper.max[0]).toBeGreaterThan(g.H[0] - p.brakePivotPinDiaIn / 2); // it covers the pin's end
+    expect(keeper.min[2]).toBeLessThan(g.H[1]); expect(keeper.max[2]).toBeGreaterThan(g.H[1]);
+    // its two screws sit between the strap's screw columns, clear of their #8 pan heads (about 5/16 in across)
+    for (const x of g.strap.xs) expect(Math.abs(x - g.keeper.x) - (g.keeper.w / 2 + 0.16)).toBeGreaterThan(0.1);
     // the pin hole is inside the strap with 1.5 pin diameters of metal to its nearer edge
     const e = Math.min(g.H[0] - g.strap.x0, g.strap.x1 - g.H[0], g.strap.z1 - g.H[1], g.H[1] - g.strap.z0);
     expect(e / p.brakePivotPinDiaIn).toBeGreaterThanOrEqual(1.5);
-    for (const id of ['brake-flap-L', 'brake-pivot-block-L', 'brake-pivot-pin-L', 'brake-pivot-clip-L']) expect(get(id).removable, id).toBe(true); // D-65: pull the pin, the flap comes off
+    for (const id of ['brake-flap-L', 'brake-pivot-block-L', 'brake-pivot-pin-L']) expect(get(id).removable, id).toBe(true); // D-65: pull the pin, the flap comes off
   });
   it('four #8 x 1-1/4 screws (D-72) in the SIDE grain of the two UPRIGHT layers, one row in the roof over the pocket and one in the floor under it, 3/8 in from the pocket', () => {
     const st = get('brake-strap-L'), kn = get('brake-knee-L');

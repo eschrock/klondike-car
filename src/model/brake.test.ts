@@ -132,7 +132,7 @@ describe('step brake parts', () => {
   const L = computeLayout(defaults);
   it('builds the flap, pivot block, pin and clip, shoe block, pad, foot tread, knee, backer, return cord with its snap hook and chock with its cord on each side, and no trace of the D-55 steel parts or the old hinge', () => {
     for (const tag of ['L', 'R']) {
-      for (const k of ['flap', 'pivot-block', 'pivot-pin', 'pivot-clip', 'shoe', 'pad', 'foot-tread', 'knee', 'backer', 'cord', 'snap', 'chock', 'chock-cord']) expect(byId(`brake-${k}-${tag}`), `${k}-${tag}`).toBeDefined();
+      for (const k of ['flap', 'pivot-block', 'pivot-pin', 'keeper', 'shoe', 'pad', 'foot-tread', 'knee', 'backer', 'cord', 'snap', 'chock', 'chock-cord']) expect(byId(`brake-${k}-${tag}`), `${k}-${tag}`).toBeDefined();
     }
     expect(parts.some((x) => /^brake-hinge/.test(x.id)), 'the butt hinge is gone (D-65)').toBe(false);
     for (const gone of ['brake-pedal', 'brake-guard', 'brake-beam', 'brake-arm-L', 'brake-bracket-L', 'brake-latch-hook', 'brake-latch-stud', 'brake-return-spring-L', 'brake-pivot-bolt-L', 'brake-stop-pin-L']) {
@@ -177,8 +177,8 @@ describe('step brake parts', () => {
     const pin = worldAABB(byId('brake-pivot-pin-L'));
     expect(pin.min[0]).toBeGreaterThan(knee.min[0]); // D-65: the pin is inside the knee, with oak behind it (the ears) and ahead of it
     expect(pin.max[0]).toBeLessThan(knee.max[0]);
-    expect(pin.max[1]).toBeGreaterThan(knee.max[1]); // its outboard end (the cross hole and the clip) sticks out of the knee's outer face
-    expect(pin.max[1] - knee.max[1]).toBeCloseTo(defaults.brakeStrapThickIn + 0.55, 6); // D-77: through the strap on the knee's outer face, 0.55 in past it
+    expect(pin.max[1]).toBeGreaterThan(knee.max[1]); // its outboard end runs into the strap on the knee's outer face
+    expect(pin.max[1] - knee.max[1]).toBeCloseTo(defaults.brakeStrapThickIn - 1 / 32, 6); // D-114: it stops 1/32 in inside the strap's outer face, under the keeper
     expect(pin.min[2]).toBeGreaterThan(knee.min[2]); expect(pin.max[2]).toBeLessThan(knee.max[2]);
   });
   it('the knee stays out of the sign zone on the side (D-57 item 9: x up to 6 in) and the bungee eye is on the transom, not on the side', () => {
@@ -240,18 +240,18 @@ describe('step brake parts', () => {
     expect(mass).toBeGreaterThan(8);
     expect(mass).toBeLessThan(14);
   });
-  it('D-65: the flap kit (flap, pivot block, pin, clip, shoe block, pad, foot tread, cord, snap hook) and the chocks are REMOVABLE with the shop note; the knees and backers are not', () => {
+  it('D-65: the flap kit (flap, pivot block, pin, shoe block, pad, foot tread, cord, snap hook) and the chocks are REMOVABLE with the shop note; the knees and backers are not', () => {
     for (const tag of ['L', 'R']) {
-      for (const k of ['flap', 'pivot-block', 'pivot-pin', 'pivot-clip', 'shoe', 'pad', 'foot-tread', 'cord', 'snap', 'chock', 'chock-cord']) {
+      for (const k of ['flap', 'pivot-block', 'pivot-pin', 'shoe', 'pad', 'foot-tread', 'cord', 'snap', 'chock', 'chock-cord']) {
         const x = byId(`brake-${k}-${tag}`);
         expect(x.removable, x.id).toBe(true);
-        if (!/chock/.test(k)) expect(x.notes, x.id).toMatch(/pull the pivot pin .*unhook the cord.*about 15 s a side, no tools/);
+        if (!/chock/.test(k)) expect(x.notes, x.id).toMatch(/REMOVABLE \(D-65.*D-114\)/);
       }
       for (const k of ['knee', 'backer']) expect(byId(`brake-${k}-${tag}`).removable, k).toBeFalsy();
     }
   });
   it('D-65: Transport mode (removed) takes the whole flap kit and the chocks off, the knees and backers stay; brakes: false takes only the flap kit, chocks: false only the chocks', () => {
-    const kit = /^brake-(flap|pivot-block|pivot-pin|pivot-clip|shoe|pad|foot-tread|cord|snap)-/;
+    const kit = /^brake-(flap|pivot-block|pivot-pin|shoe|pad|foot-tread|cord|snap)-/;
     const removed = buildModel(defaults, { removed: true });
     expect(removed.some((x) => kit.test(x.id) || /^brake-chock/.test(x.id))).toBe(false);
     expect(removed.filter((x) => /^brake-(knee|backer)-/.test(x.id))).toHaveLength(4);
