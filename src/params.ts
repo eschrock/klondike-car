@@ -1664,7 +1664,7 @@ const defs = {
   brakePivotPinDiaIn: {
     label: 'Flap pivot pin diameter (316 stainless clevis pin)', group: 'brake', unit: 'in',
     default: 0.375, min: 0.25, max: 0.5, step: 0.0625, status: 'assumed', ref: 'D-65',
-    note: 'D-65 (Eric): the screwed butt hinge is replaced by a pull pin. A 3/8 in stainless clevis pin goes through the strap (D-77), the flap\'s tongue and into the knee\'s inboard side (double shear) and is held by a hitch-pin clip: pull the pin, unhook the cord, and the flap lifts off. D-77: the outboard ear is a stainless strap now; the pin runs strap, tongue and block, then 1 in blind into the inboard ear (still double shear), the clip outboard of the strap.',
+    note: 'D-65 (Eric): the screwed butt hinge is replaced by a pull pin. A 3/8 in stainless clevis pin goes through the strap (D-77), the flap\'s tongue and into the knee\'s inboard side (double shear) and a stainless keeper plate screwed over its outboard end holds it in (D-113; the hitch-pin clip outboard of the strap could not). D-77: the outboard ear is a stainless strap now; the pin runs strap, tongue and block, then 1 in blind into the inboard ear (still double shear).',
   },
 
   brakePivotTongueIn: {
@@ -1755,6 +1755,11 @@ const defs = {
     note: 'A 1/4" shock cord of this stiffness (a few lbf per inch of stretch at a 6 to 12 in length).',
   },
 
+  brakeKeeperWidthIn: {
+    label: 'Brake pin keeper plate width', group: 'brake', unit: 'in',
+    default: 0.75, min: 0.5, max: 1, step: 0.125, status: 'assumed', ref: 'D-113',
+    note: 'D-113 (Eric, 2026-12-05): a 1/8" stainless keeper plate screwed over the pivot pin\'s outboard end keeps the pin in (the hitch-pin clip outboard of the strap could not: nothing stopped it moving out with the pin). It sits between the strap\'s two screw columns, so 3/4" clears their pan heads by about 9/64" a side and still covers the pin\'s end.',
+  },
   brakeBungeeAnchorBelowTopIn: {
     label: 'Bungee eye below the rear transom top', group: 'brake', unit: 'in',
     default: 2.5, min: 1, max: 6, step: 0.5, status: 'assumed', ref: 'D-57',

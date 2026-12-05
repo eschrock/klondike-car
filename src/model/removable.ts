@@ -9,14 +9,14 @@ import { KNEE_MOUNT, type Params } from '../params';
 import type { Part } from './types';
 
 /** The brake flap kit: the flap, its pivot block, pin and clip, the shoe block and pad, the foot tread, the return cord and its snap hook (not the knees, backers or chocks). */
-export const BRAKE_KIT_RE = /^brake-(flap|pivot-block|pivot-pin|pivot-clip|shoe|pad|foot-tread|cord|snap)-[LR]$/;
+export const BRAKE_KIT_RE = /^brake-(flap|pivot-block|pivot-pin|shoe|pad|foot-tread|cord|snap)-[LR]$/;
 /** The lights: front lamp and its clip, rear light and its clip. */
 export const LIGHT_KIT_RE = /^(front-light|lamp-clip|rear-light|rear-lamp-clip)$/;
 /** The wheel chocks and their cords. */
 export const CHOCK_KIT_RE = /^brake-chock(-cord)?-[LR]$/;
 
-/** D-78: with removable knees the knee and its strap come off with the flap kit (the backer, backing plate and rail holes stay). */
-export const BRAKE_KNEE_RE = /^brake-(knee|strap)-[LR]$/;
+/** D-78: with removable knees the knee, its strap and the pin keeper (D-113) come off with the flap kit (the backer, backing plate and rail holes stay). */
+export const BRAKE_KNEE_RE = /^brake-(knee|strap|keeper)-[LR]$/; // D-113: the pin keeper is screwed to the strap
 
 /**
  * Removable parts that STAY ON in the transport configuration: the seat-back latch pins. They are quick-release pins (so `removable`), but in Transport mode they hold the

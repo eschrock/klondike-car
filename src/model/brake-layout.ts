@@ -7,7 +7,7 @@
  * The mechanism (a kick-scooter fender brake, no welding, no custom steel):
  *   • An oak FLAP lies over each rear tire, a Shaper-cut tapered fender: its front end narrows to a TONGUE that carries a small oak PIVOT BLOCK and enters a slot in the
  *     rear of an oak OUTRIGGER ("knee") AHEAD of the tire (pin at x = r + brakePivotAheadIn); a 3/8" 316 stainless clevis pin through the knee ears, the tongue and the
- *     block (double shear, held by a hitch-pin clip) is the pivot, and PULLING IT lets the flap come off (D-65). The knee is bolted through the hull rail into an oak BACKER
+ *     block (double shear, held in by a keeper plate screwed over its outboard end, D-113) is the pivot, and PULLING IT lets the flap come off (D-65). The knee is bolted through the hull rail into an oak BACKER
  *     glued to the inside of the rail. The flap reaches back over the tire to a foot tread that ENDS at the rear transom face (D-65; the handler stands behind the transom
  *     and steps on it with one foot while pushing with the handlebow).
  *   • Under the flap a wedge-shaped oak SHOE BLOCK carries a rubber / leather PAD on the tread, `brakePadAngleDeg` behind the top of the tire. Stepping down swings the
@@ -68,9 +68,10 @@ export const KNEE_JOINT_CLEAR_IN = 0.75;
 export const STRAP_SCREW_EDGE_IN = 0.3;
 /** The cross hole for the clevis pin is drilled this much over the pin (in). */
 export const PIVOT_HOLE_CLEAR_IN = 1 / 32;
-/** The pin enters the knee's inboard ear this deep (blind hole) and its cross hole for the clip sits this far beyond the strap's outboard face (in, D-77): a purchased-pin size. */
+/** The pin enters the knee's inboard ear this deep (blind hole), in (D-77). */
 export const PIN_BLIND_IN = 1;
-export const PIN_STICKOUT_IN = 0.55;
+/** D-113: the pin's outboard end stops this far inside the strap's outer face, so the keeper plate screwed over it bears on the strap, not on the pin (in). */
+export const PIN_KEEPER_GAP_IN = 1 / 32;
 /** NDS wet-service factor C_M on screw withdrawal (Table 11.3.3): a code constant, not a design number. */
 export const WITHDRAWAL_WET_CM = 0.7;
 /** Small tolerance when two faces are meant to touch (in). */
@@ -218,6 +219,8 @@ export interface BrakeGeom {
   /** D-77 pivot STRAP: a straight stainless flat bar (t thick, w fore-aft, len tall) on the knee's outboard face across the pocket's open side, |y| y0 (inner face) to y1 (outer face),
    *  x0..x1, z0..z1; the pin hole (pin + 1/32) and the #8 screws at cols x rows (side grain of the outer layers, the roof above the pocket and the floor below it). */
   strap: { t: number; w: number; len: number; x0: number; x1: number; z0: number; z1: number; y0: number; y1: number; pinHole: number; screwDia: number; screwHole: number; xs: number[]; zs: number[]; count: number };
+  /** D-113: the stainless keeper plate over the pin's outboard end, on the strap's outer face, centered between the strap's two screw columns, screwed in the strap's two rows (one screw each). */
+  keeper: { t: number; w: number; len: number; x: number; z0: number; z1: number; y0: number; y1: number; zs: number[]; screwHole: number; count: number };
   /** Bungee: eye on the flap (surface point, applied), transom anchor (x, y, z), cord lengths released / applied (3-D), cord tension released / applied, and the moment arm data. */
   bungee: { sEye: number; E: V2; Erel: V2; A: [number, number, number]; lenRel: number; lenApp: number; tRel: number; tApp: number; rate: number; fRel: V2; fApp: V2; mRel: number; mApp: number };
   /** The stop cord: a down-tie from the flap eye to a low eye on the transom's aft face (S), taut at the released pose (lenRel), slack when applied (lenApp < lenRel); and the moment arm (in) of its pull about the pin, released. */
@@ -408,8 +411,13 @@ export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
     t: sT, w: sW, len: sLen, x0: sx0, x1: sx1, z0: sz0, z1: sz0 + sLen, y0: yOut, y1: yOut + sT, pinHole: pinDia + PIVOT_HOLE_CLEAR_IN,
     screwDia: 0.164, screwHole: 0.1875, xs: sXs, zs: sZs, count: sXs.length * sZs.length,
   };
+  // D-113: the keeper. Centered between the strap's screw columns (clear of their heads, over the pin's end), one screw in each of the strap's rows, the strap's end-distance rule past them.
+  const kT = sT, kW = p.brakeKeeperWidthIn;
+  const kLen = up16(sZs[1] - sZs[0] + 2 * STRAP_SCREW_EDGE_IN);
+  const kz0 = (sZs[0] + sZs[1]) / 2 - kLen / 2;
+  const keeper = { t: kT, w: kW, len: kLen, x: (sXs[0] + sXs[sXs.length - 1]) / 2, z0: kz0, z1: kz0 + kLen, y0: yOut + sT, y1: yOut + sT + kT, zs: sZs, screwHole: 0.1875, count: sZs.length };
   const pivot = {
-    dia: pinDia, len: sT + (ySlot[1] - ySlot[0]) + PIN_BLIND_IN + PIN_STICKOUT_IN, yTongue: y.tongue, ySlot, earIn,
+    dia: pinDia, len: sT + (ySlot[1] - ySlot[0]) + PIN_BLIND_IN - PIN_KEEPER_GAP_IN, yTongue: y.tongue, ySlot, earIn,
     zTongueTop: P[1] + blockT, zTongueBot: P[1] - tf, edgeTongueUp: blockT + hPin, edgeTongueDown: tf - hPin, edgeEarUp: zTop - H[1], edgeEarDown: H[1] - zUnderAt(ySlot[0]),
     slotEndX, blind: PIN_BLIND_IN, zPocketBot, zPocketTop,
   };
@@ -461,7 +469,7 @@ export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
   return {
     ok, why, r, O, y, alpha, delta, C, n, t, pad: { w: padW, thick: tp, length: p.brakePadLengthIn, top, bot },
     sigma, u, v, c, H, xh, P, F, xEnd, board, plan, shoe, theta, footDrop, aF, mN, mT, ratioFwd, ratioRev, ratioCrit, critical: ratioFwd <= ratioRev ? 'forward' : 'reverse',
-    pivot, strap, bungee, stop, knee, rail, backer, bolts, chock,
+    pivot, strap, keeper, bungee, stop, knee, rail, backer, bolts, chock,
   };
 }
 

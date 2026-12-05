@@ -29,6 +29,7 @@ Where the design stands (2026-10-14). The sled itself is in [DESIGN.md](../DESIG
 - **Rear transom down to the rail bottoms (D-110, 2026-11-24).** Both the design and the as-measured transom: 18-1/8" tall, its bottom level with the rail bottoms (it hung 1-1/4" below the deck before). Empty mass **120.7 lb** Standard (121.0 Extreme), BOM unchanged ($1,572 / $2,277); cargo capacity 276 lb (276 with glued knees); riders unchanged.
 - **As-measured widths and a deeper bow notch (D-111, 2026-11-24).** The as-measured bulkhead and transom are cut to the hull's measured outside widths plus 3/32" to sand flush: 18-15/32" at the bow, 23-29/32" at the rear. The bow web ends are notched 3/8" (was 1/4"). At least 13/64" of oak around every slot.
 - **End dados 9/32" deep (D-112, 2026-11-25).** The web and deck dados in the transom and the bulkhead are 1/32" deeper than the 1/4" stubs (0.281"), so the ends seat on the band ends.
+- **Brake pin keeper (D-113, 2026-12-05).** A 1/8" × 3/4" × 3-1/8" stainless plate screwed over the pivot pin's end (two more #8 × 1-1/4" pan-head screws through the strap) replaces the hitch-pin clip; the pin is headless and cut to stop 1/32" inside the strap. Empty mass 120.8 lb.
 - Waiting on Eric: the open choices below, measured Tacoma bed dimensions (Q-1), and the yard calls in the open items.
 
 ## Open items and parked ideas

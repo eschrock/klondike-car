@@ -1,10 +1,10 @@
 /**
  * The handler's STEP BRAKE (Phase 3c-4b, D-57 item 8; pull-pin pivot, D-65): a kick-scooter fender brake on each rear tire. No welding, no custom steel; everything is shop-cut oak,
- * a 3/8" stainless clevis pin and hitch-pin clip, rubber sheet, stainless bolts and screws, shock cord and 1/4" cord.
+ * a 3/8" stainless pivot pin and a screwed-on keeper plate (D-113), rubber sheet, stainless bolts and screws, shock cord and 1/4" cord.
  *
  *   oak FLAP over the tire (a Shaper-cut tapered fender, its foot tread ending at the rear transom face) ── its front end is a TONGUE with an oak PIVOT BLOCK on it, which enters a slot
  *   in the rear of an oak KNEE ahead of the tire (D-77: a pocket open at the rear and outboard, closed across its open side by a stainless STRAP); a 3/8" clevis PIN through the strap,
- *   the tongue and the block and blind into the knee's inboard ear (double shear), held by a hitch-pin CLIP outboard of the strap, is the pivot ── the knee
+ *   the tongue and the block and blind into the knee's inboard ear (double shear), held in by a stainless KEEPER plate screwed over its outboard end (D-113), is the pivot ── the knee
  *   is bolted through the rail into an oak BACKER glued to the inside of the rail ── under the flap an oak SHOE BLOCK carries a rubber PAD that lands on the tread when the handler
  *   steps on the flap's far end ── a shock-cord (bungee) set with a SNAP HOOK at the transom end lifts the flap ── two oak wedge CHOCKS hang on cords from the knees for parking.
  *   Removable (D-65): pull the pin, unhook the cord, lift the flap off (about 15 s a side, no tools); the knees and backers stay on the rails (D-78 option: the knees come off too, with a ratchet and wrench).
@@ -14,7 +14,7 @@
  */
 import { KNEE_MOUNT } from '../params';
 import { STEP, box, cylinder, SIDES, unitDir, woodMassLb, type Ctx, stainless, stainlessName } from './build-utils';
-import { atPose, brakeGeometry, EYE_LIFT_IN, PIN_STICKOUT_IN, dot2, flapLocalX, flapOutline, hull2, PIVOT_SCREW_WOOD_IN, pivotBlockScrewPoints, STOP_EYE_ABOVE_DECK_IN, polyArea, rot2, sub, type BrakeGeom, type V2 } from './brake-layout';
+import { atPose, brakeGeometry, EYE_LIFT_IN, PIN_KEEPER_GAP_IN, dot2, flapLocalX, flapOutline, hull2, PIVOT_SCREW_WOOD_IN, pivotBlockScrewPoints, STOP_EYE_ABOVE_DECK_IN, polyArea, rot2, sub, type BrakeGeom, type V2 } from './brake-layout';
 import { buildHandle } from './handle';
 import { multiply, rotationY, translation } from './mat4';
 import { basisMatrix, profilePart } from './profile';
@@ -118,11 +118,10 @@ const frac32 = (x: number): string => { const n = Math.round(x * 32); let num = 
 const FOOT_TREAD_THICK_IN = 0.125;
 const CORD_LB_PER_IN = 0.004;
 /** Shop note on every part that comes off with the flap (D-65). */
-const REMOVE_NOTE_FIXED = 'REMOVABLE (D-65): pull the pivot pin (take the hitch-pin clip off first), unhook the cord at the transom, lift the flap off: about 15 s a side, no tools. The knee and backer stay bolted to the rail.';
+const REMOVE_NOTE_FIXED = 'REMOVABLE (D-65, D-113): take off the pin keeper (two screws), pull the pivot pin, unhook the cords at the transom, lift the flap off: about a minute a side with a screwdriver. The knee and backer stay bolted to the rail.';
 /** D-78: the same note with removable knees (the knee and strap come off with the flap, with a ratchet and wrench). */
-const REMOVE_NOTE_KNEE = 'REMOVABLE (D-65, D-78): pull the pivot pin (take the hitch-pin clip off first), unhook the cord at the transom, lift the flap off: about 15 s a side, no tools. With removable knees the knee comes off too, with the flap on it as one piece: back out its four bolts with the ratchet and wrench (about 5 minutes a side). The backer and the backing plate (bedded in epoxy) stay in the rail.';
+const REMOVE_NOTE_KNEE = 'REMOVABLE (D-65, D-78, D-113): with removable knees the knee comes off with the flap still pinned to it, as one piece (unhook the cords at the transom first): back out its four bolts with the ratchet and wrench (about 5 minutes a side). The backer and the backing plate (bedded in epoxy) stay in the rail.';
 /** Hitch-pin clip (a wire R-clip for a 3/8 in pin): wire radius and leg length (in) and its mass (lb). */
-const CLIP_WIRE_R_IN = 0.045, CLIP_LEN_IN = 1.1, CLIP_LB = 0.012;
 /** Stainless snap hook (about 1-1/4 in) at the transom end of the return cord: size (in) and mass (lb). */
 const SNAP_SIZE_IN: Vec3 = [0.45, 0.2, 1.25];
 const SNAP_LB = 0.03;
@@ -351,28 +350,20 @@ export function buildBrakeAt(ctx: Ctx, s: number, movingOnly = false): Part[] {
 
     if (movingOnly) continue;
 
-    // ── The pivot pin (3/8" 316 clevis pin, headless, blind in the inboard ear) and its hitch-pin clip ──
+    // ── The pivot pin (3/8" stainless, headless, blind in the inboard ear), held in by the keeper plate over its outboard end (D-113) ──
     {
       const pv = g.pivot;
-      const yInEnd = pv.ySlot[0] - pv.blind, yOutEnd = g.strap.y1 + PIN_STICKOUT_IN; // D-77: the clip end stands past the strap's outer face
-      const clipY = g.strap.y1 + 0.2;
+      const yInEnd = pv.ySlot[0] - pv.blind, yOutEnd = g.strap.y1 - PIN_KEEPER_GAP_IN; // D-113: the outboard end stops just inside the strap's outer face, under the keeper
       const pinVol = Math.PI * (pv.dia / 2) ** 2 * pv.len;
       add1(cylinder(ctx, {
-        id: `brake-pivot-pin-${tag}`, partNo: 'brake-pivot-pin', name: `Brake pivot pin ${tag} (3/8" ${stainlessName(p)} clevis pin)`, group: 'brake', mat: 'fixed', kind: 'purchased', step: STEP.brake, fab: 'buy', removable: true,
-        massLb: pinVol * SS_LB_PER_IN3, material: `${f2(pv.dia)}" ${stainless(p)} clevis pin, ${f2(pv.len)}" long, one cross hole near the outboard end`, center: [g.H[0], sgn * (yInEnd + yOutEnd) / 2, g.H[1]], axis: 'y', radius: pv.dia / 2, length: pv.len, explode: [0, sgn, 0.2],
+        id: `brake-pivot-pin-${tag}`, partNo: 'brake-pivot-pin', name: `Brake pivot pin ${tag} (3/8" ${stainlessName(p)} pin, headless)`, group: 'brake', mat: 'fixed', kind: 'purchased', step: STEP.brake, fab: 'buy', removable: true,
+        massLb: pinVol * SS_LB_PER_IN3, material: `${f2(pv.dia)}" ${stainless(p)} pin, headless, ${frac32(pv.len)}" long (no cross hole)`, center: [g.H[0], sgn * (yInEnd + yOutEnd) / 2, g.H[1]], axis: 'y', radius: pv.dia / 2, length: pv.len, explode: [0, sgn, 0.2],
         joints: [
           { type: 'pin', to: `brake-knee-${tag}`, count: 1, diaIn: pv.dia, size: `through the ${frac32(g.strap.pinHole)}" hole in the strap (brake-strap-${tag}) and ${f2(pv.blind)}" blind into the knee's inboard ear` },
           { type: 'pin', to: `brake-flap-${tag}`, count: 1, diaIn: pv.dia, size: `through the flap tongue and the pivot block (${f2(g.plan.wTongue)}" across), DOUBLE SHEAR between the strap and the knee's inboard ear (D-77)` },
         ],
-        sourcing: { vendor: `McMaster-Carr (${stainless(p)} steel clevis pin or cross-drilled rod, ${f2(pv.dia)}" diameter, ${f2(pv.len)}" long; cross hole ${f2(0.15)}" from the end for the clip)`, costUsd: 3 },
-        notes: `Pivot of the flap (D-65): a ${f2(pv.dia)}" stainless pin along the sled's y axis at x = ${f2(g.H[0])}", ${f2(g.H[1])}" off the ground, in through the stainless strap on the knee's outboard face (D-77: it replaces the oak outboard ear), the flap tongue and pivot block (${f2(g.plan.wTongue)}" across, with ${f2(p.brakePivotSlotClearIn)}" pocket clearance each side) and ${f2(pv.blind)}" blind into the knee's inboard ear: it is held in double shear (two shear planes, one each side of the tongue). The hitch-pin clip through the cross hole outboard of the strap keeps it in. Hold it in the holes with a drop of grease. ${REMOVE_NOTE}`,
-      }));
-      add1(cylinder(ctx, {
-        id: `brake-pivot-clip-${tag}`, partNo: 'brake-pivot-clip', name: `Brake pivot hitch-pin clip ${tag} (${stainlessName(p)})`, group: 'brake', mat: 'fixed', kind: 'purchased', step: STEP.brake, fab: 'buy', removable: true,
-        massLb: CLIP_LB, material: `${stainless(p)} hitch-pin (R) clip for a 3/8" pin`, center: [g.H[0], sgn * clipY, g.H[1] - CLIP_LEN_IN / 2 + 0.2], axis: 'z', radius: CLIP_WIRE_R_IN, length: CLIP_LEN_IN, explode: [0, sgn, 0.8],
-        joints: [{ type: 'pin', to: `brake-pivot-pin-${tag}`, count: 1, size: 'through the cross hole at the outboard end of the pin' }],
-        sourcing: { vendor: `McMaster-Carr (${stainless(p)} steel hitch pin clip / R-clip for a 3/8" pin)`, costUsd: 1 },
-        notes: `Wire clip through the cross hole at the outboard end of the pivot pin. Take it off, pull the pin and the flap is free. Keep a spare in the box. ${REMOVE_NOTE}`,
+        sourcing: { vendor: `McMaster-Carr (${stainless(p)} steel rod ${f2(pv.dia)}" diameter, cut to ${frac32(pv.len)}" on the metal bandsaw; or a clevis pin with its head cut off. Check it: pushed fully home, its end sits ${frac32(PIN_KEEPER_GAP_IN)}" inside the strap's outer face)`, costUsd: 3 },
+        notes: `Pivot of the flap (D-65): a ${f2(pv.dia)}" stainless pin along the sled's y axis at x = ${f2(g.H[0])}", ${f2(g.H[1])}" off the ground, in through the stainless strap on the knee's outboard face (D-77: it replaces the oak outboard ear), the flap tongue and pivot block (${f2(g.plan.wTongue)}" across, with ${f2(p.brakePivotSlotClearIn)}" pocket clearance each side) and ${f2(pv.blind)}" blind into the knee's inboard ear: it is held in double shear (two shear planes, one each side of the tongue). D-113: the keeper plate screwed over its outboard end keeps it in (its end stops 1/32" inside the strap's outer face, so the keeper bears on the strap); the bottom of the blind hole stops it going further in. Hold it in the holes with a drop of grease. ${REMOVE_NOTE}`,
       }));
     }
 
@@ -400,6 +391,11 @@ export function buildBrakeAt(ctx: Ctx, s: number, movingOnly = false): Part[] {
       const strapFit = pickWoodScrew(8, st.t, kneeW, 1); // a full inch of thread in the oak: the brake-pivot row's withdrawal counts 1-1/4 less the strap and the tip
       const strapPts: Vec3[] = st.zs.flatMap((z) => st.xs.map((x): Vec3 => [x, sgn * st.y0, z]));
       const strapScrewText = `${st.count} x ${screwText(strapFit)}" ${stainless(p)} PAN-HEAD wood screws (D-72's #8 x 1-1/4 in a pan head: the strap is NOT countersunk)`;
+      // D-113: the keeper's two screws go through the keeper and the strap into the roof and the floor, between the strap's screw columns.
+      const kp = g.keeper;
+      const keeperFit = pickWoodScrew(8, st.t + kp.t, kneeW, 1);
+      const keeperPts: Vec3[] = kp.zs.map((z): Vec3 => [kp.x, sgn * st.y0, z]);
+      const keeperScrewText = `${kp.count} x ${screwText(keeperFit)}" ${stainless(p)} PAN-HEAD wood screws through the keeper and the strap`;
       const knee = profilePart(ctx, {
         id: `brake-knee-${tag}`, partNo: 'brake-knee', name: `Brake knee, ${tag === 'L' ? 'left' : 'right'}`, group: 'brake', mat: 'oak', outline: poly as Vec2[], depth: kn.x1 - kn.x0, basis: 'yz', origin: [kn.x0, 0, 0],
         grain: 'y', stock: { t: kn.x1 - kn.x0, w: kneeH, l: kneeW }, step: STEP.brake, fab: 'bandsaw', explode: [0.3, sgn, 0.3], ...(removableKnee ? { removable: true } : {}),
@@ -408,6 +404,7 @@ export function buildBrakeAt(ctx: Ctx, s: number, movingOnly = false): Part[] {
           ...(removableKnee ? [] : [{ type: 'glue' as const, to: `rail-${tag}`, count: 1, note: 'epoxy, leg against the rail and chine outer face (the bolts clamp it)' }]), // D-78: removable knees are fitted dry, the four bolts clamp them
           { type: 'pin', to: `brake-pivot-pin-${tag}`, count: 1, diaIn: pv.dia, size: `${f2(pv.dia)}" pin hole ${f2(pv.blind)}" blind into the inboard ear from the pocket's inboard wall (D-77: no outboard ear; the strap carries the pin's outboard end)`, at: [[g.H[0], sgn * pv.ySlot[0], g.H[1]]] },
           { ...screw(`brake-strap-${tag}`, st.count, strapScrewText, `D-77: ${st.xs.length} per row, a row in the roof and a row in the floor, each screw at the middle of an outer UPRIGHT layer (side grain), 3/8" from the pocket; drill 1/8" pilots through the strap's holes as a template`, strapFit), at: strapPts },
+          { ...screw(`brake-keeper-${tag}`, kp.count, keeperScrewText, `D-113: one in the roof and one in the floor, ${f2(kp.x - st.x0)}" ahead of the rear face (between the strap's screw columns); drill 1/8" pilots through the strap's holes as a template`, keeperFit), at: keeperPts },
           eye(`brake-chock-cord-${tag}`, 1, `1 x #10 ${stainless(p)} screw eye in the underside, for the chock cord`),
         ],
         notes: `Oak outrigger bandsawn from ${f2(kn.x1 - kn.x0)}" stock: a ${f2(kn.legT)}" leg on the hull's outer face (rail and chine, z ${f2(kn.zBot)}" to ${f2(kn.zLeg)}"), an arm that reaches out ${f2(kneeW)}" over the gap beside the tire to the pocket's outboard face, ${f2(kn.armT)}" deep there, braced by the sloping underside. Its top is FLAT at z = ${f2(kn.zTop)}", ${f2(kn.roof)}" above the pocket (D-77). D-77 POCKET for the flap tongue and pivot block (the D-65 slot with a roof and a floor, and NO outboard ear): ${f2(slotW)}" wide (the ${f2(g.plan.wTongue)}" tongue plus ${f2(p.brakePivotSlotClearIn)}" a side, |y| ${f2(pv.ySlot[0])}" to ${f2(pv.ySlot[1])}"), from the rear face (x = ${f2(kn.x0)}") forward to x = ${f2(pv.slotEndX)}", z ${f2(pv.zPocketBot)}" to ${f2(pv.zPocketTop)}" (it clears the tongue and block through the whole swing by ${f2(p.brakePivotSlotClearIn)}"), OPEN at the rear face and at the outboard face: the arm ends at the pocket's outboard wall line, so nothing sticks out beside the flap. ${f2(kn.floor)}" of oak under it at the outboard face, ${f2(kn.roof)}" over it. Cut it in the layers BEFORE the glue-up: a ${f2(slotW)}" x ${f2(pv.zPocketTop - pv.zPocketBot)}" notch in from the outboard edge of the rear and center layers (bandsaw, square the corners with a chisel; the roof and floor fingers of an UPRIGHT layer are short grain until it is glued, so handle it with care), and ${f2(intoFront)}" deep into the front layer's face (router or chisel) after the glue-up. The ${f2(pv.dia)}" pin hole runs ${f2(pv.blind)}" blind into the inboard ear at x = ${f2(g.H[0])}", z = ${f2(g.H[1])}" (${f2(pv.edgeEarUp)}" below the top, ${f2(pv.edgeEarDown)}" above the underside at the pocket wall); the knee's rear face is ${f2(g.H[0] - kn.x0)}" behind the pin. Drill it through the strap's pin hole with the strap screwed on and the flap tongue and block clamped in the pocket. The STRAP (brake-strap-${tag}) closes the pocket's open side: ${strapScrewText} into the roof and the floor. It stands ahead of the tire (x ${f2(kn.x0)}" to ${f2(kn.x1)}", the tire front is ${f2(g.r)}"), its bottom on the rail bottom (${f2(kn.zBot)}" off the ground). Bolted through the rail into the backer, not the thin side panel, so the loads go into the rail and the deck. CROSS-LAMINATED (D-75; layup flipped by D-77): ${lay.length} layers of ${f2(kn.x1 - kn.x0 > 0 ? (kn.x1 - kn.x0) / lay.length : 0)}" (4/4 planed, D-70/D-74) glued face to face with epoxy, ${layerText}. The ${nUp} UPRIGHT layer${nUp === 1 ? '' : 's'} run${nUp === 1 ? 's' : ''} long grain from the leg bottom up through the shoulder to the knee top, so the bolted leg cannot split off along the grain, and take${nUp === 1 ? 's' : ''} the strap screws in side grain; the ACROSS layer${nAcross === 1 ? '' : 's'} run${nAcross === 1 ? 's' : ''} long grain along the arm and carr${nAcross === 1 ? 'ies' : 'y'} the roof and the floor out to the strap. Each UPRIGHT layer is ${f2(kneeW)}" across its grain: one piece from a 6" board. Each ACROSS layer is ${f2(kneeH)}" across its grain: edge-glue it from two pieces BEFORE the face glue-up, the joint along its grain ${f2(glueUp)}" up from the bottom (${f2(kn.zEdgeGlue - (g.bolts.zs[g.bolts.zs.length - 1] + bd / 2))}" above the top bolt hole, ${kn.zEdgeGlue <= kn.zLeg ? `${f2(kn.zLeg - kn.zEdgeGlue)}" below the shoulder` : `${f2(kn.zEdgeGlue - kn.zLeg)}" above the shoulder (D-77: the taller knee's upper piece fits a 6" board there)`}), where the UPRIGHT layers' grain bridges it. Use quartersawn or rift boards if you can (they move half as much across the grain) and seal the knee in epoxy with the rest, because the layers cross. Mill the block to size BEFORE it is bandsawn and bored. Strength: each check counts only the layers whose grain suits it (brake-mount and brake-pivot rows, D-75, D-77).${removableKnee ? ' REMOVABLE KNEE (D-78): the knee is fitted DRY, with no epoxy against the rail or the chine band, and held only by its four bolts, so seal and finish its inboard face on the bench, and the rail face under it with the underside, before the final fit (no finish may bridge the joint). It comes off with the strap, the flap and the chock cord eye as one piece (ratchet and wrench, about 5 minutes a side); the four bolts, washers and nuts come off with it, and the rail keeps its four open holes. The chock for this side stays tied to the eye on this knee and rides with it.' : ''}`,
@@ -433,10 +430,31 @@ export function buildBrakeAt(ctx: Ctx, s: number, movingOnly = false): Part[] {
         joints: [
           { type: 'pin', to: `brake-pivot-pin-${tag}`, count: 1, diaIn: pv.dia, size: `${frac32(st.pinHole)}" pin hole, ${f2(g.H[0] - st.x0)}" from the strap's rear edge and ${f2(st.z1 - g.H[1])}" from its top`, at: [rel([g.H[0], 0, g.H[1]])] },
           { ...screw(`brake-knee-${tag}`, st.count, strapScrewText, `${st.count} x ${frac32(st.screwHole)}" clearance holes, ${st.xs.map((x) => f2(x - st.x0)).join('" and ')}" from the rear edge, ${f2(st.z1 - st.zs[1])}" and ${f2(st.z1 - st.zs[0])}" from the top`, strapFit), at: strapPts.map((q) => rel(q)) },
+          { type: 'hole', to: `brake-keeper-${tag}`, count: kp.count, diaIn: kp.screwHole, size: `D-113: ${kp.count} x ${frac32(kp.screwHole)}" clearance holes for the keeper's screws, ${f2(kp.x - st.x0)}" from the rear edge (between the screw columns), in the same two rows`, at: keeperPts.map((q) => rel(q)) },
         ],
         sourcing: { vendor: `McMaster-Carr or Online Metals (${stainless(p)} flat bar ${frac(st.t)}" x ${frac(st.w)}", the backing plate's stock: cut ${frac(st.len)}" pieces on the metal bandsaw, deburr; drill one ${frac32(st.pinHole)}" and ${st.count} x ${frac32(st.screwHole)}" holes on the drill press)`, costUsd: 4 },
-        notes: `D-77 (Eric approved, 2026-10-13): the pivot pin's outboard support, replacing the oak outboard ear (the D-75 weak point, and a protrusion beside the empty pocket with the flap off). A ${frac(st.t)}" x ${frac(st.w)}" x ${frac(st.len)}" ${stainless(p)} plate, upright on the knee's outboard face across the pocket's open side (x ${f2(st.x0)}" to ${f2(st.x1)}", z ${f2(st.z0)}" to ${f2(st.z1)}"), screwed to the roof and the floor with ${strapScrewText}. The pin goes through its ${frac32(st.pinHole)}" hole, the tongue and block, and blind into the inboard ear (double shear); the hitch-pin clip goes on outboard of it. NO FABRICATION beyond the rule: cut on the metal bandsaw, deburr, drill on the drill press. Drill the screw holes first, screw it on, then drill the knee's pin hole through it with the tongue clamped in the pocket. ${removableKnee ? 'It stays on the knee when the flap comes off, and comes off the sled with the knee (D-78).' : 'It stays on the knee when the flap comes off.'}`,
+        notes: `D-77 (Eric approved, 2026-10-13): the pivot pin's outboard support, replacing the oak outboard ear (the D-75 weak point, and a protrusion beside the empty pocket with the flap off). A ${frac(st.t)}" x ${frac(st.w)}" x ${frac(st.len)}" ${stainless(p)} plate, upright on the knee's outboard face across the pocket's open side (x ${f2(st.x0)}" to ${f2(st.x1)}", z ${f2(st.z0)}" to ${f2(st.z1)}"), screwed to the roof and the floor with ${strapScrewText}. The pin goes through its ${frac32(st.pinHole)}" hole, the tongue and block, and blind into the inboard ear (double shear); D-113: the keeper plate screws on over its outboard end, through two more holes in the strap. NO FABRICATION beyond the rule: cut on the metal bandsaw, deburr, drill on the drill press. Drill the screw holes first, screw it on, then drill the knee's pin hole through it with the tongue clamped in the pocket. ${removableKnee ? 'It stays on the knee when the flap comes off, and comes off the sled with the knee (D-78).' : 'It stays on the knee when the flap comes off.'}`,
       }));
+      // D-113: the pin keeper. A short stainless plate over the pin's outboard end, on the strap's outer face, held by two pan-head screws through the strap into the roof and the floor.
+      {
+        const kp2 = g.keeper;
+        const kc: Vec3 = [kp2.x, sgn * (kp2.y0 + kp2.y1) / 2, (kp2.z0 + kp2.z1) / 2];
+        const krel = (q: Vec3): Vec3 => [q[0] - kc[0], 0, q[2] - kc[2]];
+        const keeperFit2 = pickWoodScrew(8, st.t + kp2.t, kneeW, 1);
+        const kVol = kp2.w * kp2.len * kp2.t - (Math.PI / 4) * kp2.count * kp2.screwHole ** 2 * kp2.t;
+        const kPts: Vec3[] = kp2.zs.map((z): Vec3 => [kp2.x, sgn * st.y0, z]);
+        add1(box(ctx, {
+          id: `brake-keeper-${tag}`, partNo: 'brake-keeper', name: `Brake pin keeper ${tag} (${stainlessName(p)})`, group: 'brake', mat: 'steel', kind: 'metal', material: `${stainless(p)} flat bar ${frac(kp2.t)}" x ${frac(kp2.w)}"`,
+          massLb: (kVol / 1728) * p.steelDensityPcf, fab: 'drill-tap', step: STEP.brake,
+          size: [kp2.w, kp2.t, kp2.len], center: kc, explode: [0, sgn * 1.4, 0.2], ...(removableKnee ? { removable: true } : {}),
+          joints: [
+            { ...screw(`brake-knee-${tag}`, kp2.count, `${kp2.count} x ${screwText(keeperFit2)}" ${stainless(p)} PAN-HEAD wood screws through the keeper and the strap`, `${kp2.count} x ${frac32(kp2.screwHole)}" clearance holes on the centerline, ${f2(kp2.z1 - kp2.zs[1])}" from each end (they line up with the strap's two rows)`, keeperFit2), at: kPts.map((q) => krel(q)) },
+            { type: 'pin', to: `brake-pivot-pin-${tag}`, count: 1, note: 'covers the pin\'s outboard end (the pin stops just inside the strap\'s outer face)' },
+          ],
+          sourcing: { vendor: `McMaster-Carr or Online Metals (${stainless(p)} flat bar ${frac(kp2.t)}" x ${frac(kp2.w)}": cut ${frac(kp2.len)}" pieces on the metal bandsaw, deburr; drill ${kp2.count} x ${frac32(kp2.screwHole)}" holes on the drill press)`, costUsd: 2 },
+          notes: `D-113 (Eric, 2026-12-05): keeps the pivot pin in. A ${frac(kp2.t)}" x ${frac(kp2.w)}" x ${frac(kp2.len)}" ${stainless(p)} plate, upright on the strap's outer face over the pin's end, ${f2(kp2.x - st.x0)}" ahead of the knee's rear face (centered between the strap's screw columns, clear of their heads), held by ${kp2.count} x #8 pan-head screws through it and the strap into the roof and the floor. The pin stops ${frac32(PIN_KEEPER_GAP_IN)}" inside the strap's outer face, so the keeper bears on the strap. To take the flap off the knee: back out the two screws, slide the pin out. NO FABRICATION beyond the rule: cut on the metal bandsaw, deburr, drill on the drill press.`,
+        }));
+      }
     }
 
     // ── The oak backer inside the rail ──

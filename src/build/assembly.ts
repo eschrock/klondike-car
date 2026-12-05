@@ -201,10 +201,10 @@ export interface StepCtx {
 
 /**
  * Removable hardware that is fitted and drilled where it belongs, taken off for finishing and installed in the `hang` step: wheels, the front stub axles and clamp plates, roll pads, eye bolts,
- * anchors, check chains and the bridle rope; hinges, pins and cushions; handle sockets and pins; the brake flap's pin, clip, cord, snap, pad and tread.
+ * anchors, check chains and the bridle rope; hinges, pins and cushions; handle sockets and pins; the brake flap's pin and keeper, cord, snap, pad and tread.
  * Only purchased, metal and printed parts qualify: every wood part, the beams, the hold-downs, the rear axle and its clamp plates (pinned by the hold-downs), the kingpin and the sleeve stay on the hull.
  */
-const HANG_RE = /^(wheel-|axle-F[LR]$|clamp-F|roll-pad-|steer-(eye|anchor|chain|keeper)-|bridle$|seat-(hinge|pin|cushion|back-pad)|storage-hinge-[LR]$|handle-(socket|pin)-|brake-(pivot-pin|pivot-clip|cord|snap|pad|foot-tread|chock-cord))/;
+const HANG_RE = /^(wheel-|axle-F[LR]$|clamp-F|roll-pad-|steer-(eye|anchor|chain|keeper)-|bridle$|seat-(hinge|pin|cushion|back-pad)|storage-hinge-[LR]$|handle-(socket|pin)-|brake-(pivot-pin|keeper|cord|snap|pad|foot-tread|chock-cord))/;
 export const isHangPart = (x: Part): boolean => (x.kind === 'purchased' || x.kind === 'metal' || x.kind === 'printed') && HANG_RE.test(x.id);
 
 /** Steps whose parts have a later model step than the step's position: the brake knees (`STEP.brake`, but fitted while the hull is inverted, before the underside finish) and the grab boards (`STEP.finish`, but bolted on for good before the finish, D-94). */
@@ -3415,7 +3415,8 @@ const TEMPLATES_2: Template[] = [
             pivotStock ? `Each is ${fin(pivotStock.l)} × ${fin(pivotStock.w)} × ${fin(pivotStock.t)} oak, on the tongue's top face, its front end flush with the flap's front end.` : 'On the tongue\'s top face, its front end flush with the flap\'s front end.',
             `Thickened epoxy and 3 × ${screwOf(c, 'brake-pivot-block-L', /brake-flap/)} flat-head screws near its rear end, clear of the pin (positions on the block drawing); clamp it while the glue sets.`,
             `Mark the pin center on the tongue from its drawing, clamp the tongue and block in the knee's pocket with the mark centered in the strap's hole, and drill the pin hole in one pass with one ${fin(bgs.strap.pinHole)} bit: through the strap's hole, the block and the tongue, and ${fin(bgs.pivot.blind)} blind into the inboard wall of the pocket (a depth stop at ${fin(bgs.strap.t + Math.abs(bgs.pivot.ySlot[1] - bgs.pivot.ySlot[0]) + bgs.pivot.blind)} from the strap's outer face, so the bit stops short of coming out of the knee).`,
-            `Brush epoxy into the blind hole. Dry-fit the ${fin(bgs.pivot.dia)} × ${fin(bgs.pivot.len)} headless stainless clevis pin through the strap, the block and the tongue (double shear) and the hitch-pin clip in its cross hole, outboard of the strap, then take them out: they go on at the hang step.`,
+            `Brush epoxy into the blind hole. Dry-fit the ${fin(bgs.pivot.dia)} headless stainless pin through the strap, the block and the tongue (double shear): pushed fully home, its end sits 1/32" inside the strap's outer face (cut it to ${fin(bgs.pivot.len)}, measured, if it stands proud). Take it out: it goes in at the hang step.`,
+            `Make the {{brake-keeper-L}} and {{brake-keeper-R}}: ${fin(bgs.keeper.t)} × ${fin(bgs.keeper.w)} stainless flat bar, ${fin(bgs.keeper.len)} long, two ${fin(bgs.keeper.screwHole)} holes on the centerline in line with the strap's two screw rows. Drill two more ${fin(bgs.keeper.screwHole)} holes through each strap, ${fin(bgs.keeper.x - bgs.strap.x0)} from its rear edge in the same rows, and 1/8" pilots into the knee through them.`,
           ]),
           I('Bandsaw the shoes: {{brake-shoe-L}} and {{brake-shoe-R}}.', [
             `Bandsaw each from its cut-list blank${shoeStock ? ` (at least ${fin(shoeStock.w)} × ${fin(shoeStock.l)})` : ''}: the top follows the 6° flap underside, the bottom is cut to the tire radius.`,
@@ -3437,13 +3438,13 @@ const TEMPLATES_2: Template[] = [
             `${fin(c.p.brakeChockCordLenIn)} cord to a screw eye under the knee${eye ? `: pilot ${holeText(eye)}` : ''}.`,
             'The eye goes in at the hang step, with a drop of epoxy in the pilot as for the strap screws.',
           ]),
-          I('Removable: clip off (it sits outboard of the strap), pin out, cord unhooked, flap lifted off, about 15 s a side.', [
+          I('Removable: keeper off (two screws), pin out, cords unhooked, flap lifted off, about a minute a side with a screwdriver. A removable knee normally comes off with its flap still pinned to it.', [
             isRemovable(c.p) ? 'The strap comes off the knee for the bench finish and goes back on at the hang step.' : 'The strap stays on the knee.',
             ...(isRemovable(c.p) ? ['To take a whole knee off the sled later, with its flap on it, see [[step:brake-knee-off]] ({{brake-knee-L}} and {{brake-knee-R}}).'] : []),
-            'Finish the flap kit on the bench; the pin, clip, cord, snap hook, pad and tread stay off until the hang step.',
+            'Finish the flap kit on the bench; the pin, keeper, cord, snap hook, pad and tread stay off until the hang step.',
           ], isRemovable(c.p) ? ['brake-knee-L', 'brake-knee-R'] : []),
         ],
-        checks: ['Each flap swings freely on its dry-fitted pin in the pocket, with no rub on the roof or floor', 'The strap screws are snug and the pin and clip go in and out by hand', 'Shoe and pad tight on the flap (the pad is fitted to the tire at the hang step)'],
+        checks: ['Each flap swings freely on its dry-fitted pin in the pocket, with no rub on the roof or floor', 'The strap screws are snug, the pin slides in and out by hand, and the keeper covers its end', 'Shoe and pad tight on the flap (the pad is fitted to the tire at the hang step)'],
         // The blocks and shoes are glued before the flap is sealed, in epoxy: it carries the pin load (and Titebond would meet the sealed tongue).
         glue: { epoxy: true, titebond: false },
       };
@@ -3634,7 +3635,7 @@ const TEMPLATES_2: Template[] = [
             'Then fit each knee as in [[step:brake-knee-off]], REFIT: dry, on its bolts, hung on one bolt first.',
           ], ['brake-knee-L', 'brake-knee-R'])] : []),
           I('Brake flaps.', [
-            'The flap kits on the knees: pivot pin through the strap in double shear, hitch-pin clip outboard of the strap.',
+            'The flap kits on the knees: pivot pin through the strap in double shear, then the keeper screwed on over its end (two #8 pan-head screws through the keeper and the strap).',
             'Fit each shoe to its tire with the wheel on: scribe the tire radius on the shoe, trim it to the line, then fit the pad.',
             `Shock cord's snap hook to the high transom eye; stop cord's snap hook to the low one, the stop cord tied taut with the pad ${fin(c.p.brakePadGapIn)} off the tire (it goes slack when you step); pad and tread on contact cement; chock cords to the screw eyes, each with a drop of epoxy in its pilot.`,
           ], ids(/^brake-/)),

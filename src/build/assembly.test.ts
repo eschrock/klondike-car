@@ -939,10 +939,11 @@ describe('build readability round 3: one recipe for the knee, one set of numbers
     expect(t).toMatch(/Each strap takes 4 \u00d7 #8 \u00d7 1-1\/4" stainless pan-head wood screws: 2 in the roof above the pocket and 2 in the floor under it/);
     expect(t).toMatch(/drill 1\/8" pilots 1-3\/16" deep/);
     expect(t).toMatch(/clamp the tongue and block in the knee's pocket with the mark centered in the strap's hole, and drill the pin hole in one pass with one 13\/32" bit: through the strap's hole, the block and the tongue, and 1" blind into the inboard wall of the pocket/);
-    expect(t).toMatch(/hitch-pin clip in its cross hole, outboard of the strap/);
-    expect(t).toMatch(/clip off \(it sits outboard of the strap\)/);
+    expect(t).toMatch(/its end sits 1\/32" inside the strap's outer face/);
+    expect(t).toMatch(/Make the .*keeper.*stainless flat bar/);
+    expect(t).toMatch(/keeper off \(two screws\)/);
     expect(steps.find((s) => s.id === 'brake-flaps')!.partIds).toEqual(expect.arrayContaining(['brake-strap-L', 'brake-strap-R']));
-    expect(stepText('hang')).toMatch(/pivot pin through the strap in double shear, hitch-pin clip outboard of the strap/);
+    expect(stepText('hang')).toMatch(/pivot pin through the strap in double shear, then the keeper screwed on over its end/);
   });
 
   it('D-77: no step asks for more than cut, deburr and drill on metal (no filing, tapping, bending, welding or countersinking of it)', () => {
