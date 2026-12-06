@@ -2719,7 +2719,7 @@ const TEMPLATES_2: Template[] = [
     steps: [STEP.linkage, STEP.spindles],
     view: 'front',
     why: 'The tongue is the steering arm. The pull rope runs through the sleeve near its tip, so a pull to one side swings the front axle beam on its kingpin and steers the front wheels.',
-    tools: ['bandsaw', 'block plane or sander', 'router with a 1/4" roundover', 'drill press', '1" Forstner bit', '25/64" × 12" aircraft extension bit', 'hardwood guide block', '2 clamps', 'wrenches', 'files'],
+    tools: ['laser (tongue template)', 'bandsaw', 'router with a pattern bit', 'block plane or sander', 'router with a 1/4" roundover', 'drill press', '1" Forstner bit', '25/64" × 12" aircraft extension bit', 'hardwood guide block', '2 clamps', 'wrenches', 'files'],
     hardener: '556',
     build: (c) => {
       const boltT = feat(c, 'bridle-tongue', 'hole', (q) => (q.to ?? []).includes('beam-F'));
@@ -2741,9 +2741,9 @@ const TEMPLATES_2: Template[] = [
         goal: 'Shape the tongue, then bolt it to the front beam for good and set the bronze rope sleeve.',
         items: [
           I('Shape the {{bridle-tongue}} from its glued block first, before any bolt hole is drilled.', [
-            `Trace the outline from the part drawing onto the block, with the grain running the length of the tongue: a flat T, ${fin(c.p.tongueHeadWidthIn)} wide and ${fin(c.p.tongueHeadLenIn)} long at the rear end (the head), then a ${fin(c.p.tongueHeadLenIn)} taper down to the ${fin(c.p.tongueWidthIn)}-wide stem, which runs${stemLen !== undefined ? ` ${fin(stemLen)}` : ''} to the tip.`,
+            `Make the tongue's router template on the laser first (Forms section), about 5 minutes. Tape it on the block, centered, with the grain running the length of the tongue: a flat T, ${fin(c.p.tongueHeadWidthIn)} wide and ${fin(c.p.tongueHeadLenIn)} long at the rear end (the head), then a ${fin(c.p.tongueHeadLenIn)} taper down to the ${fin(c.p.tongueWidthIn)}-wide stem, which runs${stemLen !== undefined ? ` ${fin(stemLen)}` : ''} to the tip. Pencil its outline and its scored lines on the block.`,
             `Keep the head's rear face flat and square across its whole width: it bears on the beam. Keep its front face flat and square from each outer corner in to ${flatEnd !== undefined && Number.isFinite(flatEnd) ? `${fin(flatEnd)} from the centerline, where the round into the taper starts` : `${fin(tongueSeatHalfWidth(c.p))} from the centerline`}: the carriage-bolt heads seat there, so do not let the round creep outward.`,
-            'Bandsaw the two straight tapers to the stem a hair outside the line, then plane or sand to it.',
+            'Bandsaw the two straight tapers to the stem a hair (1/16") outside the line, then flush-trim to the template with a pattern bit in light passes. If the cutter is short, trim half the thickness, then flip the block and the template over for the rest.',
             `Round each inside shoulder, where the taper meets the head, with a ${fin(TONGUE_SHOULDER_FILLET_IN)} radius.`,
             `Ease every edge of the stem and the tip, about ${fin(c.p.roundoverIn)}; leave the head's rear and front faces square.`,
           ], ['bridle-tongue']),

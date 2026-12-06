@@ -33,7 +33,7 @@ function wellFormed(xml: string): string | null {
 
 describe('forms and templates', () => {
   it('draws the side form, rail form, crown templates, brake-flap and knee templates, and the end templates', () => {
-    expect(drawings.map((d) => d.id)).toEqual(['side-form', 'rail-form', 'crown-templates', 'brake-flap-template', 'brake-knee-template', 'end-templates', 'sheer-template']);
+    expect(drawings.map((d) => d.id)).toEqual(['side-form', 'rail-form', 'crown-templates', 'brake-flap-template', 'brake-knee-template', 'end-templates', 'sheer-template', 'bridle-tongue-template']);
   });
 
   it('D-94: the end templates copy the transom and the bulkhead: their own outline, one slot for the dados, round-ended mortises, and fit the laser bed', () => {
@@ -519,6 +519,32 @@ describe('forms read plainly (readability round 2)', () => {
     const st = (id: string) => parts.find((x) => x.id === id)!.stock!;
     expect(text).toContain(`outer chine band (${frac(st('side-L-chine').t)} × ${frac(st('side-L-chine').w)})`);
     expect(text).toContain(`inner chine band (${frac(st('side-L-chine-in').t)} × ${frac(st('side-L-chine-in').w)})`);
+  });
+});
+
+describe('bridle tongue router template', () => {
+  it('copies the tongue outline at offset 0 and scores the centerline, the two bolt axes and the three sleeve-hole lines', () => {
+    const d = byId('bridle-tongue-template');
+    const job = d.laser![0];
+    expect(job.thicknessIn).toBeCloseTo(0.25, 6);
+    const shape = job.items[0].shape;
+    const f = flatPattern(parts.find((x) => x.id === 'bridle-tongue')!)!;
+    expect(shape.outer.length).toBe(f.outer.length);
+    expect(Math.max(...shape.outer.map((q) => q[0]))).toBeCloseTo(f.widthIn, 3);
+    expect(Math.max(...shape.outer.map((q) => q[1]))).toBeCloseTo(f.heightIn, 3);
+    expect(shape.score.length).toBe(6);
+    const c = f.heightIn / 2;
+    // the bolt axes sit boltOffset off the centerline and stop at the head's front face
+    const axes = shape.score.filter((l) => Math.abs(Math.abs(l[0][1] - c) - p.tongueBoltOffsetIn) < 1e-6);
+    expect(axes.length).toBe(2);
+    for (const a of axes) expect(a[1][0]).toBeCloseTo(p.tongueHeadLenIn, 3);
+    // the middle sleeve line is where the model puts the hole, and all three lie inside the stem
+    const uHole = f.toPattern([L.tongue.holeX, 0, 0])[0];
+    const across = shape.score.filter((l) => l[0][0] === l[1][0] && l[0][1] !== l[1][1]);
+    expect(across.length).toBe(3);
+    expect(across.some((l) => Math.abs(l[0][0] - uHole) < 1e-6)).toBe(true);
+    for (const l of across) { expect(Math.abs(l[0][1] - c)).toBeCloseTo(p.tongueWidthIn / 2, 6); expect(Math.abs(l[0][0] - uHole)).toBeLessThanOrEqual(p.tongueHoleDiaIn / 2 + 1e-6); }
+    expect(d.materials.join(' ')).toMatch(/laser template/);
   });
 });
 
