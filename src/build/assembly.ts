@@ -2393,20 +2393,27 @@ const TEMPLATES_2: Template[] = [
       const aw = axleWord(c.p);
       const fwd = (c.by('king-thrust')?.joints?.find((q) => q.type === 'screw')?.at ?? []).filter((q) => q[0] > 1e-6);
       const fwdOff = fwd.length ? fin(Math.abs(fwd[0][1])) : undefined;
-      const discR = /(\S+)" in from the kingpin axis/.exec(c.by('king-thrust')?.joints?.find((q) => q.type === 'screw')?.size ?? '')?.[1];
+      const discR = /(\S+)(?:"| in) from the kingpin axis/.exec(c.by('king-thrust')?.joints?.find((q) => q.type === 'screw')?.size ?? '')?.[1];
+      const screwSpec = /^(\d) × (#\d+ × [\d\- /]+ \S+ \(\d+\)? ?stainless flat-head)/.exec(c.by('king-thrust')?.joints?.find((q) => q.type === 'screw')?.size ?? '');
+      const screwTxt = screwSpec ? `${screwSpec[1]} ${screwSpec[2].replace(/ × (\d[\d/-]*) /, ' × $1" ')} wood screws` : undefined;
       const pinLen = /hex bolt \S+" × ([\d\-/]+) \(stock length\)/.exec(c.by('kingpin')?.sourcing?.vendor ?? '')?.[1];
       const padTop = c.by('roll-pad-L') ? worldAABB(c.by('roll-pad-L')!).max[2] : undefined;
       const padGap = padTop !== undefined ? L.railTop - L.railDepthF - padTop : undefined;
       return {
         goal: 'Fit the stub axles, clamp plates and roll pads to the front beam on the bench, then hang it on its kingpin under the king beam.',
         items: [
-          I(`Screw the {{king-thrust}} to the {{king-beam}}'s bottom face (facing up now): a ${fin(c.p.kingThrustOdIn)} disc of ${fin(c.p.kingThrustThickIn)} UHMW plastic with a center hole for the kingpin bolt.`, [
-            `Lay out 3 screw holes on the disc, on a circle ${discR ? `${discR}" ` : ''}from its center: one straight aft and two at 120° either side of it, so none lands in the nut slot${fwdOff ? ` (the two forward screws sit ${fwdOff} either side of it)` : ''}.`,
-            `Counterbore each from the face the beam turns on${cbore ? `, ${cbore}` : ''}, so a #8 flat head sits below that face, then drill through for the screw.`,
+          I(`Cut the {{king-thrust}} on the Shaper from your ${fin(c.p.kingThrustThickIn)} UHMW plate: a ${fin(c.p.kingThrustOdIn)} disc with the kingpin hole and the 3 screw holes all in the one file, so the hole is exactly centered.`, [
+            'Lay the plate flat with the sliding face up (the face the axle beam will turn on). It has no grain to follow.',
+            `Use the 1/4" bit for the outline and the kingpin hole, then the 1/8" bit for the screw holes and counterbores.`,
+            `Screw holes: on a circle ${discR ? `${discR}" ` : ''}from the center: one straight aft and two at 120° either side of it, so none lands in the nut slot${fwdOff ? ` (the two forward screws sit ${fwdOff} either side of it)` : ''}.`,
+            `Cut each counterbore first${cbore ? ` (${cbore})` : ''}, from the sliding face, so a #8 flat head sits below that face; then the screw hole through the middle of it.`,
+          ]),
+          I(`Screw the {{king-thrust}} to the {{king-beam}}'s bottom face (facing up now).`, [
+            screwTxt ? `Use ${screwTxt} (the "wood screw" line in the Fasteners list; the same screw as the roll pads).` : false,
             'Push the kingpin bolt through the disc into the kingpin hole to center it, then drill the pilots into the king beam through the disc\'s holes and screw the disc down.',
             disc ? `Pilots ${holeText(disc)}.` : SEE_ITEM,
           ]),
-          I('Cut the {{beam-F}} to its cut-list length, square at both ends, and the {{roll-pad-L}} and {{roll-pad-R}} to the size on their drawing (UHMW plastic, below).'),
+          I('Cut the {{beam-F}} to its cut-list length, square at both ends, and the {{roll-pad-L}} and {{roll-pad-R}} to the size on their drawing (UHMW plastic planed from your 1/2" plate, then the slot across the underside on the table saw).'),
           I('Drill and groove the {{beam-F}}.', [
             kp ? `Kingpin hole: ${fin(c.p.kingpinDiaIn)}, square on the drill press, ${whereOf(kp)}.` : `Kingpin hole: ${SEE}.`,
             `Stub-axle grooves: ${fin(c.p.axleDiameterIn)} wide × ${fin(axleGrooveDepthIn(c.p))} deep in the top face (the face that goes against the hull; it faces down while the hull is upside down)${grooveLen ? `, ${grooveLen}" long, running in from each end` : ''}${grooves[0] && whereOf(grooves[0]) ? `; ${whereOf(grooves[0])!.replace(/^in the top face: /i, '')}` : ''}, so the ${aw} stands ${fin(c.p.axleProudIn)} proud.`,
@@ -2417,7 +2424,7 @@ const TEMPLATES_2: Template[] = [
           I('On the bench, grooved face up: fit the stub axles, clamp plates and roll pads (they come off again after the wheel dry fit).', [
             cotterText(cotterF, c.by('axle-FL')?.stock?.l, 'OUTBOARD end') ? `First drill each stub's cotter cross hole on the drill press, the ${aw} in a V-block: ${cotterText(cotterF, c.by('axle-FL')?.stock?.l, 'OUTBOARD end')}.` : false,
             I('Stub axles in their grooves ({{axle-FL}}, {{axle-FR}}), the inner end at the groove end; two clamp plates on each (drilled with the rear ones), bolted as at the rear: heads on the plate, fender washers and nylock nuts on the beam\'s bottom face, snug.'),
-            I(`Roll pads ({{roll-pad-L}}, {{roll-pad-R}})${((st) => (st ? `, ${fin(st.t)} × ${fin(st.w)} × ${fin(st.l)} UHMW plastic, cut on the bandsaw` : ''))(c.by('roll-pad-L')?.stock)}: each lies across its groove between the two plates, bearing on the stub (${fin(c.p.axleProudIn)} above the beam face), with a screw either side of the groove${holesText(pads) ? `; pilots, both pads: ${holesText(pads)}` : ''}. If the running gap to the rail checked below comes out too big, raise the pad on tape shims between it and the stub.`),
+            I(`Roll pads ({{roll-pad-L}}, {{roll-pad-R}})${((st) => (st ? `, ${fin(st.t)} × ${fin(st.w)} × ${fin(st.l)} UHMW plastic, with a ${fin(c.p.rollPadReliefWidthIn)} wide × ${fin(c.p.rollPadReliefDepthIn)} deep slot along the underside` : ''))(c.by('roll-pad-L')?.stock)}: each lies on the beam top across its groove between the two plates, the slot over the stub (the stub stands ${fin(c.p.axleProudIn)} above the beam face and does not touch the pad), with a screw either side of the groove${holesText(pads) ? `; pilots, both pads: ${holesText(pads)}` : ''}. If the running gap to the rail checked below is off, plane the pad thinner or thicker.`),
             'Try each eye bolt in its hole, eye to the rear.',
           ], ['clamp-FL1', 'clamp-FL2', 'clamp-FR1', 'clamp-FR2', 'steer-eye-L', 'steer-eye-R']),
           I(`Hang the beam on the {{kingpin}} as one piece: a ${fin(c.p.kingpinDiaIn)}${pinLen ? ` × ${pinLen}"` : ''} grade 8 bolt, its head and SAE flat washer on the beam's bottom face (facing up now).`, [
