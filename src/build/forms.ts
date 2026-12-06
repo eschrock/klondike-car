@@ -6,7 +6,7 @@
  * from the layout, the parts' meshes and the params. The revision stamp is a hash of the params state (never the wall clock), unless the caller passes `opts.date`.
  *
  * Drawings (ids): 'side-form' (a: the cleat-line template and the S-ramp), 'rail-form' (b), 'crown-templates' (c: handlebow and bow bulkhead), 'brake-flap-template' (d), 'brake-knee-template' (e),
- * 'end-templates' (f: plywood copies of the transom and the bow bulkhead, tried on the built hull before the oak is cut, D-94), 'sheer-template' (g: the curve the four gunwale bands are sawn to, D-105).
+ * 'end-templates' (f: plywood copies of the transom and the bow bulkhead, tried on the built hull before the oak is cut, D-94), 'sheer-template' (g: the curve the four gunwale bands are sawn to, D-105), 'bridle-tongue-template' (h: the tongue's outline, to flush-trim the oak T).
  *
  * Each drawing also says how to BUILD the form (Eric 2026-10-12: "am I cutting out two pieces of plywood in that shape?"): `FormDrawing.build` is an ordered list of steps (material and
  * thickness, how many layers or pieces cut to which line, how they stack and fasten, the base, the braces, ribs or cleats and their spacing, the tape, the spring-back, the clamping), every
@@ -1266,10 +1266,83 @@ function sheerTemplatePlan(parts: Part[], p: Params, L: Layout): Plan | null {
   };
 }
 
+// ── (h) The bridle-tongue router template ──
+/**
+ * One 1/4 in plywood template of the tongue's plan outline (the T head, the taper, the stem), with the layout lines scored on it: the centerline, the two carriage-bolt axes through the head and
+ * the three lines of the bridle-sleeve hole across the stem. The 8/4 oak blank is bandsawn outside the line, the template is taped on its face and the edge is flush-trimmed with a pattern bit.
+ * The tongue is symmetric about its centerline, so the template has no hand and needs no flipping.
+ */
+function tonguePlan(parts: Part[], p: Params, L: Layout): Plan | null {
+  const tg = parts.find((x) => x.id === 'bridle-tongue');
+  const f = tg && flatPattern(tg);
+  if (!tg || !f) return null;
+  const c = f.heightIn / 2; // the centerline, across the pattern
+  const xb = L.king.x + L.beamF.thick / 2; // the beam's front face (the head's rear face)
+  const uHole = f.toPattern([L.tongue.holeX, 0, 0])[0];
+  const holeR = p.tongueHoleDiaIn / 2, bw = p.tongueWidthIn / 2;
+  const boltEnd = f.toPattern([xb + p.tongueHeadLenIn, 0, 0])[0];
+  const score: Vec2[][] = [
+    [[0, c], [f.widthIn, c]],
+    ...[1, -1].map((s): Vec2[] => [[0, c + s * p.tongueBoltOffsetIn], [boltEnd, c + s * p.tongueBoltOffsetIn]]),
+    ...[-holeR, 0, holeR].map((d): Vec2[] => [[uHole + d, c - bw], [uHole + d, c + bw]]),
+  ];
+  const long = f.widthIn > 39;
+  const dims: FormDim[] = [
+    lenDim('tongue-length', 'Tongue length (rear face of the head to the tip)', f.widthIn),
+    lenDim('tongue-head-width', 'Head width', f.heightIn),
+    lenDim('tongue-head-length', 'Head length (square front face, then the taper)', p.tongueHeadLenIn),
+    lenDim('tongue-stem-width', 'Stem width in plan', p.tongueWidthIn),
+    lenDim('tongue-hole-from-tip', 'Sleeve hole center, from the tip', f.widthIn - uHole),
+    lenDim('tongue-bolt-offset', 'Bolt axes, each side of the centerline', p.tongueBoltOffsetIn),
+    lenDim('tongue-thickness', 'Tongue board thickness (stock)', f.thicknessIn),
+  ];
+  const notes = [
+    `Router template for a pattern bit: the outline is the finished tongue seen from above, and the bit's bearing rides its edge (${inch(TEMPLATE_STOCK_IN)} plywood, flat on the face of the ${inch(f.thicknessIn)} oak blank). The tongue is the same both ways up, so the template has no hand.`,
+    `Scored (guides, not cuts): the centerline; the two carriage-bolt axes through the head, ${inch(p.tongueBoltOffsetIn)} each side of the centerline and ${inch(p.tongueHeadLenIn)} long; and the sleeve hole across the stem, its center ${inch(f.widthIn - uHole)} from the tip, with a line each side of the center for the ${inch(p.tongueHoleDiaIn)} hole.`,
+    `The holes are drilled later, from the edges, at mid thickness: carry a scored line to the edge with a square. A hole in the template would only mark the face.`,
+  ];
+  const build: FormBuildStep[] = [
+    { step: `TEMPLATE (laser): cut ONE template in ${frac(TEMPLATE_STOCK_IN)} plywood from the laser file for this drawing, to the outline at offset 0 (${frac(f.widthIn)} long × ${frac(f.heightIn)} wide): the bit's bearing rides its edge.` },
+    { step: 'The laser scores the centerline, the two bolt axes and the three sleeve-hole lines, so they can be carried onto the blank.' },
+    { step: `Glue a second layer of ${frac(TEMPLATE_STOCK_IN)} plywood under it and flush-trim it to the first. The oak is ${frac(f.thicknessIn)} thick, so a longer edge helps the bearing; a bit with a ${frac(f.thicknessIn / 2)} or longer cutter takes half the thickness a pass.` },
+    {
+      step: `USE: bandsaw the ${frac(f.thicknessIn)} oak blank 1/16" proud of the line, tape the template on its face with double-sided tape, centered on the blank, and flush-trim with a pattern bit.`,
+      sub: [
+        'Take light passes at the rounds into the head, where the grain runs out of the edge and can tear.',
+        `If the bit cuts less than half the thickness, trim from one face, flip the blank and the template over, and trim the rest from the other face (the tongue is the same both ways up).`,
+        'Pencil the scored lines on the blank before the template comes off, then square them over to the edges.',
+        'No base, braces or clamps: this is a routing template.',
+      ],
+    },
+  ];
+  const materials: string[] = [
+    `${TEMPLATE_PLY}: 1 laser template, ${roughFrac(f.widthIn)} × ${roughFrac(f.heightIn)}, and a second layer the same size`,
+    'double-sided tape, to stick the template on the blank',
+  ];
+  return {
+    id: 'bridle-tongue-template', title: 'Bridle tongue router template', w: f.widthIn, h: f.heightIn + 1.2, dims, notes, build, materials,
+    laser: [{
+      id: 'bridle-tongue-template', title: 'Bridle tongue router template', material: '1/4" Baltic birch plywood', thicknessIn: TEMPLATE_STOCK_IN,
+      items: [{ shape: withScore(emptyShape('bridle-tongue-template', 'Bridle tongue template', f.outer), score), qty: 1 }],
+      notes: [`The outline (red) is cut through; the centerline, the two bolt axes and the three sleeve-hole lines (blue) are scored.${long ? ' Longer than the basic laser set (39"): it needs the extension rails.' : ''}`],
+    }],
+    subtitle: [`Outline offset 0; ${inch(f.widthIn)} long x ${inch(f.heightIn)} wide; the centerline, bolt axes and sleeve hole scored.`],
+    draw: (place) => {
+      const T: Xf = ([u, v]) => place([u, v + 0.6]);
+      const g: string[] = [];
+      for (const l of score) g.push(guideEl(polyD(l, T, false), { dashed: true }));
+      g.push(label(T, [0, f.heightIn + 0.15], 'REAR: the head, against the beam', 0.18), label(T, [f.widthIn, f.heightIn + 0.15], 'TIP', 0.18, 'end'));
+      g.push(label(T, [uHole, c + bw + 0.2], 'sleeve hole', 0.14, 'middle'), label(T, [boltEnd + 0.15, c + p.tongueBoltOffsetIn], 'bolt axis', 0.14));
+      g.push(dimTo(T, [0, 0], [f.widthIn, 0], `length ${inch(f.widthIn)}`, -0.5), dimTo(T, [0, 0], [0, f.heightIn], `head ${inch(f.heightIn)}`, 0.5));
+      return `<g id="outline">${outsideCut(f.outer, T, TEMPLATE_STOCK_IN, 'Bridle tongue outline (template, offset 0)')}</g><g id="guides" ${ANNOTATION_ATTRS}>${g.join('')}</g>`;
+    },
+  };
+}
+
 /** Every form and template drawing for the current model. `opts.date` is shown beside the design revision (the caller's choice; the wall clock is never read here). */
 export function formDrawings(parts: Part[], p: Params, opts: { date?: string } = {}): FormDrawing[] {
   const L = computeLayout(p);
-  const plans = [sideFormPlan(parts, p, L), railFormPlan(parts, p, L), crownPlan(parts, p, L), flapPlan(parts, p), kneePlan(parts, p), endTemplatesPlan(parts, p), sheerTemplatePlan(parts, p, L)];
+  const plans = [sideFormPlan(parts, p, L), railFormPlan(parts, p, L), crownPlan(parts, p, L), flapPlan(parts, p), kneePlan(parts, p), endTemplatesPlan(parts, p), sheerTemplatePlan(parts, p, L), tonguePlan(parts, p, L)];
   return plans.filter((x): x is Plan => x !== null).map((x) => finishDrawing(x, p, opts.date));
 }
 
