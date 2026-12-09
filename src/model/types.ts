@@ -118,7 +118,9 @@ export interface Joint {
    * `slot`, `groove` and `relief` are a box from `lo` to `hi` in the part's local frame; `counterbore` is a round recess `dia` wide and `depth` deep at each `at` point, entering the face
    * the point lies on. `what` is the purpose in a few plain words ("to hold the kingpin nut and washer"; for a counterbore, what it holds: "the nut and washer of the knee bolts").
    */
-  cut?: { kind: 'slot' | 'groove' | 'relief' | 'counterbore'; lo?: Vec3; hi?: Vec3; dia?: number; depth?: number; what: string };
+  cut?: { kind: 'slot' | 'groove' | 'relief' | 'counterbore'; lo?: Vec3; hi?: Vec3; dia?: number; depth?: number; what: string;
+    /** The recess is cut in this part's Shaper file (a blind pocket in a face of a flat part): the Shaper drawing and its feature list carry it. `lo`/`hi` of a box give the pocket's outline and its depth, from the face the box starts on. */
+    onFile?: boolean };
 }
 
 /**

@@ -454,6 +454,33 @@ export function analyzeShaperPart(part: Part, all: Part[], p: Params): PartDrawi
       continue;
     }
 
+    // A blind recess the model records on this part for its own file (`cut.onFile`): a box (relief / groove / slot) or a round counterbore at each point, cut from the face the recess starts on.
+    if (j.cut?.onFile) {
+      const c = j.cut;
+      const shapes: Array<{ loop: Vec2[]; z: number; depth: number; at: Vec2; narrow: number }> = [];
+      if (c.kind === 'counterbore' && c.dia && c.depth) {
+        for (const a of pts) { const r = resolve(a); if (r) shapes.push({ loop: Array.from({ length: 64 }, (_, i): Vec2 => [r.uv[0] + (c.dia! / 2) * Math.cos((2 * Math.PI * i) / 64), r.uv[1] + (c.dia! / 2) * Math.sin((2 * Math.PI * i) / 64)]), z: a[fr.nIdx], depth: c.depth!, at: r.uv, narrow: c.dia! }); }
+      } else if (c.lo && c.hi) {
+        const a = f.toPattern(c.lo), b = f.toPattern(c.hi);
+        const u0 = Math.min(a[0], b[0]), u1 = Math.max(a[0], b[0]), v0 = Math.min(a[1], b[1]), v1 = Math.max(a[1], b[1]);
+        shapes.push({ loop: rectLoop(u0, v0, u1, v1), z: c.lo[fr.nIdx], depth: Math.abs(c.hi[fr.nIdx] - c.lo[fr.nIdx]), at: [(u0 + u1) / 2, (v0 + v1) / 2], narrow: Math.min(u1 - u0, v1 - v0) });
+      }
+      if (shapes.length) {
+        const sh = shapes[0];
+        const fc = sh.z - fr.midN >= 0 ? '+' : '-';
+        for (const s of shapes) {
+          items.push({ k: 'pocket', loop: s.loop, depth: s.depth, label: `${c.kind === 'counterbore' ? 'head pocket' : 'recess'} for ${j.to}` });
+          const out = s.loop.filter((q) => !pointInPoly(q, f.outer));
+          const wall = Math.min(...s.loop.map((q) => distToPoly(q, f.outer)));
+          if (out.length) notes.push(`${j.to} recess: ${out.length} point(s) of the pocket lie outside the outline (it would break through the edge); check it against the model.`);
+          else if (wall < THIN_WALL_IN) notes.push(`${j.to} recess: the pocket comes within ${fmt(wall)} in of the outline (a wall under ${THIN_WALL_IN} in); check it against the model.`);
+        }
+        pocketFaces.push(fc);
+        features.push({ kind: 'pocket', label: `${c.kind === 'counterbore' ? `Round pocket Ø${fmt(c.dia ?? 0)} for the ${c.what.replace(/^clears the /, '')}` : `Recess ${fmt(Math.abs(sh.loop[2][0] - sh.loop[0][0]))} x ${fmt(Math.abs(sh.loop[2][1] - sh.loop[0][1]))} that ${c.what}`}, ${fmt(sh.depth)} deep from the back face${c.kind === 'counterbore' ? ' (measured from the back face, so it goes on past the strip recess)' : ''}`, count: shapes.length, depthIn: sh.depth, ...(c.dia ? { diaIn: c.dia } : {}), bit: bitForPocket(sh.narrow), to: j.to, joint: j.type, at: shapes.map((s) => s.at) });
+        continue;
+      }
+    }
+
     if (isFastener && pts.length) {
       fasten(j, pts.map(resolve), text, kindF);
       continue;
@@ -588,7 +615,7 @@ export function analyzeShaperPart(part: Part, all: Part[], p: Params): PartDrawi
   // The face to put UP, in plain words (the part-local "+z face" means nothing at the bench). It matters when a pocket or the legend is on one face.
   const cutFaceMatters = pocketFaces.length > 0 || !!part.legend;
   const facing = facingWords(part, fr, face);
-  const pocketWhat = d_pockets(items).every((x) => /^counterbore/.test(x.label)) ? ' (the sliding face, with the counterbores)' : ' (the face with the dados / mortises)';
+  const pocketWhat = d_pockets(items).every((x) => /^counterbore/.test(x.label)) ? ' (the sliding face, with the counterbores)' : d_pockets(items).every((x) => /^(recess|head pocket)/.test(x.label)) ? ' (the back face, with the recess and the head pockets)' : ' (the face with the dados / mortises)';
   const cutFace = cutFaceMatters
     ? `${facing} face UP${part.legend ? ' (the engraved face)' : pocketWhat}`
     : `either face can go up (no dado or mortise on a face); the drawing is the ${facing} face`;

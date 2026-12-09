@@ -134,6 +134,21 @@ describe('Shaper SVG files', () => {
     }
   });
 
+  it('cuts the grab-board cap with the strip recess and one head pocket per screw, all blind and inside the outline (D-84)', () => {
+    for (const side of ['L', 'R']) {
+      const d = analyzeShaperPart(parts.find((x) => x.id === `seat-grip-cap-${side}`)!, parts, p)!;
+      expect(d.items.filter((i) => i.k === 'cutHole' || i.k === 'cutLoop').length).toBe(0); // the cap covers the screws: no through holes
+      const pockets = d.items.filter((i): i is Extract<typeof i, { k: 'pocket' }> => i.k === 'pocket');
+      const recess = pockets.filter((q) => /^recess/.test(q.label)), heads = pockets.filter((q) => /^head pocket/.test(q.label));
+      expect(recess.length).toBe(1);
+      expect(heads.length).toBe(5);
+      for (const h of heads) expect(h.depth).toBeGreaterThan(recess[0].depth); // the head pockets go on past the strip recess
+      for (const q of pockets) { expect(q.depth).toBeLessThan(d.f.thicknessIn); for (const pt of q.loop) expect(distToPoly(pt, d.f.outer)).toBeGreaterThan(0.05); }
+      expect(d.cutFaceMatters).toBe(true);
+      expect(d.notes.filter((n) => /recess|pocket/.test(n))).toEqual([]); // no thin-wall or break-through warnings
+    }
+  });
+
   it('runs the deck dado into the web dados (one pocket at each corner) and stops the web dados inside the oak over the notched webs: no thin walls left', () => {
     for (const id of ['transom-rear', 'bow-bulkhead']) {
       const d = analyzeShaperPart(parts.find((x) => x.id === id)!, parts, p)!;
