@@ -3381,8 +3381,8 @@ const TEMPLATES_2: Template[] = [
           ]),
           I('Bandsaw the shoes: {{brake-shoe-L}} and {{brake-shoe-R}}.', [
             `Make both from one oak strip: leave the two cut-list blanks${shoeStock ? ` (${fin(shoeStock.w)} × ${fin(shoeStock.l)} each)` : ''} joined end to end with about 1" extra at each end, grain along the strip.`,
-            `Follow the brake shoe template drawing (Forms section): trace both profiles on both side faces, the template's straight edge on the glue face; the curve below is the tire radius plus the pad (${fin(bgs.shoe.R)}).`,
-            'Bandsaw the curves while the strip is long, then crosscut the ends on the lines; sand each curve until the radius gauge sits on it with no light under it.',
+            `Follow the brake shoe template drawing (Forms section): trace both profiles on both narrow edges of the strip, the template's straight edge flush with the glue face; the curve below is the tire radius plus the pad (${fin(bgs.shoe.R)}).`,
+            'Bandsaw the curves while the strip is long, then cut the ends on the lines; sand each curve until the radius gauge sits on it with no light under it.',
             `It sits on the flap's underside, centered ${fin(shoeFromFoot)} from the flap's foot end, over the top of the tire.`,
             `Then glue it on with thickened epoxy and 2 × ${screwOf(c, 'brake-shoe-L', /brake-flap/)} screws up into the flap.`,
             'Once the blocks and shoes have cured: epoxy-seal each flap all over, its block and shoe with it, and the pin hole.',

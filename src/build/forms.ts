@@ -1001,19 +1001,20 @@ function shoePlan(parts: Part[], p: Params): Plan | null {
   ];
   const build: FormBuildStep[] = [
     { step: `TEMPLATE (laser): cut the shoe template (${frac(len)} × ${frac(tall)}) and ${GAUGE_LAYERS} radius gauge pieces (${frac(gaugeW)} × ${frac(gaugeH)}) in ${frac(TEMPLATE_STOCK_IN)} plywood from the laser file for this drawing. The laser scores the two screw stations and a small arrow to the front end.` },
-    { step: `Glue the ${GAUGE_LAYERS} gauge pieces face to face, round edges flush, into one ${frac(GAUGE_LAYERS * TEMPLATE_STOCK_IN)} block, so it sits flat across the ${frac(across)} face. Sand the round edge flush.` },
+    { step: `Glue the ${GAUGE_LAYERS} gauge pieces face to face, round edges flush, into one ${frac(GAUGE_LAYERS * TEMPLATE_STOCK_IN)} block, so it sits flat across the ${frac(across)} face. Once the glue is dry, sand the round edge flush.` },
     {
-      step: `MARK: make both shoes from one oak strip ${frac(across)} wide, planed to ${frac(stripT)} thick (the profile is ${frac(tall)} tall at its ends), about 10" long, grain along its length. One face is the glue face.`,
+      step: `MARK: make both shoes from one oak strip ${frac(across)} wide, planed to ${frac(stripT)} thick (the profile is ${frac(tall)} tall at its ends), about 10" long, grain along its length. One ${frac(across)} face is the glue face; the profile goes on the two ${frac(stripT)} edges.`,
       sub: [
-        `Hold the template's straight edge on the glue face's edge and trace both profiles on one side face of the strip, 1" apart and 1" in from each end, arrows pointing the same way. Trace them again on the other side face, lined up across the strip.`,
+        `Lay the template on one ${frac(stripT)} edge, its straight top edge flush with the glue face, its rear end 1" in from the strip's end. Trace it, then trace it a second time with a 1" gap between the two, both arrows toward the same end of the strip. The extra ${frac(stripT - tall)} of thickness is below the curve and falls away with it.`,
+        'Turn the template over for the other edge and square the first lines across the glue face to line it up. Check that its arrow points to the same end of the strip.',
         'Carry the screw stations across the glue face with a square.',
       ],
     },
     {
-      step: 'SAW: the curves first, while the strip is long enough to hold, then the ends.',
+      step: 'SAW on the bandsaw: the curves first, while the strip is long enough to hold, then the ends.',
       sub: [
-        `Bandsaw each curve just outside the line with a 1/4" or 3/8" blade.`,
-        `Crosscut the four ends on the lines: miter gauge set to ${Math.round(lean)}°, the strip held by its long side, a push block for the last cut.`,
+        `Stand the strip on its other ${frac(stripT)} edge, the ${frac(across)} width upright, and saw each curve just outside the line with a 1/4" or 3/8" blade.`,
+        `Cut the four ends on the lines the same way up, the glue face against the miter gauge, set ${Math.round(lean)}° so the blade follows the end lines (each end's glue-face corner leans toward the arrow). A push block for the last cut.`,
       ],
     },
     {
