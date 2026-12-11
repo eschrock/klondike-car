@@ -1006,14 +1006,14 @@ function shoePlan(parts: Part[], p: Params): Plan | null {
       step: `MARK: make both shoes from one oak strip ${frac(across)} wide, planed to ${frac(stripT)} thick (the profile is ${frac(tall)} tall at its ends), about 10" long, grain along its length. One ${frac(across)} face is the glue face; the profile goes on the two ${frac(stripT)} edges.`,
       sub: [
         `Lay the template on one ${frac(stripT)} edge, its straight top edge flush with the glue face, its rear end 1" in from the strip's end. Trace it, then trace it a second time with a 1" gap between the two, both arrows toward the same end of the strip. The extra ${frac(stripT - tall)} of thickness is below the curve and falls away with it.`,
-        'Turn the template over for the other edge and square the first lines across the glue face to line it up. Check that its arrow points to the same end of the strip.',
+        'Pencil the arrow on the back of the template. Turn it over for the other edge and square the first lines across the glue face to line it up. Check that its arrow points to the same end of the strip.',
         'Carry the screw stations across the glue face with a square.',
       ],
     },
     {
       step: 'SAW on the bandsaw: the curves first, while the strip is long enough to hold, then the ends.',
       sub: [
-        `Stand the strip on its other ${frac(stripT)} edge, the ${frac(across)} width upright, and saw each curve just outside the line with a 1/4" or 3/8" blade.`,
+        `Stand the strip on either ${frac(stripT)} edge, the ${frac(across)} width upright and the glue face against the fence (never free-hand it upright), and saw each curve just outside the line with a 1/4" or 3/8" blade.`,
         `Cut the four ends on the lines the same way up, the glue face against the miter gauge, set ${Math.round(lean)}° so the blade follows the end lines (each end's glue-face corner leans toward the arrow). A push block for the last cut.`,
       ],
     },
