@@ -6,7 +6,8 @@
  * from the layout, the parts' meshes and the params. The revision stamp is a hash of the params state (never the wall clock), unless the caller passes `opts.date`.
  *
  * Drawings (ids): 'side-form' (a: the cleat-line template and the S-ramp), 'rail-form' (b), 'crown-templates' (c: handlebow and bow bulkhead), 'brake-flap-template' (d), 'brake-knee-template' (e),
- * 'end-templates' (f: plywood copies of the transom and the bow bulkhead, tried on the built hull before the oak is cut, D-94), 'sheer-template' (g: the curve the four gunwale bands are sawn to, D-105), 'bridle-tongue-template' (h: the tongue's outline, to flush-trim the oak T).
+ * 'end-templates' (f: plywood copies of the transom and the bow bulkhead, tried on the built hull before the oak is cut, D-94), 'sheer-template' (g: the curve the four gunwale bands are sawn to, D-105), 'bridle-tongue-template' (h: the tongue's outline, to flush-trim the oak T),
+ * 'brake-shoe-template' (i: the shoe block's side profile with its curve to the tire, and a radius gauge).
  *
  * Each drawing also says how to BUILD the form (Eric 2026-10-12: "am I cutting out two pieces of plywood in that shape?"): `FormDrawing.build` is an ordered list of steps (material and
  * thickness, how many layers or pieces cut to which line, how they stack and fasten, the base, the braces, ribs or cleats and their spacing, the tape, the spring-back, the clamping), every
@@ -932,6 +933,137 @@ function flapPlan(parts: Part[], p: Params): Plan | null {
   };
 }
 
+// ── (i) The brake-shoe template: the side profile, with the curve the pad's face follows round the tire ──
+/** The radius gauge reaches this far (in) past each end of the shoe, so it bridges the whole curved face. */
+const SHOE_GAUGE_PAST_IN = 0.5;
+/** The radius gauge's straight edge sits this far (in) below its arc's ends: enough to hold. */
+const SHOE_GAUGE_BACK_IN = 1;
+/**
+ * One 1/4 in plywood template of the shoe block's side profile, drawn with its glue face (the flap underside) level on top: the concave face below is the arc at the tire radius plus the pad
+ * thickness, about the axle. The two ends are plumb on the sled, so they lean the flap's slope off square to the glue face. Traced on both side faces of the blank and bandsawn: the block is
+ * too small to flush-trim safely. A second piece is the convex radius gauge for that face, to check the cut and to sand it fair. Both shoes have the same profile, so the template has no hand.
+ */
+function shoePlan(parts: Part[], p: Params): Plan | null {
+  const part = parts.find((x) => x.partNo === 'brake-shoe');
+  if (!part) return null;
+  const g = brakeOf(p);
+  const sh = g.shoe, R = sh.R, s = g.sigma;
+  // Template frame: u forward along the flap underside (toward the pivot), v up, normal to it; the glue face is the top edge.
+  const fwd: Vec2 = [Math.cos(s), Math.sin(s)], up: Vec2 = [-Math.sin(s), Math.cos(s)];
+  const raw = (q: readonly number[]): Vec2 => [q[0] * fwd[0] + q[1] * fwd[1], q[0] * up[0] + q[1] * up[1]];
+  const rp = sh.profile.map(raw);
+  const u0 = Math.min(...rp.map((q) => q[0])), v0 = Math.min(...rp.map((q) => q[1]));
+  const T0 = (q: readonly number[]): Vec2 => { const r = raw(q); return [r[0] - u0, r[1] - v0]; };
+  const prof = sh.profile.map(T0);
+  const nArc = sh.profile.length - 2; // the arc samples, rear end first; then the front and rear top corners
+  const arc = prof.slice(0, nArc);
+  const [frontTop, rearTop] = [prof[nArc], prof[nArc + 1]];
+  const len = Math.max(...prof.map((q) => q[0])), tall = Math.max(...prof.map((q) => q[1]));
+  const vTop = frontTop[1];
+  const thin = vTop - Math.max(...arc.map((q) => q[1]));
+  const rearT = vTop - arc[0][1], frontT = vTop - arc[arc.length - 1][1];
+  const lean = (s * 180) / Math.PI;
+  const center = T0(g.O);
+  // The two shoe screws, at 1/4 and 3/4 of the shoe's length on the sled (as the flap drawing places them), drilled square to the glue face.
+  const xs = sh.outline.map((q) => q[0]);
+  const sx0 = Math.min(...xs), sx1 = Math.max(...xs);
+  const arcV = (u: number): number => { for (let i = 1; i < arc.length; i++) { const a = arc[i - 1], b = arc[i]; if ((a[0] - u) * (b[0] - u) <= 0 && Math.abs(b[0] - a[0]) > 1e-9) return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]); } return arc[0][1]; };
+  const screwU = [0.25, 0.75].map((f) => { const x = sx0 + f * (sx1 - sx0); const zTop = (g.c - g.v[0] * x) / g.v[1]; return T0([x, zTop])[0]; });
+  const screwLines: Vec2[][] = screwU.map((u): Vec2[] => [[u, arcV(u)], [u, vTop]]);
+  // The radius gauge: a circular segment of the same radius, its convex arc spanning the shoe and a little more, with a straight back. Drawn beside the template.
+  const half = Math.asin(Math.min(0.99, (len / 2 + SHOE_GAUGE_PAST_IN) / R));
+  // Circle centered on (sx, -base), so the straight back is v = 0 and the arc runs from the right end over the top to the left (counter-clockwise).
+  const sx = R * Math.sin(half), base = R * Math.cos(half) - SHOE_GAUGE_BACK_IN;
+  const gaugeOutline: Vec2[] = [[0, 0], [2 * sx, 0], ...Array.from({ length: 33 }, (_, i): Vec2 => { const a = half - (2 * half * i) / 32; return [sx + R * Math.sin(a), R * Math.cos(a) - base]; })];
+  const gaugeW = 2 * sx, gaugeH = R - base;
+  const gU0 = len + 2.4; // drawn beside the template, clear of its FRONT label
+  const across = sh.w;
+  const dims: FormDim[] = [
+    lenDim('shoe-length', 'Shoe length along the glue face', len),
+    lenDim('shoe-radius', 'Curved face radius (tire radius plus the pad)', R),
+    lenDim('shoe-thin', 'Thickness at the thinnest point, square to the glue face', thin),
+    lenDim('shoe-rear-end', 'Thickness at the rear end', rearT),
+    lenDim('shoe-front-end', 'Thickness at the front end', frontT),
+    angleDim('shoe-end-lean', 'Both ends lean off square to the glue face', lean),
+    lenDim('shoe-across', 'Blank thickness across the wheel (the pad width)', across),
+  ];
+  // A small arrow scored near the front top corner, pointing forward: which way the ends lean, on the piece itself.
+  const ax = (screwU[0] + screwU[1]) / 2 + 0.15, ay = vTop - 0.18;
+  const arrow: Vec2[] = [[ax - 0.3, ay], [ax, ay], [ax - 0.08, ay + 0.06], [ax, ay], [ax - 0.08, ay - 0.06]];
+  const GAUGE_LAYERS = 3;
+  const stripT = Math.ceil((tall + 1 / 16) * 8 - 1e-9) / 8; // 1/16 over the profile, up to the next 1/8
+  const notes = [
+    `Side profile of the brake shoe block, full size, glue face on top. The bottom is the curve that faces the tire: an arc of ${inch(R)} radius (the ${inch(g.r)} tire radius plus the ${inch(p.brakePadThickIn)} pad), so the pad sits evenly on the tread.`,
+    `The ends are plumb on the sled, so on the block each leans ${Math.round(lean)}° off square to the glue face, both the same way: the small scored arrow points to the front (pivot) end. Seen from above, the block is a plain ${inch(len)} × ${inch(across)} rectangle: only the side view has the curve.`,
+    `Grain runs along the ${inch(len)} length, parallel to the glue face, never across it: the thin middle would snap.`,
+    `Both shoes are the same: the template has no hand. The scored lines across it are the two screw stations; the screws go square to the glue face, on the center line across the block.`,
+    `The radius gauge is ${GAUGE_LAYERS} laser pieces glued into one ${frac(GAUGE_LAYERS * TEMPLATE_STOCK_IN)} block, its round edge the same ${inch(R)} radius. It fits the cut face with no light under it when the curve is right, and with sandpaper stuck on it, it sands the face fair.`,
+  ];
+  const build: FormBuildStep[] = [
+    { step: `TEMPLATE (laser): cut the shoe template (${frac(len)} × ${frac(tall)}) and ${GAUGE_LAYERS} radius gauge pieces (${frac(gaugeW)} × ${frac(gaugeH)}) in ${frac(TEMPLATE_STOCK_IN)} plywood from the laser file for this drawing. The laser scores the two screw stations and a small arrow to the front end.` },
+    { step: `Glue the ${GAUGE_LAYERS} gauge pieces face to face, round edges flush, into one ${frac(GAUGE_LAYERS * TEMPLATE_STOCK_IN)} block, so it sits flat across the ${frac(across)} face. Sand the round edge flush.` },
+    {
+      step: `MARK: make both shoes from one oak strip ${frac(across)} wide, planed to ${frac(stripT)} thick (the profile is ${frac(tall)} tall at its ends), about 10" long, grain along its length. One face is the glue face.`,
+      sub: [
+        `Hold the template's straight edge on the glue face's edge and trace both profiles on one side face of the strip, 1" apart and 1" in from each end, arrows pointing the same way. Trace them again on the other side face, lined up across the strip.`,
+        'Carry the screw stations across the glue face with a square.',
+      ],
+    },
+    {
+      step: 'SAW: the curves first, while the strip is long enough to hold, then the ends.',
+      sub: [
+        `Bandsaw each curve just outside the line with a 1/4" or 3/8" blade.`,
+        `Crosscut the four ends on the lines: miter gauge set to ${Math.round(lean)}°, the strip held by its long side, a push block for the last cut.`,
+      ],
+    },
+    {
+      step: 'SAND AND CHECK: bring each curve to the line and check it with the gauge.',
+      sub: [
+        'Sand on a spindle sander (a 2" drum fits the curve), or with sandpaper stuck on the gauge block, stroking along the curve.',
+        `Check with the gauge at both edges and the middle of the ${frac(across)} width: no light you can see under it.`,
+      ],
+    },
+  ];
+  const materials: string[] = [
+    `${TEMPLATE_PLY}: 1 laser template, ${roughFrac(len)} × ${roughFrac(tall)}, and ${GAUGE_LAYERS} gauge pieces, ${roughFrac(gaugeW)} × ${roughFrac(gaugeH)}`,
+    `oak: one strip ${roughFrac(across)} × ${frac(stripT)} × 10" for both shoes (the cut list's two blanks, left joined)`,
+    'wood glue for the gauge; adhesive-backed sandpaper, 80 grit',
+  ];
+  return {
+    id: 'brake-shoe-template', title: 'Brake shoe template and radius gauge', w: 1.3 + gU0 + gaugeW, h: Math.max(tall, gaugeH) + 1.6, dims, notes, build, materials,
+    laser: [{
+      id: 'brake-shoe-template', title: 'Brake shoe template and radius gauge', material: '1/4" Baltic birch plywood', thicknessIn: TEMPLATE_STOCK_IN,
+      items: [
+        { shape: withScore(emptyShape('brake-shoe-template', 'Brake shoe template (either shoe)', prof), [...screwLines, arrow]), qty: 1 },
+        { shape: emptyShape('brake-shoe-gauge', `Brake shoe radius gauge (${inch(R)} radius)`, gaugeOutline), qty: GAUGE_LAYERS },
+      ],
+      notes: [`The shoe's side profile, glue face along the straight top edge; the two scored lines are the screw stations and the scored arrow points to the front (pivot) end. The ${GAUGE_LAYERS} gauge pieces glue into one block; their round edge is the ${inch(R)} radius of the curved face. Both shoes use the same template.`],
+    }],
+    subtitle: [`${inch(len)} long; curved face ${inch(R)} radius; ${inch(thin)} at the thinnest; both shoes.`],
+    draw: (place) => {
+      const T: Xf = ([u, v]) => place([u + 1.3, v + 1.0]);
+      const out: string[] = [`<g id="outline">${outsideCut(prof, T, TEMPLATE_STOCK_IN, 'brake shoe profile (template, offset 0)')}</g>`];
+      const gl: string[] = [];
+      for (const l of screwLines) gl.push(guideEl(polyD(l, T, false), { dashed: true }));
+      gl.push(guideEl(polyD(arrow, T, false)));
+      // Radius leaders from the axle center (far below the sheet) toward the arc's ends, stopped short so the drawing stays small.
+      for (const q of [arc[0], arc[arc.length - 1]]) { const d = Math.hypot(q[0] - center[0], q[1] - center[1]); const k = Math.max(0, 1 - 0.7 / d); gl.push(guideEl(polyD([[center[0] + (q[0] - center[0]) * k, center[1] + (q[1] - center[1]) * k], q], T, false), { dashed: true })); }
+      gl.push(label(T, [len / 2, -0.55], `curved face: ${inch(R)} radius (to the tire)`, 0.14, 'middle'), label(T, [len / 2, -0.8], 'dashed: the two screw stations', 0.12, 'middle'));
+      gl.push(label(T, [len / 2, vTop + 0.12], 'TOP: glue face (the flap underside)', 0.14, 'middle'));
+      gl.push(label(T, [Math.min(0, rearTop[0]) - 0.75, vTop / 2], 'REAR', 0.13, 'end'), label(T, [Math.min(0, rearTop[0]) - 0.75, vTop / 2 - 0.2], '(foot end)', 0.11, 'end'));
+      gl.push(label(T, [Math.max(len, frontTop[0]) + 0.75, vTop / 2], 'FRONT', 0.13, 'start'), label(T, [Math.max(len, frontTop[0]) + 0.75, vTop / 2 - 0.2], '(pivot end)', 0.11, 'start'));
+      gl.push(dimTo(T, [0, vTop], [len, vTop], `length ${inch(len)}`, 0.75));
+      gl.push(dimTo(T, [arc[0][0], arc[0][1]], [arc[0][0], vTop], `${inch(rearT)}`, 0.4), dimTo(T, [arc[arc.length - 1][0], arc[arc.length - 1][1]], [arc[arc.length - 1][0], vTop], `${inch(frontT)}`, -0.4));
+      out.push(`<g id="guides" ${ANNOTATION_ATTRS}>${gl.join('')}</g>`);
+      // The radius gauge beside it, its straight back on the same base line.
+      const G: Xf = ([u, v]) => T([gU0 + u, v]);
+      out.push(`<g id="gauge">${outsideCut(gaugeOutline, G, TEMPLATE_STOCK_IN, `radius gauge, ${inch(R)} radius (offset 0)`)}</g>`);
+      out.push(`<g id="gaugeguides" ${ANNOTATION_ATTRS}>${label(G, [gaugeW / 2, gaugeH + 0.15], `radius gauge: ${inch(R)} radius (cut ${GAUGE_LAYERS}, glue together)`, 0.14, 'middle')}${dimTo(G, [0, 0], [gaugeW, 0], `${inch(gaugeW)}`, -0.45)}</g>`);
+      return out.join('');
+    },
+  };
+}
+
 // ── (e) The brake-knee router template ──
 function kneePlan(parts: Part[], p: Params): Plan | null {
   const knee = parts.find((x) => x.id === 'brake-knee-L') ?? parts.find((x) => x.partNo === 'brake-knee');
@@ -1342,7 +1474,7 @@ function tonguePlan(parts: Part[], p: Params, L: Layout): Plan | null {
 /** Every form and template drawing for the current model. `opts.date` is shown beside the design revision (the caller's choice; the wall clock is never read here). */
 export function formDrawings(parts: Part[], p: Params, opts: { date?: string } = {}): FormDrawing[] {
   const L = computeLayout(p);
-  const plans = [sideFormPlan(parts, p, L), railFormPlan(parts, p, L), crownPlan(parts, p, L), flapPlan(parts, p), kneePlan(parts, p), endTemplatesPlan(parts, p), sheerTemplatePlan(parts, p, L), tonguePlan(parts, p, L)];
+  const plans = [sideFormPlan(parts, p, L), railFormPlan(parts, p, L), crownPlan(parts, p, L), flapPlan(parts, p), kneePlan(parts, p), endTemplatesPlan(parts, p), sheerTemplatePlan(parts, p, L), tonguePlan(parts, p, L), shoePlan(parts, p)];
   return plans.filter((x): x is Plan => x !== null).map((x) => finishDrawing(x, p, opts.date));
 }
 

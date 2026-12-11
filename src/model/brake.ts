@@ -258,9 +258,9 @@ export function buildBrakeAt(ctx: Ctx, s: number, movingOnly = false): Part[] {
     }
 
     let padScrewAt: Vec3[] = [];
-    // ── The oak shoe block: a wedge between the flap underside and the pad ──
+    // ── The oak shoe block: a wedge between the flap underside and the pad, its lower face the concave arc at the pad's top radius ──
     {
-      const outline = rotPts(g.shoe.outline);
+      const outline = rotPts(g.shoe.profile);
       const [qy0, qy1] = [Y.pad[0], Y.pad[1]];
       const bb = bbox(outline);
       const origin: Vec3 = [0, sgn > 0 ? qy1 : -qy0, 0];
@@ -277,8 +277,8 @@ export function buildBrakeAt(ctx: Ctx, s: number, movingOnly = false): Part[] {
           { type: 'glue', to: `brake-flap-${tag}`, count: 1, note: 'epoxy, full face', at: [shoeAt(shoeGlueX)] },
           { ...screw(`brake-pad-${tag}`, 2, `2 x ${screwText(padFit)}" ${stainless(p)} flat-head screws (heads buried 1/8" in the rubber) through the pad into the block`, `plus contact cement over the full face; set them ${f2(PAD_SCREW_OFF_IN)} in off the shoe screws`, padFit), at: padScrewAt },
         ],
-        notes: `Bandsawn from ${f2(g.shoe.w)}" thick white oak (the thickness is the pad width, across the wheel; the 3 in side is the tire-radius cut): the top face follows the flap underside (${f2(g.sigma / (Math.PI / 180))} degrees), the bottom face is cut to the tire radius (${f2(g.r + p.brakePadThickIn)}" from the axle, a template on a router sled or sandpaper on the tire), ${f2(p.brakeShoeBlockIn)}" thick at its thinnest. The rubber pad is glued and screwed on the curved face. Ends cut vertical. Glued and screwed to the flap, so it comes off with it. ${REMOVE_NOTE}`,
-        sourcing: { vendor: `Shop-cut white oak, ${f2(g.shoe.w)}" wide x ${f2(bb.z1 - bb.z0)}" x ${f2(bb.x1 - bb.x0)}" blank; the tire radius is the template` },
+        notes: `Bandsawn from ${f2(g.shoe.w)}" thick white oak (the thickness is the pad width, across the wheel; the 3 in side is the tire-radius cut): the top face follows the flap underside (${f2(g.sigma / (Math.PI / 180))} degrees), the bottom face is the concave arc at the tire radius plus the pad (${f2(g.shoe.R)}" from the axle: traced from the shoe template (Forms) and sanded fair with its radius gauge), ${f2(p.brakeShoeBlockIn)}" thick at its thinnest. The rubber pad is glued and screwed on the curved face. Ends cut vertical. Glued and screwed to the flap, so it comes off with it. ${REMOVE_NOTE}`,
+        sourcing: { vendor: `Shop-cut white oak, ${f2(g.shoe.w)}" wide x ${f2(bb.z1 - bb.z0)}" x ${f2(bb.x1 - bb.x0)}" blank; the curve is from the shoe template` },
       });
       add1(shoe);
     }

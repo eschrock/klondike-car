@@ -1521,7 +1521,8 @@ describe('final review fixes (steps): sizes from the model, one sequence per hol
     expect(t('brake-flaps')).toContain(`Before you cut the two flaps, brake flap L and brake flap R: the flap template passed its check on the knee and the tire at step ${l.findIndex((q) => q.id === 'gear-fit')}`);
     expect(t('brake-flaps')).not.toMatch(/Cut the flaps on the Shaper|No Shaper/);
     expect(t('brake-flaps')).toMatch(/The eye goes in at the hang step, with a drop of epoxy in the pilot/);
-    expect(t('hang')).toMatch(/Fit each shoe to its tire with the wheel on/);
+    expect(t('hang')).toMatch(/Check each shoe on its tire with the wheel on/);
+    expect(t('brake-flaps')).toMatch(/Follow the brake shoe template drawing/);
     expect(t('hang')).toContain(`fit each knee as in step ${l.findIndex((q) => q.id === 'brake-knee-off')}, REFIT`); // one place for the refit text
     expect(t('brake-knee-off')).toMatch(/Angle the wrench handle down and inboard/);
     expect(t('brake-knee-off')).toMatch(/put a bottom rear bolt, with its washer, through the knee, the rail and the backer/);

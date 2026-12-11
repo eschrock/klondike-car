@@ -2491,7 +2491,7 @@ const TEMPLATES_2: Template[] = [
             `From the front of the tire to that mark: ${fin(pkn.x0 - (bgk.O[0] + bgk.r))}, within 1/8".`,
             'If the gap is short, re-measure from the finished-end mark first (not the sawn rail end, 1/2" farther back), then check the axle sits down in both notches. If it is still off by more than 1/8", stop before any knee is cut: the bolt holes through the rail and backer are already drilled, so moving the knee means new holes, and the flap template check at the next step decides whether the flap can take the difference instead.',
           ]),
-          I('Cut the knee and flap router templates on the laser (Forms section), about 10 minutes.', ['The knee template is used now; the flap template is tried on the knee and the tire at [[step:gear-fit]] and cuts the flaps at [[step:brake-flaps]].']),
+          I('Cut the knee and flap router templates and the shoe template on the laser (Forms section), about 10 minutes.', ['The knee template is used now; the flap template is tried on the knee and the tire at [[step:gear-fit]] and cuts the flaps at [[step:brake-flaps]].', 'The shoe template and its radius gauge shape the shoes at [[step:brake-flaps]].']),
           backers.length
             ? I(`Glue the backers (3/4" oak) to the rail inboard face and the deck underside, clear of the axle hanger: ${tl(backers.map((x) => x.id))}.`, ['The deck underside is sealed by now ([[step:seal]]): wash the blush off and scuff it with 120 where each backer goes, or the glue will not hold.'])
             : framed
@@ -3380,9 +3380,11 @@ const TEMPLATES_2: Template[] = [
             `Make the {{brake-keeper-L}} and {{brake-keeper-R}}: ${fin(bgs.keeper.t)} × ${fin(bgs.keeper.w)} stainless flat bar, ${fin(bgs.keeper.len)} long, two ${fin(bgs.keeper.screwHole)} holes on the centerline in line with the strap's two screw rows. Drill two more ${fin(bgs.keeper.screwHole)} holes through each strap, ${fin(bgs.keeper.x - bgs.strap.x0)} from its rear edge in the same rows, and 1/8" pilots into the knee through them.`,
           ]),
           I('Bandsaw the shoes: {{brake-shoe-L}} and {{brake-shoe-R}}.', [
-            `Bandsaw each from its cut-list blank${shoeStock ? ` (at least ${fin(shoeStock.w)} × ${fin(shoeStock.l)})` : ''}: the top follows the 6° flap underside, the bottom is cut to the tire radius.`,
+            `Make both from one oak strip: leave the two cut-list blanks${shoeStock ? ` (${fin(shoeStock.w)} × ${fin(shoeStock.l)} each)` : ''} joined end to end with about 1" extra at each end, grain along the strip.`,
+            `Follow the brake shoe template drawing (Forms section): trace both profiles on both side faces, the template's straight edge on the glue face; the curve below is the tire radius plus the pad (${fin(bgs.shoe.R)}).`,
+            'Bandsaw the curves while the strip is long, then crosscut the ends on the lines; sand each curve until the radius gauge sits on it with no light under it.',
             `It sits on the flap's underside, centered ${fin(shoeFromFoot)} from the flap's foot end, over the top of the tire.`,
-            `Leave the bottom a little long (it is fitted to the tire at the hang step), then glue it on with thickened epoxy and 2 × ${screwOf(c, 'brake-shoe-L', /brake-flap/)} screws up into the flap.`,
+            `Then glue it on with thickened epoxy and 2 × ${screwOf(c, 'brake-shoe-L', /brake-flap/)} screws up into the flap.`,
             'Once the blocks and shoes have cured: epoxy-seal each flap all over, its block and shoe with it, and the pin hole.',
             dyeFirst(c, 'each flap and shoe', 'the tread\'s patch on the flap and the pad\'s seat on the shoe (glue faces)'),
           ]),
@@ -3597,7 +3599,7 @@ const TEMPLATES_2: Template[] = [
           ], ['brake-knee-L', 'brake-knee-R'])] : []),
           I('Brake flaps.', [
             'The flap kits on the knees: pivot pin through the strap in double shear, then the keeper screwed on over its end (two #8 pan-head screws through the keeper and the strap).',
-            'Fit each shoe to its tire with the wheel on: scribe the tire radius on the shoe, trim it to the line, then fit the pad.',
+            'Check each shoe on its tire with the wheel on and the pad held in place: it should bear along its whole length. If it rocks, your tire is not the design size: sand the curve to suit, touch up the seal, then fit the pad.',
             `Shock cord's snap hook to the high transom eye; stop cord's snap hook to the low one, the stop cord tied taut with the pad ${fin(c.p.brakePadGapIn)} off the tire (it goes slack when you step); pad and tread on contact cement; chock cords to the screw eyes, each with a drop of epoxy in its pilot.`,
           ], ids(/^brake-/)),
           I('Recheck every nut before each event: oak creeps under the plates.'),

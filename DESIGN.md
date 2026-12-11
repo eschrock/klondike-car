@@ -46,7 +46,7 @@ A **Klondike Derby sled on wheels** for Boy Scout Troop 455: a solid, wide, reus
 | Wheels | 10" pneumatic, 4 of them, wheelbase 44", both tracks 30" |
 | Deck height | 8" |
 | Side height | 4" at the bow rising in a concave sweep to 14" at the rear |
-| Empty mass (Standard spec) | **120.5 lb** (about 111.6 lb in Transport mode with the removable knees off, 55.8 lb per person for the two-person lift; 114.8 lb and 57.4 lb with knees that stay on) |
+| Empty mass (Standard spec) | **120.4 lb** (about 111.6 lb in Transport mode with the removable knees off, 55.8 lb per person for the two-person lift; 114.8 lb and 57.4 lb with knees that stay on) |
 
 ### Construction
 - **Body.** The two sides are sandwiches: a thin plywood web with oak bands glued on both faces at the top (gunwale) and bottom (chine). No grooves. The gunwale bands are sawn to the sheer from flat blanks with a template, then bent only to the plan S (D-105). The bow bulkhead is a shaped oak board that is the foot brace and a hand-hold. A 13 mm okoume deck rides on oak rails (each three 1/4" strips glued and bent on a form, D-101) and 8-1/2" joists. The rear transom is 1/2" oak and reaches down to the bottom of the rails (D-110). Four oak **ribs** per side stand on the inside face of the web (rear, box, mid and bow-post stations). Their heads carry the eight D-ring tie-downs (zinc-plated steel Standard, 316 stainless Extreme), through-bolted on two bolts each (D-83), and they stiffen the sides sideways (D-76).
@@ -75,7 +75,7 @@ Two people lift it by the rear transom slot and the bow bulkhead hand-hold (the 
 | Stain (`stainShowFaces`, D-99) | TransTint Golden Brown water dye on the show faces, under the first coat | the same |
 | Thin sheet (as bought, D-96) | 5 mm white oak plywood | 5 mm white oak plywood |
 | Drains | drilled holes | stainless nipples |
-| Empty mass | 120.5 lb | 120.8 lb |
+| Empty mass | 120.4 lb | 120.7 lb |
 | BOM total (no shipping or tax) | **$1,572** | **$2,277** |
 
 ### Brake knees (`kneeMount`, D-78)

@@ -33,7 +33,7 @@ function wellFormed(xml: string): string | null {
 
 describe('forms and templates', () => {
   it('draws the side form, rail form, crown templates, brake-flap and knee templates, and the end templates', () => {
-    expect(drawings.map((d) => d.id)).toEqual(['side-form', 'rail-form', 'crown-templates', 'brake-flap-template', 'brake-knee-template', 'end-templates', 'sheer-template', 'bridle-tongue-template']);
+    expect(drawings.map((d) => d.id)).toEqual(['side-form', 'rail-form', 'crown-templates', 'brake-flap-template', 'brake-knee-template', 'end-templates', 'sheer-template', 'bridle-tongue-template', 'brake-shoe-template']);
   });
 
   it('D-94: the end templates copy the transom and the bulkhead: their own outline, one slot for the dados, round-ended mortises, and fit the laser bed', () => {
@@ -545,6 +545,48 @@ describe('bridle tongue router template', () => {
     expect(across.some((l) => Math.abs(l[0][0] - uHole) < 1e-6)).toBe(true);
     for (const l of across) { expect(Math.abs(l[0][1] - c)).toBeCloseTo(p.tongueWidthIn / 2, 6); expect(Math.abs(l[0][0] - uHole)).toBeLessThanOrEqual(p.tongueHoleDiaIn / 2 + 1e-6); }
     expect(d.materials.join(' ')).toMatch(/laser template/);
+  });
+});
+
+describe('brake shoe template', () => {
+  const area = (o: Array<readonly number[]>): number => Math.abs(o.reduce((a, q, i) => { const r = o[(i + 1) % o.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
+  it('is the shoe part\'s own profile: the concave face an arc at the tire radius plus the pad, the glue face level on top, the thinnest point the shoe block param', () => {
+    const d = byId('brake-shoe-template');
+    const job = d.laser![0];
+    const tpl = job.items.find((i) => i.shape.id === 'brake-shoe-template')!.shape;
+    const shoe = parts.find((x) => x.id === 'brake-shoe-L')!;
+    expect(shoe.geometry.type).toBe('extrusion');
+    if (shoe.geometry.type !== 'extrusion') return;
+    // the same outline, turned and moved: the same area
+    expect(area(tpl.outer)).toBeCloseTo(area(shoe.geometry.outline), 6);
+    const R = L.r + p.brakePadThickIn;
+    expect(dim('brake-shoe-template', 'shoe-radius')).toBeCloseTo(R, 6);
+    // the arc: every lower point the same distance from one center, R below-and-off the middle
+    const arc = tpl.outer.slice(0, tpl.outer.length - 2);
+    const top = tpl.outer.slice(-2);
+    expect(Math.abs(top[0][1] - top[1][1])).toBeLessThan(1e-9); // the glue face is level
+    const mid = arc[Math.floor(arc.length / 2)];
+    const ends = [arc[0], arc[arc.length - 1]];
+    // the center lies on the perpendicular bisector of the two ends, R from the middle point
+    const cx = (ends[0][0] + ends[1][0]) / 2, dx = ends[1][0] - ends[0][0], dy = ends[1][1] - ends[0][1];
+    const n: [number, number] = [-dy / Math.hypot(dx, dy), dx / Math.hypot(dx, dy)];
+    const c0: [number, number] = [cx, (ends[0][1] + ends[1][1]) / 2];
+    const half = Math.hypot(dx, dy) / 2, back = Math.sqrt(R * R - half * half);
+    const center: [number, number] = [c0[0] - n[0] * back, c0[1] - n[1] * back];
+    for (const q of arc) expect(Math.hypot(q[0] - center[0], q[1] - center[1])).toBeCloseTo(R, 4);
+    expect(Math.hypot(mid[0] - center[0], mid[1] - center[1])).toBeCloseTo(R, 4);
+    expect(dim('brake-shoe-template', 'shoe-thin')).toBeCloseTo(p.brakeShoeBlockIn, 4);
+    // two screw stations square to the glue face, inside the shoe, plus the front arrow
+    const lines = tpl.score.filter((l) => l.length === 2);
+    expect(lines.length).toBe(2);
+    for (const l of lines) { expect(l[0][0]).toBeCloseTo(l[1][0], 9); expect(l[0][0]).toBeGreaterThan(0); expect(l[0][0]).toBeLessThan(dim('brake-shoe-template', 'shoe-length')); }
+    // the gauge: three pieces with the same radius on their round edge
+    const gauge = job.items.find((i) => i.shape.id === 'brake-shoe-gauge')!;
+    expect(gauge.qty).toBe(3);
+    const ga = gauge.shape.outer.slice(2);
+    const gm = ga[Math.floor(ga.length / 2)], g0 = ga[0];
+    const gc: [number, number] = [gm[0], gm[1] - R];
+    expect(Math.hypot(g0[0] - gc[0], g0[1] - gc[1])).toBeCloseTo(R, 6);
   });
 });
 

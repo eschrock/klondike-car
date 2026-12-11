@@ -197,8 +197,9 @@ export interface BrakeGeom {
   board: { s0: number; s1: number; len: number; thick: number; w: number; c: V2 };
   /** Plan of the Shaper-cut flap: tongue width, the stations (along u from the pin) where the flare starts and the full width is reached, and the pivot block. */
   plan: { wTongue: number; sShoulder: number; sFull: number; blockT: number; blockLen: number; hPin: number; /** D-115: the tongue's center across the flap from the flap's center, + outboard */ tongueOff: number };
-  /** Shoe block outline (applied pose, x–z) and its width across. */
-  shoe: { outline: V2[]; w: number; area: number };
+  /** Shoe block (applied pose, x–z): `outline` is its four-corner envelope (the chord across the pad, convex: for the clearance and stock checks), `profile` the true side profile whose
+   *  lower face is the concave arc at the pad's top radius (rear end, the arc forward, front end, the flap underside: counter-clockwise), `R` that radius about the axle `O`; and its width across. */
+  shoe: { outline: V2[]; profile: V2[]; R: number; w: number; area: number };
   /** Swing from released to applied (rad, CCW), the drop of the foot point over the stroke (in) and the horizontal foot arm (pin to foot). */
   theta: number;
   footDrop: number;
@@ -309,7 +310,11 @@ export function brakeGeometry(p: Params, L: Layout): BrakeGeom {
   const xTopR = Math.min(...top.map((q) => q[0])), xTopF = Math.max(...top.map((q) => q[0]));
   const shoePts: V2[] = [...top, [xTopF, underZ(xTopF)], [xTopR, underZ(xTopR)]];
   const shoeOutline = hull2(shoePts);
-  const shoe = { outline: shoeOutline, w: padW, area: polyArea(shoeOutline) };
+  // The true profile: the concave arc at radius r + tp, sampled finely (the template and the part are cut to it), then the vertical ends up to the flap underside.
+  const NP = 32;
+  const arc = Array.from({ length: NP + 1 }, (_, i) => onCircle(alpha + delta - (2 * delta * i) / NP, r + tp)); // rear end to front end
+  const shoeProfile: V2[] = [...arc, [xTopF, underZ(xTopF)], [xTopR, underZ(xTopR)]];
+  const shoe = { outline: shoeOutline, profile: shoeProfile, R: r + tp, w: padW, area: polyArea(shoeProfile) };
 
   // Moments about the pin of the pad normal and of friction along the forward tangent (a unit force each).
   const rC = sub(C, H);
