@@ -178,8 +178,16 @@ export function computeLayout(input: Params): Layout {
   const pl = d.thinPlyIn;
   const underSeat = p.storageLocation === STORAGE_LOCATION.underSeat;
   const hCap = p.sideHeightRearIn + p.storageOverSideIn;
+  // D-118: solid oak walls `storageWallThickIn` thick; the wall height (deck to the wall top, under the gasket and the lid) is rounded UP to a whole number of box-joint fingers.
+  const wt = p.storageWallThickIn;
+  const lidStack = pl + Math.max(p.storageLidRimThickIn, 11 / 16 - pl) + p.storageGasketIn; // as storageGeometry: lid panel + frame + gasket over the wall top
+  const fingerSnap = (h: number, cap: number) => {
+    const f = Math.max(0.0625, p.storageBoxJointFingerIn);
+    const up = Math.ceil((h - lidStack) / f - 1e-6) * f + lidStack;
+    return up <= cap + 1e-9 ? up : Math.max(f, Math.floor((h - lidStack) / f + 1e-6) * f) + lidStack; // never over the height cap
+  };
   const boxHeight = (lx: number, w: number, cap = hCap) =>
-    Math.min(cap, p.storageVolumeIn3 / (Math.max(0.5, lx - 2 * pl) * Math.max(0.5, w - 2 * pl)) + 2 * pl);
+    fingerSnap(Math.min(cap, p.storageVolumeIn3 / (Math.max(0.5, lx - 2 * wt) * Math.max(0.5, w - 2 * wt)) + 2 * pl), cap);
   const hUnder = underSeat ? boxHeight(p.seatDepthIn, baseW) : 0;
   const pan = deckTop + hUnder;
   const cushionBottom = pan + p.seatRiserIn;
@@ -211,7 +219,7 @@ export function computeLayout(input: Params): Layout {
     };
     const h = solveH(hCap);
     const x1 = Math.max(x0 + 1, backX(deckTop + h));
-    storage = { location: p.storageLocation, x0, x1, zBot: deckTop, zTop: deckTop + boxHeight(x1 - x0, 2 * hwB, hCap), hw: hwB };
+    storage = { location: p.storageLocation, x0, x1, zBot: deckTop, zTop: deckTop + Math.max(h, boxHeight(x1 - x0, 2 * hwB, hCap)), hw: hwB };
   }
 
   // The chine bottom, the web and the gunwale: the chine and the rail top are at the deck underside level (one deck level, D-52).

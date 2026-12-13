@@ -667,15 +667,15 @@ const defs = {
     default: 0.125, min: 0.0625, max: 0.25, step: 0.0625, status: 'assumed', ref: 'D-41',
     note: 'EPDM bulb or closed-cell strip between the wall tops and the lid frame.',
   },
-  storageCoamingThickIn: {
-    label: 'Storage wall-top oak coaming thickness', group: 'body', unit: 'in',
-    default: 0.375, min: 0.25, max: 0.75, step: 0.125, status: 'assumed', ref: 'D-41',
-    note: 'An oak strip capping the 6 mm ply walls so the gasket seals on oak and no ply edge is exposed at the wall tops. The ply wall stops this far below the gasket.',
+  storageWallThickIn: {
+    label: 'Storage box wall thickness (solid oak)', group: 'body', unit: 'in',
+    default: 0.375, min: 0.25, max: 0.75, step: 0.125, status: 'assumed', ref: 'D-118',
+    note: 'D-118 (Eric, 2026-12-13): the four box walls are solid oak, box-jointed at the corners, grain along each wall, planed from 4/4. 3/8 in is the lightest choice; 1/2 in is about 1 lb heavier for the box. The outside of the box stays put (the box-tie spacers do not change), so a thicker wall makes the inside smaller and the box taller to keep its volume. The gasket seals on the oak wall top: no coaming.',
   },
-  storageCoamingWidthIn: {
-    label: 'Storage wall-top oak coaming width', group: 'body', unit: 'in',
-    default: 0.5, min: 0.375, max: 1, step: 0.125, status: 'assumed', ref: 'D-41',
-    note: 'Flush with the outside of the wall; the inboard overhang past the ply wall is a ledge that the gasket also sits on.',
+  storageBoxJointFingerIn: {
+    label: 'Storage box joint finger width', group: 'body', unit: 'in',
+    default: 0.375, min: 0.25, max: 0.75, step: 0.0625, status: 'assumed', ref: 'D-118',
+    note: 'D-118: the finger and slot width of the box joints at the four corners (the width of the dado stack or bit and the jig key). The wall height is rounded up to a whole number of fingers, so every finger is full. Usually set to the wall thickness.',
   },
   storageLidStripIn: {
     label: 'Storage box fixed strip across the front of the box top (fore-aft)', group: 'body', unit: 'in',
@@ -776,7 +776,7 @@ const defs = {
   boxTieHeightIn: {
     label: 'Box-tie spacer height', group: 'body', unit: 'in',
     default: 3, min: 1.5, max: 4, step: 0.25, status: 'assumed', ref: 'D-76',
-    note: 'D-76: the spacer is this tall and its top stands 1/8 in under the box coaming: it is glued to the box side below the coaming, never to the lid frame, which moves.',
+    note: 'D-76: the spacer is this tall and its top stands 1/8 in under the top of the box wall: it is glued to the box side, never to the lid frame, which moves.',
   },
 
   // ── Seat & rider position ────────────────────────────────────────────────

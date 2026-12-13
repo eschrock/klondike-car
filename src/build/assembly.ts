@@ -47,7 +47,7 @@ import { oakBoardFeet, type OakPlan } from './nesting';
 import { brakeOf, partDrawings, SCREW_CLEAR, SCREW_PILOT, type DrawingFeature, type PartDrawingSheet } from './part-drawings';
 import { finalFrac, fractionText, nearest32, nearestTo, roughFrac } from './units';
 import { GRIP_BOLT_ROWS_IN, INSERT_DRILL_IN, latchGeometry, PIN_R_IN } from '../model/seat';
-import { lidOpenAngleDeg } from '../model/storage';
+import { BOX_FILLET_IN, lidOpenAngleDeg, storageGeometry } from '../model/storage';
 import { STOP_EYE_ABOVE_DECK_IN } from '../model/brake-layout';
 import { chainKeeper } from '../model/chain-keeper';
 import { verifyChecklist, verifyGroups } from './verify';
@@ -2992,78 +2992,96 @@ const TEMPLATES_2: Template[] = [
   },
   {
     id: 'storage-box',
-    title: 'Storage box: walls, coaming, turn-button blocks',
+    title: 'Storage box: box-jointed oak walls, turn-button blocks',
     kind: 'build',
     steps: [STEP.seatStorage],
-    match: /^(storage-(side|end|coaming|turn-block)-|storage-(side|end)-|box-tie-)/,
-    // D-94: the walls are sawn here, once the box ribs that flank the box are in.
+    match: /^(storage-(side|end|turn-block)-|box-tie-)/,
+    // D-94: the walls are cut to final here, once the box ribs that flank the box are in (the stock can be milled early).
     cuts: /^storage-(side|end)-/,
     cutAfter: 'side-ribs',
     view: 'iso',
     why: 'Dry storage for gear, and the base that braces the rear and box ribs.',
-    tools: ['table saw (45° bevels)', 'tape', 'glass tape', 'epoxy pumps', 'router'],
+    tools: ['table saw with a dado stack', 'box-joint jig (a crosscut sled with a key)', 'drill', 'bandsaw (the box ties)', 'hand plane', 'straightedge', 'clamps and cauls', 'framing square', 'random-orbit sander', 'plastic sheet', 'epoxy pumps'],
     hardener: '556',
     build: (c) => {
       const walls = c.mine.filter((x) => /^storage-(side|end)-/.test(x.id)).map((x) => x.id);
-      const coam = c.mine.filter((x) => /coaming/.test(x.id)).map((x) => x.id);
+      const sideIds = walls.filter((id) => /side/.test(id)), endIds = walls.filter((id) => /end/.test(id));
       const lb = c.mine.filter((x) => /turn-block/.test(x.id)).map((x) => x.id);
       const drains = drainHoles(c.parts, c.p);
       const dia = drains?.box ? fin(drains.box.diaIn) : fin(c.p.storageDrainDiaIn);
       // Where the box goes, from the model: the aft wall off the transom, the side walls off the box ribs, the outside size; the turn-button blocks from their own bounds.
       const Lb = computeLayout(c.p);
+      const g = storageGeometry(c.p, Lb);
+      const fw = fin(g.fingers.w), wt = fin(g.wt), wallH = g.zWallTop - g.zBot;
       const sideW = c.by('storage-side-L'), endW = c.by('storage-end-aft');
       const sb = sideW ? worldAABB(sideW) : null, eb = endW ? worldAABB(endW) : null;
       const ribIn = sideRibStations(c.p, Lb).find((st) => st.kind === 'box');
-      const where = sb && eb ? `Where it goes: the aft wall ${fin(eb.min[0] - Lb.xRear)} forward of the transom's outer face, each side wall ${fin(ribIn ? ribIn.yIn - c.p.sideRibDepthIn - sb.max[1] : 0)} inboard of the box ribs' inner faces, centered on the sled. Outside it is ${fin(sb.max[0] - sb.min[0])} long, ${fin(2 * sb.max[1])} wide and ${fin(sb.max[2] - sb.min[2])} tall (the coaming adds ${fin(c.p.storageCoamingThickIn)}).` : false;
+      const where = sb && eb ? `Where it goes: the aft wall ${fin(eb.min[0] - Lb.xRear)} forward of the transom's outer face, each side wall ${fin(ribIn ? ribIn.yIn - c.p.sideRibDepthIn - sb.max[1] : 0)} inboard of the box ribs' inner faces, centered on the sled. Outside it is ${fin(sb.max[0] - sb.min[0])} long, ${fin(2 * sb.max[1])} wide and ${fin(sb.max[2] - sb.min[2])} tall.` : false;
       const lbB = c.by('storage-turn-block-L') ? worldAABB(c.by('storage-turn-block-L')!) : null;
-      const coamS = c.by('storage-coaming-side-L') ? worldAABB(c.by('storage-coaming-side-L')!) : null;
-      const coamTop = c.by('storage-coaming-side-L') ? worldAABB(c.by('storage-coaming-side-L')!).max[2] : 0;
+      const partTop = g.fingers.top < g.fingers.w - 1e-6;
       return {
-        goal: 'Build the storage box on the deck: walls, coaming and the turn-button blocks.',
-        plan: 'Day 1: measure, saw and bevel the walls, then glue the box on the deck with its ties. Day 2: the coaming and the turn-button blocks.',
+        goal: 'Build the storage box: four oak walls box-jointed at the corners, glued up square, bedded on the deck; then the turn-button blocks.',
+        plan: 'Day 1: cut the walls to size, cut the box joints and glue the box up on the bench. Day 2: sand the joints flush and bed the box on the deck. Day 3: the fillets, the box ties and the turn-button blocks.',
         items: [
           ...(sb && eb ? [I('Before you cut the walls: measure the hull where the box goes.', [
             ribIn ? `Across the hull between the box ribs' inner faces, and between the rear ribs': ${fin(2 * (ribIn.yIn - c.p.sideRibDepthIn))} by design. The box is ${fin(2 * sb.max[1])} wide outside, so each lane is ${fin(ribIn.yIn - c.p.sideRibDepthIn - sb.max[1])}: the box ties are planed to the lane you get.` : false,
-            ribIn ? `A lane under 1/2" or over 1" means a rib or a side is off: find out why before the walls are cut.` : false,
+            ribIn ? 'A lane under 1/2" or over 1" means a rib or a side is off: find out why before the walls are cut.' : false,
             `From the transom's outer face to where the aft wall goes: ${fin(eb.min[0] - Lb.xRear)} (the transom${c.by('transom-rear') ? `, ${thick(c.by('transom-rear')!.stock?.t ?? 0.5)},` : ''} then the lane the turn-button blocks fill), within 1/16".`,
           ])] : []),
-          ...(walls.length ? [I(`Saw the four walls on the table saw to their cut-list size: ${tl(walls)}.`, ['Rip and crosscut each, the best face up for the saw\'s clean side. The corner bevels come next.'], walls)] : []),
+          ...(walls.length ? [I(`Cut the four walls to size from their panels: ${tl(walls)}.`, [
+            `The panels were edge-glued and planed to ${wt} in the first step, the grain running along each wall (a board wide enough for a whole wall needs no glue-up).`,
+            `Joint one long edge straight: it is the bottom edge, and every finger is counted from it. Rip the other to ${fin(wallH)} tall exactly: ${g.fingers.n} fingers of ${fw}${partTop ? `, the top one ${fin(g.fingers.top)}` : ''}.`,
+            'Crosscut the sides to the box\'s outside length and the ends to its outside width (cut-list sizes): in a box joint every wall runs the full outside size, and its fingers fill the other wall\'s slots. Keep two crosscut offcuts for the test joint.',
+            'Mark each piece: the outside face, the bottom edge, and the corner it goes to (A to D round the box), so the joints go back where they were cut.',
+          ], walls)] : []),
+          I(`Cut the box joints: ${fw} fingers and slots, cut ${wt} deep plus 1/32" (the fingers stand 1/32" proud and are sanded flush).`, [
+            `The jig: a crosscut sled (or a plywood fence screwed to the miter gauge) with a fence at least ${fin(Math.ceil((wallH + 1) * 4) / 4)} tall, so a wall stands on end against it, and a sacrificial face where the dado cuts through, so the cut does not blow out.`,
+            `Set a dado stack ${fw} wide (check it: a ${fw} key fits the slot it cuts snugly) and ${wt} plus 1/32" high. Cut a slot in the fence, glue a ${fw} × ${fw} hardwood key in it, then move the fence so the gap between the key and the slot the blade cuts is exactly ${fw}, the key's own width.`,
+            'Test on the two offcuts first: the fingers slide together with hand pressure, no mallet. Too tight, move the key a hair away from the blade; too loose, a hair toward it.',
+            sideIds.length ? I(`The sides first (${tl(sideIds)}): the bottom edge against the key, outside face toward the fence, cut a slot; step the slot over the key and cut again, to the top. Then turn the wall end for end, the bottom edge still against the key and the outside face still toward the fence, and cut its other end. The bottom of each side is a finger.`, [], sideIds) : false,
+            endIds.length ? I(`Then the ends (${tl(endIds)}): for the first cut only, hold a ${fw} spacer (an offcut of the key) between the key and the end's bottom edge, so the first cut is a slot right at the edge. Then step along over the key as before, and turn it end for end for its other end, the same way. The bottom of each end is a slot.`, [], endIds) : false,
+            ...((h) => (h ? [`Then drill the aft end's two ${holeText(h) ?? 'holes on its drawing'}: hold it to the transom and check they line up with the handle-socket screw holes; they clear the screw tips.`] : []))(feat(c, 'storage-end-aft', 'hole')),
+          ], walls),
+          I('Dry fit the box on a flat bench: all four corners together, then check it.', [
+            'The fingers seat fully, every corner, the bottom edges flush on the bench.',
+            'Measure both diagonals: equal within 1/16". Leave the box on the bench; take it apart only to glue it.',
+          ], walls),
+          I('Glue up the box on the bench, on plastic.', [
+            `Epoxy thickened just enough not to run (glue card), brushed on every finger and slot face; seal the fingers' end grain in the same coat. Mix a small batch per corner: the ${4 * g.fingers.n} finger faces of a whole box outlast one pot.`,
+            'Clamp across each corner with cauls that bear on the wall faces just clear of the proud fingers, so they press the walls home and not the finger ends.',
+            'Square it: the diagonals equal, the bottom edges flat on the bench. Wipe the squeeze-out inside now, while it is soft.',
+          ], walls),
+          I('Once it has cured: sand the proud fingers flush, outside and inside, then plane or sand the wall tops flat all round: they are the gasket seat.', [
+            'Lay a straightedge across the top on all four walls: no rock, no gap over 1/32".',
+            'Break the outside top corner 1/16" only; leave the inside top corner square for the gasket.',
+          ], walls),
           // A drain through the deck was drilled and sealed with the hull inverted (the dry-fit step); only a raised box's own floor panel is drilled here.
-          ...(drains?.box && drains.box.host !== 'deck' ? [I(`Before the walls go on, drill the ${drains.box.count} box drain holes through the floor panel of the box: ${dia}, straight down.`, [
+          ...(drains?.box && drains.box.host !== 'deck' ? [I(`Before the box goes on, drill the ${drains.box.count} box drain holes through the floor panel of the box: ${dia}, straight down.`, [
             `At the aft corners of the box: ${list(drains.box.xs)} forward of the transom's outer face, ${list(drains.box.offCenter)} either side of the centerline.`,
             'Use a sharp brad-point bit and a light touch as it breaks through the underside.',
             'Brush epoxy into each bore, so no cut plywood edge is bare. Run the bit through again once it cures if it narrowed the hole.',
           ], [drains.box.host])] : []),
-          I('Butt corners, as the walls are sized: the two ends stand between the two sides, square edges, no bevel.', [
-            ...((h) => (h ? [`First drill the aft end's two ${holeText(h) ?? 'holes on its drawing'}: hold it to the transom and check they line up with the handle-socket screw holes; they clear the screw tips.`] : []))(feat(c, 'storage-end-aft', 'hole')),
-            'Brush epoxy on every edge first, so no ply edge is bare (the side ends show at the corners).',
-            'Glue the corners with thickened epoxy, then a 3/8" fillet and 2" glass tape inside each one.',
-          ], walls),
-          I('Stand the box on the sealed deck at its place: the deck is the floor.', [
+          I('Bed the box on the sealed deck at its place: the deck is the floor.', [
             where,
-            'Square the box on the deck with a framing square before the epoxy in the corners sets.',
+            'Scuff the deck under the walls (80 grit), lay a bead of thickened epoxy where they stand, set the box down and check its place again. Wipe the squeeze-out outside into a small bead.',
             isStandard(c.p) ? `Fair the floor inside the box now, before the fillets: epoxy thickened with ${EPOXY_SYSTEM.thickener} (or ${EPOXY_SYSTEM.colorMatch}, which sands easier).` : 'Fair the floor inside the box now, before the fillets: microballoon-thickened epoxy (the low-density filler in the parts list).',
             drains?.box ? `Fall about 1/8" toward each aft drain hole (sealed in [[step:under-holes]]${drains.box.xs.length ? `, ${list(drains.box.xs)} forward of the transom's outer face, ${list(drains.box.offCenter)} either side of the centerline` : ''}); keep the holes open.` : 'Fall about 1/8" toward each aft drain; the drain nipples go in at the final fit.',
-            'Then fillet, with the box standing: a 3/8" epoxy fillet and 2" glass tape in each inside corner (no spline), a fillet along the floor inside and a bead outside, so no ply edge is exposed.',
+            `Then a ${fin(BOX_FILLET_IN)} epoxy fillet along the foot of every wall inside. The corners need no fillet or tape: the box joints hold them.`,
           ]),
           ...(c.mine.some((x) => /^box-tie-/.test(x.id)) ? [(() => {
-            const L2 = computeLayout(c.p), st = sideRibStations(c.p, L2)[0];
-            const g = boxTieGeometry(c.p, L2, st);
+            const st = sideRibStations(c.p, Lb)[0];
+            const tg = boxTieGeometry(c.p, Lb, st);
             const ties = c.mine.filter((x) => /^box-tie-/.test(x.id)).map((x) => x.id);
             return I(`Epoxy a box tie between each box or rear rib and the box side: ${tl(ties)}.`, [
-              `Each tie is centered on its rib: the box ribs ${fin(c.p.sideRibBoxInsetIn)} behind the front end of the box, the rear ribs ${fin(c.p.sideRibRearInsetIn)} ahead of its aft end. ${fin(g.z0 - L2.deckTop)} to ${fin(g.z1 - L2.deckTop)} above the deck, grain up.`,
+              `Each tie is centered on its rib: the box ribs ${fin(c.p.sideRibBoxInsetIn)} behind the front end of the box, the rear ribs ${fin(c.p.sideRibRearInsetIn)} ahead of its aft end. ${fin(tg.z0 - Lb.deckTop)} to ${fin(tg.z1 - Lb.deckTop)} above the deck, grain up.`,
               I('Bandsaw each tie from its cut-list blank and plane it about 1/32" thinner than its gap as built, then tap it in from above on thickened epoxy, on both faces: to the box side and to the rib.', [], ties),
-              `Stand each tie on a spacer block ${fin(g.z0 - L2.deckTop)} tall on the deck while the epoxy cures.`,
-              'Its top stands 1/8" below the top of the plywood wall, clear of the coaming.',
+              `Stand each tie on a spacer block ${fin(tg.z0 - Lb.deckTop)} tall on the deck while the epoxy cures.`,
+              'Its top stands 1/8" below the top of the box wall, so the lid frame never touches it.',
             ]);
           })()] : []),
-          I('Glue the oak coaming to the wall tops with thickened epoxy, butt corners; brush epoxy on the plywood edges first so they are sealed.', [
-            I('Cut the coaming pieces to the box as built: the side pieces to its outside length, the end pieces to fit between them.', [], coam),
-            sb && coamS ? `Its outside face flush with the wall's outside face, overhanging about ${fin(sb.min[1] - coamS.min[1])} inside: the ledge the gasket and the lid frame sit on.` : false,
-            'Clamp it with cauls.', 'Round the inboard top edge 1/8".', 'The gasket and lid sit on oak, never on a ply edge.'], coam),
-          ...(lb.length ? [I(`Glue the turn-button blocks to the inside face of the transom with thickened epoxy, grain across the sled (the pivot screw then bites side grain): ${tl(lb)}.`, [I('Cut each to fill the lane between the transom and the aft wall as built.', [], lb), lbB ? `Each fills the ${fin(lbB.max[0] - lbB.min[0])} lane between the transom and the box's aft wall, centered ${fin((lbB.min[1] + lbB.max[1]) / 2)} either side of the centerline, ${fin(lbB.max[2] - lbB.min[2])} tall, its top ${fin(lbB.max[2] - coamTop)} above the coaming top: level with the lid top, so the turn-button pivots on it (final fit).` : false])] : []),
+          ...(lb.length ? [I(`Glue the turn-button blocks to the inside face of the transom with thickened epoxy, grain across the sled (the pivot screw then bites side grain): ${tl(lb)}.`, [I('Cut each to fill the lane between the transom and the aft wall as built.', [], lb), lbB ? `Each fills the ${fin(lbB.max[0] - lbB.min[0])} lane between the transom and the box's aft wall, centered ${fin((lbB.min[1] + lbB.max[1]) / 2)} either side of the centerline, ${fin(lbB.max[2] - lbB.min[2])} tall, its top ${fin(lbB.max[2] - g.zWallTop)} above the wall top: level with the lid top, so the turn-button pivots on it (final fit).` : false])] : []),
         ],
-        checks: ['Box square, fillets continuous', 'Coaming flat across all four walls (gasket seat)', drains?.box ? 'Drain holes open, floor falls toward them' : 'Drain falls toward the corners'],
+        checks: ['Box square (diagonals within 1/16"), every finger seated and sanded flush', 'Wall tops flat across all four walls (gasket seat)', 'Fillet continuous along the foot of the walls', drains?.box ? 'Drain holes open, floor falls toward them' : 'Drain falls toward the corners'],
       };
     },
   },
@@ -3116,21 +3134,21 @@ const TEMPLATES_2: Template[] = [
         goal: 'Glue the fixed oak strip across the front of the box top, then make the lid (an oak frame round a thin panel) and fit its hinges on the strip.',
         plan: 'Day 1: cut and glue the fixed strip; cut the frame and the panel, and letter and fill the panel. Day 2: sand the lettering flush and seal the panel. Day 3: glue the frame round the panel. Day 4: glue the battens, weighted for 24 h. Day 5: hang the lid.',
         items: [
-          ...(boxSide && stripB ? [I('Before you cut the strip and the lid: measure the box as built, on its coaming.', [
+          ...(boxSide && stripB ? [I('Before you cut the strip and the lid: measure the box as built, across its wall tops.', [
             `Outside width at both ends: ${fin(2 * boxSide.max[1])} by design; the strip is cut to the width you measure and the lid frame to the same.`,
             `Outside length: ${fin(boxSide.max[0] - boxSide.min[0])} by design; the strip's aft face lands ${fin(stripB.min[0] - boxSide.min[0])} from the box's aft end, and the lid frame fills the rest less its gaps.`,
-            'Diagonals across the coaming equal within 1/16": a box out of square gives a lid out of square. Between 1/16" and 1/8", plane the coaming square with a block plane on its outside faces; over 1/8", stop and true the box before the strip goes on.',
+            'Diagonals across the wall tops equal within 1/16": a box out of square gives a lid out of square. Between 1/16" and 1/8", make the strip and the lid frame to the box as it is (square to its aft end); over 1/8", stop and find out why before the strip goes on.',
             'The lid panel is sawn only once the lid frame\'s rabbet is cut (below), to fit it.',
           ])] : []),
           ...(strip && stripB ? [I(`Cut the {{storage-strip}} from one oak board, to the box's width as you measured it: by design ${fin(stripB.max[2] - stripB.min[2])} thick, ${fin(stripB.max[0] - stripB.min[0])} wide and ${fin(stripB.max[1] - stripB.min[1])} long, the grain along its length (across the sled).`, [
             stripEnd ? `Groove its underside end to end on the table saw (several passes): ${fin(stripEnd.max[2] - stripEnd.min[2])} deep, from ${fin(stripEnd.min[0] - stripB.min[0])} to ${fin(stripEnd.max[0] - stripB.min[0])} from its aft edge. That leaves a ${fin(stripEnd.min[0] - stripB.min[0])} hinge leg at the aft edge and a ${fin(stripB.max[0] - stripEnd.max[0])} leg at the front.` : false,
-            stripEnd ? `Cut the two end blocks (${tl(c.mine.filter((x) => /^storage-strip-end-/.test(x.id)).map((x) => x.id))}), ${fin(stripEnd.max[0] - stripEnd.min[0])} × ${fin(stripEnd.max[1] - stripEnd.min[1])} × ${fin(stripEnd.max[2] - stripEnd.min[2])}, and glue one into each end of the groove: there the strip sits on the side coamings, and the box stays closed at its sides.` : false,
+            stripEnd ? `Cut the two end blocks (${tl(c.mine.filter((x) => /^storage-strip-end-/.test(x.id)).map((x) => x.id))}), ${fin(stripEnd.max[0] - stripEnd.min[0])} × ${fin(stripEnd.max[1] - stripEnd.min[1])} × ${fin(stripEnd.max[2] - stripEnd.min[2])}, and glue one into each end of the groove: there the strip sits on the side walls, and the box stays closed at its sides.` : false,
             'Ease the top aft edge 1/16" (the hinge knuckles bed down on it), seal it all round with epoxy, and let it cure.',
             dyeFirst(c, 'its top and front face', 'the underside, the groove and the end blocks (glue faces)'),
           ], c.mine.filter((x) => /^storage-strip/.test(x.id)).map((x) => x.id))] : []),
-          ...(strip && stripB ? [I('Glue the strip across the front of the box top with thickened epoxy, on the coaming.', [
+          ...(strip && stripB ? [I('Glue the strip across the front of the box top with thickened epoxy, on the wall tops.', [
             `Its front face flush with the box's front end, its ends flush with the box sides; its aft face ${boxSide ? fin(stripB.min[0] - boxSide.min[0]) : SEE} from the box's aft end outside.`,
-            'Its front leg sits on the fore coaming, its hinge leg and end blocks on the side coamings. Clamp it with cauls and wipe the squeeze-out.',
+            'Its front leg sits on the fore wall, its hinge leg and end blocks on the side walls. Clamp it with cauls and wipe the squeeze-out.',
             'Its top is level with the lid top: the lid shuts 1/8" behind it, on the gasket.',
           ])] : []),
           I(`Cut ${tl(frame)} (the four lid frame pieces) to the box as you measured it, then cut their joints.`, [
@@ -3171,7 +3189,7 @@ const TEMPLATES_2: Template[] = [
             'Then take the hinges off for the finish; they go on for good at the hang step. The gasket goes in at the final fit.',
           ], ['storage-hinge-L', 'storage-hinge-R'])]),
         ],
-        checks: ['Lid flat and square; sits on the coaming without rocking', 'Panel flush with the frame', 'Strip top level with the lid top, an even 1/8" gap between them', 'The lid opens past upright and leans on the upright seat back'],
+        checks: ['Lid flat and square; sits on the wall tops without rocking', 'Panel flush with the frame', 'Strip top level with the lid top, an even 1/8" gap between them', 'The lid opens past upright and leans on the upright seat back'],
       };
     },
   },
@@ -3626,7 +3644,7 @@ const TEMPLATES_2: Template[] = [
         goal: 'Bolt on the last fittings: storage hardware, D-rings, lights and reflectors.',
         items: [
           I('Storage hardware.', [
-            `Gasket: one continuous EPDM strip along the side and aft coaming tops under the lid frame (on the aft coaming, its aft edge ${fin(c.p.storageLidAftGapIn)} in from the box's aft face, under the lid frame's aft end), then up the fixed strip's aft face across the front, its top 1/8" below the lid top; splice it at one corner.`,
+            `Gasket: one continuous EPDM strip along the side and aft wall tops under the lid frame (on the aft wall, its aft edge ${fin(c.p.storageLidAftGapIn)} in from the box's aft face, under the lid frame's aft end), then up the fixed strip's aft face across the front, its top 1/8" below the lid top; splice it at one corner.`,
             ...(c.by('storage-turn-button-L') ? [(() => {
               const tb = worldAABB(c.by('storage-turn-button-L')!), aftRail = c.by('storage-rim-end-aft') ? worldAABB(c.by('storage-rim-end-aft')!).min[0] : tb.max[0];
               const w = tb.max[1] - tb.min[1];

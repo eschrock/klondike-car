@@ -106,7 +106,7 @@ export const FASTENER_MATERIAL_NOTE_STANDARD =
   'Standard weather spec (garage-kept, used a few times a year, wet at most at a rainy derby): the screws, bolts, nuts, washers, T-nuts and pins are 18-8 (304) stainless, which tannins in wet oak will stain a little but not corrode in a garage; the shaft collars and the threaded inserts are zinc-plated; the eye bolts are galvanized. ' +
   'The Dominos are beech (the interior type, fine kept dry). Use 316 for any of it if the sled will live outside or near salt: the weather setting switches the BOM.';
 
-const DECK_OK_PARTS = /^(storage-lid-batten|storage-rim|storage-coaming|seat-wedge|seat-crest)/;
+const DECK_OK_PARTS = /^(storage-lid-batten|storage-rim|seat-wedge|seat-crest)/;
 const SHELTERED_PARTS = /^(storage-|seat-(hinge|back|wedge|crest|pin)|flag-)/;
 /**
  * The material a fastener line must be made of, by label and by the parts it fixes. First match wins. `usedOn` are the ids of the parts of the joints that need the item (empty: unknown, so

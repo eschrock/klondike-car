@@ -1092,7 +1092,7 @@ describe('D-76: side ribs, knees and box ties (tie-down bases)', () => {
     it(`${name}: the box tie is glued at the box install, never to the lid frame; the D-ring brackets are bolted at the final fit with the bracket as the template`, () => {
       const box = txt(get('storage-box'));
       expect(box).toMatch(/box tie between each box or rear rib and the box side/);
-      expect(box).toMatch(/Its top stands 1\/8" below the top of the plywood wall, clear of the coaming/);
+      expect(box).toMatch(/Its top stands 1\/8" below the top of the box wall, so the lid frame never touches it/);
       // D-ring and grab-board holes are drilled at the rib step, before any finish, with the bracket as the template and a scrap block outside; the final fit only bolts
       const rib = txt(get('side-holes'));
       expect(get('side-holes').title).toBe('Drill the D-ring holes, fit the grab boards and glue on the signs (before the finish)');

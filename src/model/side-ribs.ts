@@ -139,10 +139,10 @@ export function sideRibStations(p: Params, L: Layout): RibStation[] {
   return out;
 }
 
-/** The box-tie spacer's z range (its top 1/8 in under the coaming, so it is glued to the box side, never to the lid frame, and under the rib head), and its y range. */
+/** The box-tie spacer's z range (its top 1/8 in under the oak wall top, so it is glued to the box side, never to the lid frame, and under the rib head), and its y range. */
 export function boxTieGeometry(p: Params, L: Layout, st: RibStation): { z0: number; z1: number; yBox: number; yRib: number } {
   const g = storageGeometry(p, L);
-  const z1 = Math.min(g.zPlyTop - 0.125, sideTopAt(L, st.x) - L.railBand - 0.125); // under the coaming and under the rib head (the D-ring plate is on the head)
+  const z1 = Math.min(g.zWallTop - 0.125, sideTopAt(L, st.x) - L.railBand - 0.125); // under the oak wall top and under the rib head (the D-ring plate is on the head)
   return { z0: Math.max(L.deckTop + 0.5, z1 - p.boxTieHeightIn), z1, yBox: g.hw, yRib: st.yIn - p.sideRibDepthIn };
 }
 
@@ -240,7 +240,7 @@ export function buildSideRibs(ctx: Ctx): Part[] {
         const tie = box(ctx, {
           id: `box-tie-${tag}${st.n === 4 ? '4' : ''}`, partNo: 'box-tie', name: `Box tie spacer, ${st.n === 4 ? 'rear, ' : ''}${s > 0 ? 'left' : 'right'}`, group: 'body', mat: 'oak', step: STEP.seatStorage, grain: 'z', fab: 'bandsaw',
           size: [p.boxTieWidthIn, tg.yRib - tg.yBox, tg.z1 - tg.z0], center: [st.x, s * ((tg.yRib + tg.yBox) / 2), (tg.z0 + tg.z1) / 2],
-          notes: `D-76 (study option D): an oak spacer ${frac(p.boxTieWidthIn)}" x ${frac(tg.yRib - tg.yBox)}" x ${frac(tg.z1 - tg.z0)}" (grain up) filling the gap between the box rib and the storage box side, ${frac(tg.z1 - L.deckTop)}" above the deck at its top: 1/8" under the coaming, so it is glued to the box side and never to the lid frame, which moves. Epoxy both faces when the box goes in (thickened epoxy takes up the fit). It makes the box the rib's base: a push on the gunwale here goes into the box's fore corner, in the plane of the box end.${st.n === 4 ? ' (The rear rib\'s spacer does the same at the aft end, in the plane of the aft box end.)' : ''}`,
+          notes: `D-76 (study option D): an oak spacer ${frac(p.boxTieWidthIn)}" x ${frac(tg.yRib - tg.yBox)}" x ${frac(tg.z1 - tg.z0)}" (grain up) filling the gap between the box rib and the storage box side, ${frac(tg.z1 - L.deckTop)}" above the deck at its top: 1/8" under the box's wall top, so it is glued to the box side and never to the lid frame, which moves. Epoxy both faces when the box goes in (thickened epoxy takes up the fit). It makes the box the rib's base: a push on the gunwale here goes into the box's fore corner, in the plane of the box end.${st.n === 4 ? ' (The rear rib\'s spacer does the same at the aft end, in the plane of the aft box end.)' : ''}`,
           joints: [
             { type: 'glue', to: `storage-side-${tag}`, count: 1, at: [[0, 0, 0]], size: `${frac(p.boxTieWidthIn)}" x ${frac(tg.z1 - tg.z0)}" faces, thickened epoxy`, note: 'both faces: to the box side and to the box rib' },
           ],

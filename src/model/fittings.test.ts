@@ -126,18 +126,16 @@ describe('storage box', () => {
     expect(parts.some((x) => /^storage-(latch|catch)/.test(x.id))).toBe(false);
     expect(parts.filter((x) => /^storage-drain-[LR]$/.test(x.id))).toHaveLength(0);
     expect(buildModel({ ...defaults, weatherSpec: 1 }).filter((x) => /^storage-drain-[LR]$/.test(x.id))).toHaveLength(2);
-    // Gasket sits exactly between the oak coaming on the wall top and the lid frame underside (S4: never on a ply edge).
+    // D-118: the gasket sits exactly between the oak wall top and the lid frame underside (no coaming, never on a ply edge).
     const wall = worldAABB(byId.get('storage-side-L')!);
-    const coam = worldAABB(byId.get('storage-coaming-side-L')!);
     const gasket = worldAABB(byId.get('storage-gasket-side-L')!);
     const rim = worldAABB(byId.get('storage-rim-side-L')!);
-    expect(coam.min[2]).toBeCloseTo(wall.max[2], 6);
-    expect(gasket.min[2]).toBeCloseTo(coam.max[2], 6);
+    expect(gasket.min[2]).toBeCloseTo(wall.max[2], 6);
     expect(rim.min[2]).toBeCloseTo(gasket.max[2], 6);
-    expect(coam.max[2] - coam.min[2]).toBeCloseTo(defaults.storageCoamingThickIn, 6);
-    // The gasket's whole footprint is on the coaming.
-    expect(gasket.min[1]).toBeGreaterThanOrEqual(coam.min[1] - 1e-6);
-    expect(gasket.max[1]).toBeLessThanOrEqual(coam.max[1] + 1e-6);
+    expect(parts.some((x) => /^storage-coaming/.test(x.id))).toBe(false);
+    // The gasket's whole footprint is on the wall top.
+    expect(gasket.min[1]).toBeGreaterThanOrEqual(wall.min[1] - 1e-6);
+    expect(gasket.max[1]).toBeLessThanOrEqual(wall.max[1] + 1e-6);
   });
   it('the lid frame captures the ply panel and the walls reach the deck (no exposed ply edge)', () => {
     const lid = byId.get('storage-lid')!;
@@ -170,31 +168,35 @@ describe('storage box', () => {
     expect(L.storage.zTop - L.storage.zBot).toBeLessThanOrEqual(defaults.sideHeightRearIn + defaults.storageOverSideIn + 1e-9);
     expect(L.storage.zTop - L.storage.zBot).toBeGreaterThan(defaults.sideHeightBowIn);
   });
-  it('wall corners are butt corners as the walls are sized, filleted and taped inside (no spline), and the wall tops are capped with oak coaming', () => {
-    for (const id of ['storage-side-L', 'storage-end-aft']) {
-      const miters = byId.get(id)!.joints!.filter((j) => /butt corner/.test(j.size ?? ''));
-      expect(miters.length, id).toBe(2);
-      for (const j of byId.get(id)!.joints!) expect(j.size ?? '', id).not.toMatch(/spline/);
+  it('D-118: the walls are solid oak, box-jointed at the corners, the wall height a whole number of fingers', () => {
+    const g = storageGeometry(defaults, L);
+    expect(g.wt).toBe(defaults.storageWallThickIn);
+    expect(g.fingers.top).toBeCloseTo(g.fingers.w, 9); // every finger full
+    expect(g.fingers.n * g.fingers.w).toBeCloseTo(g.zWallTop - g.zBot, 9);
+    for (const id of ['storage-side-L', 'storage-side-R', 'storage-end-aft', 'storage-end-fore']) {
+      const w = byId.get(id)!;
+      expect(w.material).toBe('white oak');
+      expect(w.grain).toBe(id.includes('side') ? 'x' : 'y'); // along the wall
+      expect(w.joints!.filter((j) => /^box joint/.test(j.size ?? '')).length, id).toBe(2);
+      expect(w.stock!.t).toBeCloseTo(defaults.storageWallThickIn, 9);
     }
-    for (const id of ['storage-coaming-side-L', 'storage-coaming-side-R', 'storage-coaming-end-aft', 'storage-coaming-end-fore']) {
-      const c = byId.get(id)!;
-      expect(c.material).toBe('white oak');
-      expect(c.grain).toBeDefined();
-    }
+    // Each end is listed at the box's full outside width (its fingers run through the sides).
+    expect(byId.get('storage-end-aft')!.stock!.l).toBeCloseTo(2 * g.hw, 9);
+    expect(byId.get('storage-side-L')!.stock!.l).toBeCloseTo(g.x1 - g.x0, 9);
   });
-  it('interior by hand: a 15" × 27" box on its deck, 1/4" ply, 1/2" × 3/8" coaming, 1" × 1/2" lid frame, 1/8" gasket', () => {
-    // lx = 15 − 2·0.25 = 14.5, w = 27 − 0.5 = 26.5, h = 14 − 9 = 5 (floor = deck, no floor panel): base 14.5 × 26.5 × 5 = 1,921.25 in³.
-    // Coaming zone: ledge = 0.5 − 0.25 = 0.25 each side: 14 × 26 × 0.375 = 136.5. Lid zone: lip = 1 − 0.25 = 0.75: 13 × 25 × (0.5 + 0.125) = 203.125.
-    const g: StorageGeometry = { x0: 0, x1: 15, hw: 13.5, zBot: 9, zTop: 15.2, zWallTop: 14.375, zPlyTop: 14, coamT: 0.375, coamW: 0.5, deckFloor: true,
+  it('interior by hand: a 15" × 27" box on its deck, 1/4" oak walls, 1" × 1/2" lid frame, 1/8" gasket', () => {
+    // lx = 15 − 2·0.25 = 14.5, w = 27 − 0.5 = 26.5, h = 14.375 − 9 = 5.375 (floor = deck, no floor panel): base 14.5 × 26.5 × 5.375 = 2,065.34375 in³.
+    // Lid zone: lip = 1 − 0.25 = 0.75: 13 × 25 × (0.5 + 0.125) = 203.125.
+    const g: StorageGeometry = { x0: 0, x1: 15, hw: 13.5, zBot: 9, zTop: 15.2, zWallTop: 14.375, wt: 0.25, fingers: { n: 14, w: 0.375, top: 0.5 }, deckFloor: true,
       pl: 0.25, rimW: 1, rimT: 0.5, gasket: 0.125, floorZ: 9, lidUnderZ: 14.95, xh: 15.125, lidX0: 0, lidX1: 15 }; // the lid zone runs from the lid's aft face (here flush with x0) to its fore face (D-89)
     const i = interiorOf(g);
     expect(i.lx).toBeCloseTo(14.5, 9);
     expect(i.w).toBeCloseTo(26.5, 9);
-    expect(i.h).toBeCloseTo(5, 9);
-    expect(i.capIn3).toBeCloseTo(136.5 + 203.125, 9);
-    expect(i.totalIn3).toBeCloseTo(1921.25 + 136.5 + 203.125, 9); // 2,260.875
+    expect(i.h).toBeCloseTo(5.375, 9);
+    expect(i.capIn3).toBeCloseTo(203.125, 9);
+    expect(i.totalIn3).toBeCloseTo(2065.34375 + 203.125, 9); // 2,268.46875
     // The same box with its own 1/4" floor panel loses 0.25 × 14.5 × 26.5 = 96.0625 in³ of height.
-    expect(interiorOf({ ...g, deckFloor: false, floorZ: 9.25 }).totalIn3).toBeCloseTo(2260.875 - 96.0625, 9);
+    expect(interiorOf({ ...g, deckFloor: false, floorZ: 9.25 }).totalIn3).toBeCloseTo(2268.46875 - 96.0625, 9);
   });
   it('lash points (D-76, D-83, D-85): 8, one on the head of each side rib, through-bolted with 2 1/4-20 button-head bolts; no lash doublers', () => {
     const lash = parts.filter((x) => x.id.startsWith('lash-'));
