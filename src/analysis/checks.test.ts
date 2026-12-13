@@ -162,11 +162,12 @@ describe('operating / goal flagging', () => {
     expect(mk(5, 9.5).status).toBe('marginal');
     expect(mk(9.5, 5).status).toBe('marginal');
   });
-  it('real run: a wheel rating between the 150 lb and 200 lb peak loads flags the goal rider (rear wheel, 2 x rating vs the 1 in / 3 mph peak: 305 lbf operating, 333.5 lbf goal)', () => {
+  it('real run: a wheel rating between the 150 lb and 200 lb peak loads flags the goal rider (rear wheel, 2 x rating vs the 1 in / 3 mph peak: 320.8 lbf operating, 351.4 lbf goal at the 3c-3 fixture, D-118)', () => {
     const base = byId(run(defaults), 'wheel-rating').cases!;
     expect(base.operating!.value).toBeLessThan(base.goal!.value);
-    // peak limit = 2 x rating = 320 lbf (rating 160): the 150 lb rider's 305 lbf is within 10% (marginal), the 200 lb rider's 333.5 lbf fails
-    const c = byId(run({ ...defaults, wheelRatingLb: 160 }), 'wheel-rating');
+    // peak limit = 2 x rating = 330 lbf (rating 165): the 150 lb rider's 320.8 lbf is within 10% (marginal), the 200 lb rider's 351.4 lbf fails
+    // (D-118: the box-jointed oak box is +2.2 lb, which pushed the 150 lb peak from 317.9 to 320.8 lbf, over the old rating-160 limit of 320; the rating moved to 165 to keep the marginal case)
+    const c = byId(run({ ...defaults, wheelRatingLb: 165 }), 'wheel-rating');
     expect(c.statusOperating).toBe('marginal');
     expect(c.statusGoal).toBe('fail');
     expect(c.status).toBe('fail');

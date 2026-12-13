@@ -388,7 +388,6 @@ export const SHOW_RULES: ReadonlyArray<{ re: RegExp; show: number | 'web'; why: 
   { re: /^storage-lid$/, show: 0.5, why: 'top shows, underside is hidden' },
   { re: /^storage-lid-batten/, show: 0, why: 'under the lid' },
   { re: /^storage-strip$/, show: 0.5, why: 'the fixed strip in front of the lid (D-89): top and fore face show, the underside and its groove are inside the box' },
-  { re: /^storage-coaming/, show: 0.5, why: 'trim on the box rim' },
   { re: /^storage-rim/, show: 0, why: 'rim under the lid' },
   { re: /^brake-(flap|shoe|chock)/, show: 1, why: 'exposed and worn' },
   { re: /^handle-(post|bar)/, show: 1, why: 'handled' },
@@ -504,7 +503,7 @@ export function standardAdhesive(kind: GlueKind, a: string, b: string, text: str
  * D-92: the joints glued in the same session as an epoxy joint, so they take epoxy too:
  * - the frame glue-up: the crossmember and king-beam Dominos into the rails and the hangers, made with the deck bonded on in epoxy;
  * - the two closing glue-ups: every joint into the rear transom or the bow bulkhead (tenons, Dominos, web dados), made with the epoxy deck dado and band-end fillets;
- * - the storage box: the coaming and the fixed strip with its end blocks, glued with its filleted corners and ties; the lid frame's tenons, glued round a panel bedded in epoxy;
+ * - the storage box: the fixed strip with its end blocks, glued on the box-jointed walls (D-118); the lid frame's tenons, glued round a panel bedded in epoxy;
  * - the seat-back stop blocks and the crest strip butted to them, one glue-up in thickened epoxy; the grab-board strip and cap on the band, bedded in epoxy.
  */
 function sharesEpoxyGlueUp(a: string, b: string): boolean {
@@ -513,7 +512,6 @@ function sharesEpoxyGlueUp(a: string, b: string): boolean {
   if (has(/^(transom-rear|bow-bulkhead)$/) && !has(/^transom-backer-/)) return true;
   if (has(/^rail-[LR]$/) && has(/^(joist-\d+|king-beam)$/)) return true;
   if (has(/^axle-hanger-[LR]$/) && has(/^joist-\d+$/)) return true;
-  if (has(/^storage-coaming-/)) return true;
   if (has(/^storage-strip(-end-[LR])?$/)) return true;
   if (has(/^storage-rim-/) && !has(/^storage-lid-batten-/)) return true;
   if (has(/^seat-crest-strip$/) || has(/^seat-wedge-[LR]$/)) return true; // the stop blocks and the crest strip, one epoxy glue-up
@@ -868,7 +866,7 @@ export function finishingSchedule(parts: Part[], p: Params): FinishSchedule {
     items: [
       it(`Dye every SHOW face before its first coat of ${firstCoat === 'epoxy' ? 'epoxy' : 'epoxy or urethane'}, one coat.`, [
         'Some faces are dyed during assembly, just before they are sealed during assembly: the transom and bulkhead edges, the outside of the hull (the underside finish), the lid panel and its fixed strip, the seat-back banding and the brake flaps. This step dyes the rest.',
-        'Show faces: the deck top, the sides inside and out above the deck, the bands and caps, ribs, grab boards, transom and bulkhead, the box outside and coaming, the lid, the seat parts, the tongue, handle, flag blocks and brake parts.',
+        'Show faces: the deck top, the sides inside and out above the deck, the bands and caps, ribs, grab boards, transom and bulkhead, the box outside and its wall tops, the lid, the seat parts, the tongue, handle, flag blocks and brake parts.',
         'No dye on hidden faces (the frame, the deck underside, backers and blocks, the inside of the box) or on plywood edges (most are glued or capped; the epoxy darkens the rest).',
       ]),
       it('Keep dye off every glue face: it weakens the bond.', [

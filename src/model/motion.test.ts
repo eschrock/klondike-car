@@ -73,10 +73,10 @@ describe('storage lid swing in 3D (D-89, D-93)', () => {
     expect(get('storage-rim-end-aft').min[0]).toBeCloseTo(g.x0 + defaults.storageLidAftGapIn, 9);
     expect(get('storage-rim-side-L').min[0]).toBeCloseTo(g.lidX0, 9);
     for (const id of ['transom-backer-L1', 'storage-turn-block-L']) expect(get('storage-rim-end-aft').min[0] - get(id).max[0], id).toBeGreaterThanOrEqual(defaults.storageLidAftGapIn - 1e-9);
-    const gk = get('storage-gasket-end-aft'), rim = get('storage-rim-end-aft'), coam = get('storage-coaming-end-aft');
+    const gk = get('storage-gasket-end-aft'), rim = get('storage-rim-end-aft'), wall = get('storage-end-aft');
     expect(gk.min[0]).toBeGreaterThanOrEqual(rim.min[0] - 1e-9); // under the aft rail
     expect(gk.max[0]).toBeLessThanOrEqual(rim.max[0] + 1e-9);
-    expect(gk.max[0]).toBeLessThanOrEqual(coam.max[0] + 1e-9); // still on the coaming
+    expect(gk.max[0]).toBeLessThanOrEqual(wall.max[0] + 1e-9); // still on the oak wall top (D-118)
   });
   it('seat back upright: from shut to its rest on the back, the lid keeps 1/16" from every fixed part (the backers, the turn-button blocks and the buttons turned across, the flag tube and its block, the ribs and D-rings, the strip, the back)', () => {
     const open = lidOpenAngleDeg(defaults, L);

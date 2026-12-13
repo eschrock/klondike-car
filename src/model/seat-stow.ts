@@ -119,8 +119,8 @@ export function seatStowPlan(p: Params, L: Layout, parts: Part[]): StowPlan {
   const pad = byId.get(PAD_ID);
   const clear = p.seatStowClearIn;
   const interior = {
-    x0: g.x0 + g.pl, x1: g.x1 - g.pl, y0: -(g.hw - g.pl), y1: g.hw - g.pl, zFloor: g.floorZ, zRest: g.floorZ + BOX_FILLET_IN,
-    zCeil: Math.min(g.zTop - g.pl - g.rimT, g.zWallTop), // D-89: the fixed strip's legs reach down to the coaming top
+    x0: g.x0 + g.wt, x1: g.x1 - g.wt, y0: -(g.hw - g.wt), y1: g.hw - g.wt, zFloor: g.floorZ, zRest: g.floorZ + BOX_FILLET_IN,
+    zCeil: Math.min(g.zTop - g.pl - g.rimT, g.zWallTop), // D-89: the fixed strip's legs reach down to the wall top
   };
   const M = backFlipMove(p, L);
   const empty: StowPlan = {

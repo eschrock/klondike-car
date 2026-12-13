@@ -111,9 +111,9 @@ describe('the fit of the cushions (seat-stow, D-57)', () => {
   });
   it('the box is narrower by the flag-tube gutter on each side and its interior is inside the 6 mm walls; the ceiling is the underside of the lid frame and battens', () => {
     expect(g.hw).toBeCloseTo(L.hwC - defaults.storageSideClearIn, 9);
-    expect(plan.interior.x0).toBeCloseTo(g.x0 + g.pl, 9);
-    expect(plan.interior.y1).toBeCloseTo(g.hw - g.pl, 9);
-    expect(plan.interior.zCeil).toBeCloseTo(Math.min(g.zTop - g.pl - g.rimT, g.zWallTop), 9); // D-89: the fixed strip's legs come down to the coaming top
+    expect(plan.interior.x0).toBeCloseTo(g.x0 + g.wt, 9);
+    expect(plan.interior.y1).toBeCloseTo(g.hw - g.wt, 9);
+    expect(plan.interior.zCeil).toBeCloseTo(Math.min(g.zTop - g.pl - g.rimT, g.zWallTop), 9); // D-89: the fixed strip's legs come down to the wall top
     expect(worldAABB(get(installed, 'storage-lid-batten-1')).min[2]).toBeGreaterThanOrEqual(plan.interior.zCeil - 1e-6);
     expect(worldAABB(get(installed, 'storage-strip')).min[2]).toBeCloseTo(plan.interior.zCeil, 6);
   });

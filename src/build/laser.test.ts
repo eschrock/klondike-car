@@ -34,8 +34,7 @@ describe('the cut list flags the laser parts', () => {
     // D-86: plain rectangles are sawn; the lid is sawn and only its lettering is lasered.
     expect(by(/Side sign oval layer/).laser.ok).toBe(true); // D-113: the sign layers are laser work
     expect(by(/Side sign design layer/).laser.ok).toBe(true);
-    expect(by(/Storage box side/).laser.text).toMatch(/^no: sawn/);
-    expect(by(/Storage box end/).laser.text).toMatch(/^no: sawn/);
+    expect(rows.some((r) => /Storage box (side|end)/.test(r.name))).toBe(false); // D-118: the box walls are solid oak, not sheet parts
     expect(by(/Side panel \(web\)/).laser.ok).toBe(true);
     expect(by(/Storage lid/).laser.text).toMatch(/^lettering only/);
     expect(by(/Deck/).laser.text).toMatch(/thicker than/);

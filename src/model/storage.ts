@@ -1,6 +1,6 @@
 /**
- * Storage box (D-19, D-41, D-41r2): a weatherproof ply tray (walls tape-and-folded at the corners and filleted to the deck, which is the
- * floor; the box has its own ply floor only when it is raised clear of the deck), oak coaming on the wall tops (the gasket seals on oak),
+ * Storage box (D-19, D-41, D-118): four solid oak walls box-jointed at the corners, bedded and filleted to the deck, which is the
+ * floor (the box has its own ply floor only when it is raised clear of the deck); the gasket seals on the oak wall tops;
  * a hinged, gasketed lid
  * (oak frame capturing a ply panel, oak battens) behind a fixed oak strip across the fore end of the box top: two butt hinges lie on top of the
  * joint between the strip and the lid (D-89), so the lid opens up and aft, past upright, and rests on the upright seat back; two oak turn-buttons
@@ -25,6 +25,8 @@ const DRAIN_MASS_LB = 0.03;
 const GASKET_LB_PER_IN = 0.002;
 /** The 3/8" epoxy fillet in every inside corner of the box (flat things stowed in it ride on it, not in the corner). */
 export const BOX_FILLET_IN = 0.375;
+/** D-118: the box-joint slots are cut this much deeper than the wall is thick, so the fingers stand proud and are sanded flush; each wall is cut this much longer at each end to match. */
+export const FINGER_PROUD_IN = 1 / 32;
 /**
  * D-89 (round 3): the lid turn-buttons and their blocks (the draw latches are gone): button thickness and reach over the lid rail, the block's width and height, and the nylon
  * washer under the pivot screw's head. The button's width (and so the radius of its rounded aft end) is `turnButtonWidthIn` (D-93).
@@ -60,14 +62,15 @@ export interface StorageGeometry {
   hw: number;
   zBot: number;
   zTop: number;
-  /** Top of the walls = top of the oak coaming (under the gasket). */
+  /** Top of the oak walls (the gasket sits on it). */
   zWallTop: number;
-  /** Top of the ply walls (the coaming sits on it). */
-  zPlyTop: number;
-  coamT: number;
-  coamW: number;
+  /** D-118: the solid oak wall thickness. */
+  wt: number;
+  /** D-118: the box joints at the corners: `n` fingers and slots in all, `w` wide each, counted from the deck; `top` is the top one (= `w` when the wall height is a whole number of fingers). */
+  fingers: { n: number; w: number; top: number };
   /** True when the box stands on the deck and the deck is its floor (no separate floor panel). */
   deckFloor: boolean;
+  /** The thin plywood lid panel (and the raised box's floor). */
   pl: number;
   rimW: number;
   rimT: number;
@@ -90,17 +93,20 @@ export function storageGeometry(p: Params, L: Layout): StorageGeometry {
   const rimT = Math.max(p.storageLidRimThickIn, 11 / 16 - pl);
   const gasket = p.storageGasketIn;
   const zTop = sup.boxZTop;
-  const coamT = p.storageCoamingThickIn;
+  const wt = p.storageWallThickIn;
   const zWallTop = zTop - pl - rimT - gasket;
   // The box stands on the deck (rear and under-seat): the epoxy-sealed deck is the floor (round 2: the redundant floor panel is gone).
   const deckFloor = Math.abs(st.zBot - L.deckTop) < 0.01;
   const x0 = st.x0, x1 = Math.max(st.x0 + 0.5, sup.boxX1);
   // D-89: the strip is at least its hinge leg plus its fore leg wide, and leaves at least 4 in of lid.
-  const strip = Math.max(rimW + p.storageCoamingWidthIn + 0.25, Math.min(p.storageLidStripIn, x1 - x0 - 4));
+  const strip = Math.max(rimW + wt + 0.25, Math.min(p.storageLidStripIn, x1 - x0 - 4));
   const xh = x1 - strip;
+  // D-118: layout.ts rounds the wall height up to whole fingers; a height set some other way (the seat-back minimum) leaves a part finger at the top.
+  const fw = Math.max(0.0625, p.storageBoxJointFingerIn), wallH = zWallTop - st.zBot;
+  const n = Math.max(1, Math.ceil(wallH / fw - 1e-6));
   return {
     x0, x1, hw: st.hw, zBot: st.zBot, zTop,
-    zWallTop, zPlyTop: zWallTop - coamT, coamT, coamW: p.storageCoamingWidthIn, deckFloor,
+    zWallTop, wt, fingers: { n, w: fw, top: wallH - (n - 1) * fw }, deckFloor,
     pl, rimW, rimT, gasket, floorZ: deckFloor ? st.zBot : st.zBot + pl, lidUnderZ: zTop - pl,
     xh, lidX0: x0 + p.storageLidAftGapIn, lidX1: xh - gasket, // D-89, D-93: the lid stops short of the box's aft face
   };
@@ -152,7 +158,7 @@ export function lidOpenAngleDeg(p: Params, L: Layout): number {
 /** D-83: where the two storage drain holes go (model frame): the aft corners, through the deck (the box floor) or the box's own floor panel. */
 export function storageDrainSites(p: Params, L: Layout): { tag: string; x: number; y: number; z: number; hostId: string }[] {
   const g = storageGeometry(p, L);
-  return SIDES.map(({ s, tag }) => ({ tag, x: g.x0 + g.pl + 1.5, y: s * (g.hw - g.pl - 1.2), z: g.floorZ, hostId: g.deckFloor ? 'deck' : 'storage-bottom' }));
+  return SIDES.map(({ s, tag }) => ({ tag, x: g.x0 + g.wt + 1.5, y: s * (g.hw - g.wt - 1.2), z: g.floorZ, hostId: g.deckFloor ? 'deck' : 'storage-bottom' }));
 }
 
 /** D-83 (Standard): the box drains are drilled holes with an epoxy-lined bore; the hole joint is recorded on the deck (the box floor) or the box's own floor panel. Call after the parts are built. */
@@ -246,21 +252,19 @@ export interface Interior {
   lx: number;
   w: number;
   h: number;
-  /** Extra volume in the lid zone, inside the frame lip (and in the coaming zone, inside the coaming ledge). */
+  /** Extra volume in the lid zone, inside the frame lip. */
   capIn3: number;
   totalIn3: number;
 }
 
 /** Interior of a box from its geometry (pure, so the tests can hand-calculate it from literal dimensions). */
 export function interiorOf(g: StorageGeometry): Interior {
-  const lx = Math.max(0.5, g.x1 - g.x0 - 2 * g.pl);
-  const w = Math.max(0.5, 2 * g.hw - 2 * g.pl);
-  // Base cuboid up to the underside of the coaming; the coaming zone is narrowed by its ledge past the ply wall; the lid zone by the frame lip.
-  const h = Math.max(0.5, g.zPlyTop - g.floorZ);
-  const ledge = Math.max(0, g.coamW - g.pl);
-  const lip = Math.max(0, g.rimW - g.pl);
-  const capIn3 = Math.max(0, lx - 2 * ledge) * Math.max(0, w - 2 * ledge) * g.coamT
-    + Math.max(0, g.lidX1 - g.lidX0 - 2 * g.rimW) * Math.max(0, w - 2 * lip) * (g.rimT + g.gasket); // D-89: the lid zone runs inside the lid frame, from its aft end (set in by storageLidAftGapIn) to its fore end (the fixed strip's groove is not counted)
+  const lx = Math.max(0.5, g.x1 - g.x0 - 2 * g.wt);
+  const w = Math.max(0.5, 2 * g.hw - 2 * g.wt);
+  // Base cuboid up to the wall tops (D-118: no coaming); the lid zone is narrowed by the frame lip past the wall.
+  const h = Math.max(0.5, g.zWallTop - g.floorZ);
+  const lip = Math.max(0, g.rimW - g.wt);
+  const capIn3 = Math.max(0, g.lidX1 - g.lidX0 - 2 * g.rimW) * Math.max(0, w - 2 * lip) * (g.rimT + g.gasket); // D-89: the lid zone runs inside the lid frame, from its aft end (set in by storageLidAftGapIn) to its fore end (the fixed strip's groove is not counted)
   return { lx, w, h, capIn3, totalIn3: lx * w * h + capIn3 };
 }
 
@@ -347,13 +351,24 @@ export function packEssentials(interior: Interior, kit: readonly KitItem[] = ESS
 export function buildStorage(ctx: Ctx): Part[] {
   const { p, L } = ctx;
   const g = storageGeometry(p, L);
-  const { x0, x1, hw, pl, rimW, rimT, zBot, zTop, zWallTop, zPlyTop, coamW, xh, lidX0, lidX1 } = g;
+  const { x0, x1, hw, pl, wt, rimW, rimT, zBot, zTop, zWallTop, xh, lidX0, lidX1 } = g;
   const sup = seatBackSupport(p, L);
   const common = { group: 'storage', step: STEP.seatStorage } as const;
   const parts: Part[] = [];
-  const yIn = hw - pl;
-  // Butt corners (build book review 2026-10-24): the ends stand between the sides, as the walls are sized (a 45° tape-and-fold corner needs every wall at its outside length).
-  const miter = (to: string): Joint => ({ type: 'glue', to, count: 1, size: 'butt corner, the end between the sides: thickened epoxy, a 3/8" fillet and 2" glass tape inside', note: 'the side\'s end edge shows at the corner: seal it with epoxy (the coaming caps the wall tops); no spline (the ply is too thin)' });
+  const yIn = hw - wt; // the inside face of the side walls
+  // D-118: box joints at the four corners. Every wall is cut to the box's OUTSIDE length and the fingers interleave; the model draws the sides full length and the ends
+  // between them (so no two parts overlap), and lists each end at its full cut length.
+  const fg = g.fingers, wallH = zWallTop - zBot;
+  const fingerText = (sideWall: boolean) => {
+    const nOwn = sideWall ? Math.ceil(fg.n / 2) : Math.floor(fg.n / 2);
+    const part = fg.top < fg.w - 1e-6 ? ` (the top one ${frac(fg.top)}" tall)` : '';
+    return `${nOwn} fingers ${frac(fg.w)}" wide and ${frac(wt)}" long (the wall's thickness) at each end, ${sideWall ? 'the bottom one a finger' : 'the bottom one a slot'}${part}`;
+  };
+  const boxJoint = (to: string, sideWall: boolean): Joint => ({
+    type: 'glue', to, count: 1,
+    size: `box joint, ${fg.n} fingers and slots of ${frac(fg.w)}" (${fingerText(sideWall)}): epoxy`,
+    note: 'D-118: glued with epoxy thickened just enough not to run, brushed on every finger and slot face; square the box on the deck and check the diagonals. Seal the end grain of the fingers with the box\'s first coat.',
+  });
   const fillet = (to: string): Joint => ({ type: 'glue', to, count: 1, size: '3/8" epoxy fillet', note: 'floor captured between the walls, which reach the deck' });
   // Lid frame corner: the end piece's END GRAIN meets the inner face of the side, flush with the side's end, so a Domino cannot sit there (a 4x20 is 0.67" long in a 0.75" piece and the
   // face is only 0.71" tall). A shop-made loose tenon in a mortise in BOTH pieces: a third of the frame thickness thick, as wide as leaves `endMin` of solid wood between the mortise and the
@@ -371,35 +386,25 @@ export function buildStorage(ctx: Ctx): Part[] {
   // ── Tray: the deck is the floor when the box stands on it; a raised box (forward) keeps its own ply floor ──
   if (!g.deckFloor) {
     parts.push(box(ctx, { ...common, id: 'storage-bottom', name: 'Storage box floor', mat: 'ply', thin: true, edges: 'captured', fab: 'shaper-origin',
-      ...span([x0 + pl, x1 - pl], [-yIn, yIn], [zBot, zBot + pl]),
+      ...span([x0 + wt, x1 - wt], [-(hw - wt), hw - wt], [zBot, zBot + pl]),
       joints: ['storage-side-L', 'storage-side-R', 'storage-end-aft', 'storage-end-fore'].map(fillet),
       notes: `Interior volume target ${p.storageVolumeIn3} in³ (D-19). The raised box has no deck under it, so it keeps its own floor; two ${p.storageDrainDiaIn}" drain holes at the aft corners go through it (D-83: bare epoxy-lined bores; the Extreme spec lines them with stainless nipples, D-41).` }));
   }
-  const deckJoint = (): Joint[] => g.deckFloor ? [{ type: 'glue', to: deckId, count: 1, size: '3/8" epoxy fillet inside, 2" glass tape', note: 'wall bottom edge stands on the epoxy-sealed deck: fillet inside, bead outside, so no ply edge is exposed and the deck is the box floor' }] : [];
-  for (const [tag, y] of [['L', hw - pl / 2], ['R', -(hw - pl / 2)]] as const) {
-    parts.push(box(ctx, { ...common, id: `storage-side-${tag}`, partNo: 'storage-side', name: `Storage box side ${tag}`, mat: 'ply', thin: true, edges: 'captured', fab: 'table-saw',
-      ...span([x0, x1], [y - pl / 2, y + pl / 2], [zBot, zPlyTop]),
-      joints: [miter('storage-end-aft'), miter('storage-end-fore'), ...deckJoint(), { type: 'glue', to: `storage-coaming-side-${tag}`, count: 1, note: 'oak coaming caps the wall top, epoxy' }],
-      notes: 'Wall top is capped by the oak coaming so no ply edge is exposed under the gasket (S4).' }));
+  const deckJoint = (): Joint[] => g.deckFloor ? [{ type: 'glue', to: deckId, count: 1, size: `bedded in thickened epoxy, a ${frac(BOX_FILLET_IN)}" epoxy fillet inside`, note: 'D-118: the oak wall\'s bottom edge stands on the epoxy-sealed deck, bedded in thickened epoxy, with a fillet inside (the deck is the box floor) and a small bead outside' }] : [];
+  const wallNote = (what: string, len: number) => `D-118: solid oak ${frac(wt)}" thick, ${frac(wallH)}" tall and ${frac(len)}" long once its fingers are sanded flush (the box's outside ${what}; cut it ${frac(len + 2 * FINGER_PROUD_IN)} long), the grain running along the wall; planed from 4/4. The box joints are cut in both ends (${fg.n} fingers and slots of ${frac(fg.w)}" up the ${frac(wallH)}" height, counted from the bottom edge). Its top edge is the gasket seat: plane it flat and square, and break only the outside top corner (1/16").`;
+  for (const [tag, y] of [['L', hw - wt / 2], ['R', -(hw - wt / 2)]] as const) {
+    parts.push(box(ctx, { ...common, id: `storage-side-${tag}`, partNo: 'storage-side', name: `Storage box side ${tag}`, mat: 'oak', grain: 'x', fab: 'table-saw',
+      ...span([x0, x1], [y - wt / 2, y + wt / 2], [zBot, zWallTop]),
+      stock: { t: wt, w: wallH, l: x1 - x0 + 2 * FINGER_PROUD_IN }, // the fingers stand proud at both ends and are sanded flush
+      joints: [boxJoint('storage-end-aft', true), boxJoint('storage-end-fore', true), ...deckJoint()],
+      notes: wallNote('length', x1 - x0) }));
   }
-  for (const [tag, xa, xb] of [['aft', x0, x0 + pl], ['fore', x1 - pl, x1]] as const) {
-    parts.push(box(ctx, { ...common, id: `storage-end-${tag}`, partNo: 'storage-end', name: `Storage box ${tag} end`, mat: 'ply', thin: true, edges: 'captured', fab: 'table-saw',
-      ...span([xa, xb], [-yIn, yIn], [zBot, zPlyTop]),
-      joints: [miter('storage-side-L'), miter('storage-side-R'), ...deckJoint(), { type: 'glue', to: `storage-coaming-end-${tag}`, count: 1, note: 'oak coaming caps the wall top, epoxy' }] }));
-  }
-
-  // ── Coaming: oak strip on the wall tops. Flush with the outside, ledge inboard; the gasket sits on it ──
-  const cz: [number, number] = [zPlyTop, zWallTop];
-  for (const [tag, y] of [['L', hw - coamW / 2], ['R', -(hw - coamW / 2)]] as const) {
-    parts.push(box(ctx, { ...common, id: `storage-coaming-side-${tag}`, partNo: 'storage-coaming-side', name: `Storage coaming side ${tag}`, mat: 'oak', grain: 'x',
-      ...span([x0, x1], [y - coamW / 2, y + coamW / 2], cz),
-      joints: [{ type: 'glue', to: `storage-side-${tag}`, count: 1, note: 'epoxy to the wall top (and the corner bevels)' }, { type: 'glue', to: 'storage-coaming-end-aft', count: 1, note: 'butt, epoxy' }, { type: 'glue', to: 'storage-coaming-end-fore', count: 1, note: 'butt, epoxy' }],
-      notes: 'Round-over the inboard top edge 1/8". The gasket and the lid frame sit on oak, never on a ply edge (S4).' }));
-  }
-  for (const [tag, xa, xb] of [['aft', x0, x0 + coamW], ['fore', x1 - coamW, x1]] as const) {
-    parts.push(box(ctx, { ...common, id: `storage-coaming-end-${tag}`, partNo: 'storage-coaming-end', name: `Storage coaming ${tag} end`, mat: 'oak', grain: 'y',
-      ...span([xa, xb], [-(hw - coamW), hw - coamW], cz),
-      joints: [{ type: 'glue', to: `storage-end-${tag}`, count: 1, note: 'epoxy to the wall top' }, { type: 'glue', to: 'storage-coaming-side-L', count: 1, note: 'butt, epoxy' }, { type: 'glue', to: 'storage-coaming-side-R', count: 1, note: 'butt, epoxy' }] }));
+  for (const [tag, xa, xb] of [['aft', x0, x0 + wt], ['fore', x1 - wt, x1]] as const) {
+    parts.push(box(ctx, { ...common, id: `storage-end-${tag}`, partNo: 'storage-end', name: `Storage box ${tag} end`, mat: 'oak', grain: 'y', fab: 'table-saw',
+      ...span([xa, xb], [-(hw - wt), hw - wt], [zBot, zWallTop]),
+      stock: { t: wt, w: wallH, l: 2 * hw + 2 * FINGER_PROUD_IN },
+      joints: [boxJoint('storage-side-L', false), boxJoint('storage-side-R', false), ...deckJoint()],
+      notes: wallNote('width', 2 * hw) }));
   }
 
   // ── Lid: oak frame (rim) capturing the ply panel, two battens under the panel ──
@@ -443,40 +448,43 @@ export function buildStorage(ctx: Ctx): Part[] {
   }
 
   // ── Gasket: closed-cell bulb strip on the wall tops, under the frame ──
+  // D-118: one strip width all round, as wide as the aft wall top left under the lid frame (the frame's aft end is set in by storageLidAftGapIn), so it sits on oak everywhere.
   const gz: [number, number] = [zWallTop, zWallTop + g.gasket];
+  const gw = Math.max(0.125, wt - p.storageLidAftGapIn);
   const gasketSpec = { ...common, mat: 'fixed', kind: 'purchased', material: 'EPDM bulb seal', fab: 'buy', group: 'storage', step: STEP.finish,
     sourcing: { vendor: 'McMaster-Carr (EPDM bulb gasket, adhesive back)', costUsd: 12 } } as const;
-  for (const [tag, y] of [['L', hw - pl / 2], ['R', -(hw - pl / 2)]] as const) {
+  for (const [tag, y] of [['L', hw - wt / 2], ['R', -(hw - wt / 2)]] as const) {
+    const yG = Math.sign(y) * (hw - wt + gw / 2); // flush with the wall's inside edge, so the strips meet the aft one at the corners
     parts.push(box(ctx, { ...gasketSpec, id: `storage-gasket-side-${tag}`, partNo: 'storage-gasket-side', name: `Lid gasket side ${tag}`,
-      massLb: GASKET_LB_PER_IN * (lidX1 - lidX0), ...span([lidX0, lidX1], [y - pl / 2, y + pl / 2], gz), notes: 'Compresses 25% under the frame; no gap at the miters (continuous strip, spliced at a corner).' }));
+      massLb: GASKET_LB_PER_IN * (lidX1 - lidX0), ...span([lidX0, lidX1], [yG - gw / 2, yG + gw / 2], gz), notes: `A ${frac(gw)}" wide strip (no wider) on the oak wall top, flush with its inside edge (D-118). Compresses 25% under the frame; no gap at the corners (continuous strip, spliced at a corner).` }));
   }
   parts.push(box(ctx, { ...gasketSpec, id: 'storage-gasket-end-aft', partNo: 'storage-gasket-end', name: 'Lid gasket aft end',
-    massLb: GASKET_LB_PER_IN * 2 * yIn, ...span([lidX0, lidX0 + pl], [-yIn, yIn], gz),
-    notes: `On the aft coaming, its aft edge ${frac(p.storageLidAftGapIn)}" in from the box's aft face, so it lies under the lid frame's aft end, which is set in by the same amount (D-89).` }));
+    massLb: GASKET_LB_PER_IN * 2 * yIn, ...span([lidX0, lidX0 + gw], [-yIn, yIn], gz),
+    notes: `On the aft wall top, its aft edge ${frac(p.storageLidAftGapIn)}" in from the box's aft face, so it lies under the lid frame's aft end, which is set in by the same amount (D-89).` }));
   // D-89: across the front the gasket stands on the fixed strip's aft face, between it and the lid frame's fore face (the lid closes onto it about the hinge pin above).
   parts.push(box(ctx, { ...gasketSpec, id: 'storage-gasket-end-fore', partNo: 'storage-gasket-end', name: 'Lid gasket fore end (on the strip)',
     massLb: GASKET_LB_PER_IN * 2 * hw, ...span([lidX1, xh], [-hw, hw], [gz[1], zTop - 0.125]),
     notes: 'On the aft face of the fixed strip, its top 1/8" below the lid top (the hinge knuckles sit over the joint): the lid frame\'s fore face closes onto it.' }));
 
-  // ── D-89: the fixed strip across the fore end of the box top. One oak board as deep as the lid stands over the coaming, its underside grooved between a hinge leg
-  // (aft, the lid frame's width, under the hinge leaves) and a fore leg (on the fore coaming), so it is a stiff U across the box at about two-thirds of the solid board's mass.
-  // Two oak end blocks fill the groove where the board sits on the side coamings, so the box stays closed at its sides. Glued (thickened epoxy) to all three coamings. ──
+  // ── D-89: the fixed strip across the fore end of the box top. One oak board as deep as the lid stands over the wall tops, its underside grooved between a hinge leg
+  // (aft, the lid frame's width, under the hinge leaves) and a fore leg (on the fore wall), so it is a stiff U across the box at about two-thirds of the solid board's mass.
+  // Two oak end blocks fill the groove where the board sits on the side walls, so the box stays closed at its sides. Glued (thickened epoxy) to all three walls (D-118: no coaming). ──
   {
     const zg = zTop - STRIP_TOP_IN;
-    const outline: Array<[number, number]> = [[xh, zWallTop], [xh + rimW, zWallTop], [xh + rimW, zg], [x1 - coamW, zg], [x1 - coamW, zWallTop], [x1, zWallTop], [x1, zTop], [xh, zTop]];
+    const outline: Array<[number, number]> = [[xh, zWallTop], [xh + rimW, zWallTop], [xh + rimW, zg], [x1 - wt, zg], [x1 - wt, zWallTop], [x1, zWallTop], [x1, zTop], [xh, zTop]];
     parts.push(profilePart(ctx, { ...common, id: 'storage-strip', partNo: 'storage-strip', name: 'Storage box fixed strip', mat: 'oak', grain: 'z', fab: 'table-saw',
       outline, depth: 2 * hw, basis: 'xz', origin: [0, hw, 0], stock: { t: zTop - zWallTop, w: x1 - xh, l: 2 * hw },
       joints: [
-        { type: 'glue', to: 'storage-coaming-end-fore', count: 1, note: 'thickened epoxy, its fore leg on the fore coaming' },
-        { type: 'glue', to: 'storage-coaming-side-L', count: 1, note: 'thickened epoxy, its ends on the side coamings' },
-        { type: 'glue', to: 'storage-coaming-side-R', count: 1, note: 'thickened epoxy, its ends on the side coamings' },
+        { type: 'glue', to: 'storage-end-fore', count: 1, note: 'thickened epoxy, its fore leg on the fore wall top' },
+        { type: 'glue', to: 'storage-side-L', count: 1, note: 'thickened epoxy, its ends on the side wall tops' },
+        { type: 'glue', to: 'storage-side-R', count: 1, note: 'thickened epoxy, its ends on the side wall tops' },
       ],
-      notes: `D-89: oak ${frac(zTop - zWallTop)}" thick, ${frac(x1 - xh)}" wide (fore-aft) and the full ${frac(2 * hw)}" width of the box, its top flush with the lid top. Its underside is grooved ${frac(zg - zWallTop)}" deep between a ${frac(rimW)}" hinge leg (aft: the hinges' fixed leaves screw into it) and a ${frac(coamW)}" fore leg on the fore coaming, end to end (table saw, several passes); the end blocks fill the groove over the side coamings. The lid is hinged on its aft edge, so the lid is shorter and opens past upright onto the seat back.` }));
+      notes: `D-89: oak ${frac(zTop - zWallTop)}" thick, ${frac(x1 - xh)}" wide (fore-aft) and the full ${frac(2 * hw)}" width of the box, its top flush with the lid top. Its underside is grooved ${frac(zg - zWallTop)}" deep between a ${frac(rimW)}" hinge leg (aft: the hinges' fixed leaves screw into it) and a ${frac(wt)}" fore leg on the fore wall, end to end (table saw, several passes); the end blocks fill the groove over the side walls. The lid is hinged on its aft edge, so the lid is shorter and opens past upright onto the seat back.` }));
     for (const { s: sg, tag } of SIDES) {
       parts.push(box(ctx, { ...common, id: `storage-strip-end-${tag}`, partNo: 'storage-strip-end', name: `Strip end block ${tag}`, mat: 'oak', grain: 'x',
-        ...span([xh + rimW, x1 - coamW], sg > 0 ? [hw - coamW, hw] : [-hw, -(hw - coamW)], [zWallTop, zg]),
-        joints: [{ type: 'glue', to: 'storage-strip', count: 1, note: 'thickened epoxy into the end of the groove' }, { type: 'glue', to: `storage-coaming-side-${tag}`, count: 1, note: 'thickened epoxy on the side coaming' }],
-        notes: `Oak filler ${frac(x1 - coamW - xh - rimW)}" × ${frac(coamW)}" × ${frac(zg - zWallTop)}" at the end of the strip's groove, over the side coaming, so the box is closed at its side (D-89).` }));
+        ...span([xh + rimW, x1 - wt], sg > 0 ? [hw - wt, hw] : [-hw, -(hw - wt)], [zWallTop, zg]),
+        joints: [{ type: 'glue', to: 'storage-strip', count: 1, note: 'thickened epoxy into the end of the groove' }, { type: 'glue', to: `storage-side-${tag}`, count: 1, note: 'thickened epoxy on the side wall top' }],
+        notes: `Oak filler ${frac(x1 - wt - xh - rimW)}" × ${frac(wt)}" × ${frac(zg - zWallTop)}" at the end of the strip's groove, over the side wall, so the box is closed at its side (D-89).` }));
     }
   }
 
@@ -539,7 +547,7 @@ export function buildStorage(ctx: Ctx): Part[] {
       const r = p.storageDrainDiaIn / 2 + 0.125;
       parts.push(cylinder(ctx, { ...common, id: `storage-drain-${tag}`, partNo: 'storage-drain', name: `Drain nipple ${tag}`, mat: 'fixed', massLb: DRAIN_MASS_LB, kind: 'purchased',
         material: `${stainless(p)} drain nipple`, fab: 'buy', step: STEP.finish, axis: 'z', radius: r, length: 0.2,
-        center: [x0 + pl + 1.5, sg * (yIn - 1.2), g.floorZ + 0.1],
+        center: [x0 + wt + 1.5, sg * (yIn - 1.2), g.floorZ + 0.1],
         sourcing: { vendor: `McMaster-Carr (${stainless(p)} tube fitting, ⅜")`, costUsd: 5 },
         joints: [{ type: 'glue', to: g.deckFloor ? deckId : 'storage-bottom', count: 1, note: 'nipple epoxied into the hole so no cut ply edge is exposed' }],
         notes: g.deckFloor

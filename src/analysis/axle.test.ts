@@ -119,7 +119,7 @@ describe('axle-stress and front-stub rows', () => {
     expect(row(cs, 'axle-stress').util!).toBeLessThan(0.9);
     expect(row(cs, 'axle-stress').cases!.operating!.status).toBe('pass'); // the 150 lb required rider passes (D-1)
     expect(row(cs, 'axle-stress').utilCargo!).toBeLessThan(1);
-    expect(row(cs, 'axle-stress').util!).toBeCloseTo(0.809, 2); // D-88: 0.943 with the rear plates against the tire's inner face
+    expect(row(cs, 'axle-stress').util!).toBeCloseTo(0.817, 2); // D-118: 0.817 (+2.2 lb, the box-jointed oak box over the rear axle); 0.809 before; D-88: 0.943 with the rear plates against the tire's inner face
     expect(row(cs, 'front-stub').util!).toBeCloseTo(0.522, 2);
     // bending stress on the same load goes with 1/S: the bending detail of the tube is S_rod / S_tube = 1.17 times the rod's
     const bend = (rs: ReturnType<typeof runChecks>) => row(rs, 'axle-stress').details!.find((d) => /NORMAL 1" rear bump/.test(d.name))!;

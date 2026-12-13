@@ -396,14 +396,12 @@ describe('pack-priced parts (no bulk section: Eric, 2026-10-19)', () => {
     expect(fast.some((l) => /T-nut/.test(l.key))).toBe(true);
   });
 
-  it('prices the glass tape by the yard (D-79): whole yards of the feet the sled needs, in place', () => {
-    const tape = secLines('consumables').find((l) => l.key === 'glass-tape')!;
-    expect(tape.unit).toBe('yd');
-    expect(tape.qty).toBe(Math.ceil(b.consumables.tapeFt / 3));
-    expect(tape.unitUsd).toBe(GLASS_TAPE.usd);
-    expect(tape.extUsd).toBeCloseTo(tape.qty * 0.7, 2);
+  it('no glass tape is bought once nothing is taped (D-118: the box corners are box joints, D-79 priced it by the yard)', () => {
+    expect(b.consumables.tapeFt).toBe(0);
+    expect(secLines('consumables').some((l) => l.key === 'glass-tape')).toBe(false);
     expect(bulk.some((l) => l.key === 'glass-tape')).toBe(false);
   });
+
 
   it('uses the pack price: the line costs the packs, not the pieces', () => {
     for (const l of bulk.filter((q) => q.packQty !== undefined && q.packQty !== 1)) expect(l.extUsd, l.key).toBeGreaterThan((l.needed! * l.unitUsd) / l.packQty! - 1e-9);

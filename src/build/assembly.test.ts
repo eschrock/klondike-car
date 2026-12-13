@@ -843,7 +843,7 @@ describe('readability round 2 (steps)', () => {
       expect(t).toMatch(/3\/8" hole, 1-1\/16" deep/);
       expect(t).toMatch(/tilted 15°/);
       expect(t).toMatch(/75° from level/);
-      expect(t).toMatch(/Mouth: 1-17\/32" from the rear edge, 1-15\/16" from the bottom end/); // on the sloped face, where the drill enters (2026-10-24: 13 mm deck, 5 mm combi-core white oak sides as bought)
+      expect(t).toMatch(/Mouth: 1-21\/32" from the rear edge, 1-15\/16" from the bottom end/); // D-118: 1-21/32" (the oak box end sits 1/8" further aft; 1-17/32" before); on the sloped face, where the drill enters (2026-10-24: 13 mm deck, 5 mm combi-core white oak sides as bought)
       expect(t).not.toMatch(/1\/8" blind|29\/32" deep/);
     });
 
@@ -854,7 +854,7 @@ describe('readability round 2 (steps)', () => {
       expect(fb).toMatch(/Clamp-plate bolts, 4 plates:[^\n]*1-1\/4", 6-3\/4", 20-3\/4" and 26-1\/4" from the left end/);
       expect(fb).toMatch(/Eye-bolt holes[^\n]*5-3\/4" and 21-3\/4" from the left end/);
       expect(fb).toMatch(/pilots, both pads:[^\n]*4" and 23-1\/2" from the left end/);
-      expect(text('storage-lid')).toMatch(/Centers 3-1\/2", 6-7\/32" and 8-31\/32" from the rear end of the frame[^\n]*butted to them/); // (2026-10-24: D-96/97/98) unchanged on the sheets as bought; the battens butt the frame sides (no dados); D-89: the shorter lid behind the fixed strip
+      expect(text('storage-lid')).toMatch(/Centers 3-15\/32", 6-5\/32" and 8-7\/8" from the rear end of the frame[^\n]*butted to them/); // D-118: the lid moved with the oak box (3-1/2", 6-7/32" and 8-31/32" before); (2026-10-24: D-96/97/98) unchanged on the sheets as bought; the battens butt the frame sides (no dados); D-89: the shorter lid behind the fixed strip
       expect(text('transom')).toMatch(/Both sockets: centered 9-3\/8" either side of the centerline/);
     });
 
@@ -1092,7 +1092,7 @@ describe('D-76: side ribs, knees and box ties (tie-down bases)', () => {
     it(`${name}: the box tie is glued at the box install, never to the lid frame; the D-ring brackets are bolted at the final fit with the bracket as the template`, () => {
       const box = txt(get('storage-box'));
       expect(box).toMatch(/box tie between each box or rear rib and the box side/);
-      expect(box).toMatch(/Its top stands 1\/8" below the top of the plywood wall, clear of the coaming/);
+      expect(box).toMatch(/Its top stands 1\/8" below the top of the box wall, so the lid frame never touches it/);
       // D-ring and grab-board holes are drilled at the rib step, before any finish, with the bracket as the template and a scrap block outside; the final fit only bolts
       const rib = txt(get('side-holes'));
       expect(get('side-holes').title).toBe('Drill the D-ring holes, fit the grab boards and glue on the signs (before the finish)');

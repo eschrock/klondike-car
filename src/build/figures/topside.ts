@@ -426,9 +426,9 @@ const storageBox: FigFn = (c) => {
   R(L.xRear, -yMax + 0.2, L.xRear + L.transom, yMax - 0.2, GHOST);
   for (const tag of ['L', 'R']) for (const n of [1, 2]) { const b = box(c, `transom-backer-${tag}${n}`); if (b) R(b.min[0], b.min[1], b.max[0], b.max[1], GHOST); }
   for (const st of stations) for (const s of [1, -1]) R(st.x - hl / 2, s * (st.yIn - dep), st.x + hl / 2, s * st.yIn, GHOST);
-  // the floor inside the walls, then the coaming on top of the walls
+  // the floor inside the walls, then the oak walls (D-118: box-jointed, no coaming)
   R(g.x0, -g.hw, g.x1, g.hw, { fill: '#fbf8f0', stroke: 'none' });
-  const cw = g.coamW;
+  const cw = g.wt;
   R(g.x0, g.hw - cw, g.x1, g.hw, acc('oak', { width: 1.4 }));
   R(g.x0, -g.hw, g.x1, -g.hw + cw, acc('oak', { width: 1.4 }));
   R(g.x0, -g.hw + cw, g.x0 + cw, g.hw - cw, acc('oak', { width: 1.4 }));
@@ -456,7 +456,7 @@ const storageBox: FigFn = (c) => {
     F.label(pl.at([drains[1].x, drains[1].y]), [lx, 300], ['drain holes: the floor falls', `about ${f8(0.125)} toward each`], { size: 12 });
     if (drains[0]) { const d0 = pl.at([drains[0].x, drains[0].y]); F.line(d0, [lx + 3, 296], { stroke: MUTED, width: 1 }); F.circle(d0, 2.4, { fill: MUTED }); }
   }
-  F.label(pl.at([g.x1 - cw / 2, -g.hw * 0.85]), [rx, 250], [`oak coaming, ${f8(g.coamW)} × ${f8(g.coamT)}, on the`, 'wall tops: the lid and its gasket', 'sit on oak, never on a ply edge'], { size: 12 });
+  F.label(pl.at([g.x1 - cw / 2, -g.hw * 0.85]), [rx, 250], [`${f8(g.wt)} oak walls, box-jointed`, 'at the corners; the gasket and', 'the lid sit on the wall tops'], { size: 12 });
   if (b1) F.label(pl.at([b1.x + hl / 2 - 0.1, -(b1.yIn - dep / 2)]), [rx, 340], 'rib (glued in [[step:side-ribs]])', { size: 12, color: MUTED });
   F.text([pl.at([g.x1, 0])[0] + 8, pl.at([0, 0])[1] + 4], 'bow →', { size: 11.5, color: MUTED });
   F.text([pl.at([(g.x0 + g.x1) / 2, 0])[0], pl.at([0, 0])[1] - 30], ['the deck is', 'the box floor'], { size: 11.5, color: MUTED, anchor: 'middle' });
@@ -483,46 +483,47 @@ const storageBox: FigFn = (c) => {
     S(yIn - dep, tg.z0, yIn, zCut, GHOST);
     breakLine(F, at(yOut + 0.05, zCut), at(yIn - dep - 0.05, zCut));
     // gasket and lid (later)
-    S(g.hw - g.pl, g.zWallTop, g.hw, g.zWallTop + g.gasket, GHOST);
+    S(g.hw - g.wt, g.zWallTop, g.hw, g.zWallTop + g.gasket, GHOST);
     S(g.hw - g.rimW, g.lidUnderZ - g.rimT, g.hw, g.zTop, GHOST);
     S(yMin, g.zTop - g.pl, g.hw - g.rimW, g.zTop, GHOST);
-    // this step: wall, fillet, bead, coaming, tie
-    S(g.hw - g.pl, L.deckTop, g.hw, g.zPlyTop, { fill: THIN_PLY.fill, stroke: ACCENT, width: 1.6 });
+    // this step: the oak wall, fillet, bead, tie
+    S(g.hw - g.wt, L.deckTop, g.hw, g.zWallTop, acc('oak'));
     const fi = BOX_FILLET_IN;
-    polyIn(F, sf, [[Hh(g.hw - g.pl), L.deckTop], [Hh(g.hw - g.pl - fi), L.deckTop], [Hh(g.hw - g.pl), L.deckTop + fi]], mat('epoxy', { stroke: ACCENT, width: 1 }));
+    polyIn(F, sf, [[Hh(g.hw - g.wt), L.deckTop], [Hh(g.hw - g.wt - fi), L.deckTop], [Hh(g.hw - g.wt), L.deckTop + fi]], mat('epoxy', { stroke: ACCENT, width: 1 }));
     polyIn(F, sf, [[Hh(g.hw), L.deckTop], [Hh(g.hw + fi / 2), L.deckTop], [Hh(g.hw), L.deckTop + fi / 2]], mat('epoxy', { stroke: ACCENT, width: 1 }));
-    S(g.hw - g.coamW, g.zPlyTop, g.hw, g.zWallTop, acc('oak'));
     S(g.hw, tg.z0, yIn - dep, tg.z1, acc('oak'));
     const xl = 186, xr = 378;
     F.label(at(yIn - dep / 2, zCut - 0.5), [xl, 440], 'rib', { size: 12, color: MUTED });
-    const gap = g.zPlyTop - tg.z1;
-    F.label(at(yIn - dep - 0.05, (tg.z1 + g.zPlyTop) / 2), [xl, 478], [`its top ${f8(gap)} below the`, 'top of the plywood wall'], { size: 12 });
+    const gap = g.zWallTop - tg.z1;
+    F.label(at(yIn - dep - 0.05, (tg.z1 + g.zWallTop) / 2), [xl, 478], [`its top ${f8(gap)} below the`, 'top of the box wall'], { size: 12 });
     F.label(at((g.hw + yIn - dep) / 2, (tg.z0 + tg.z1) / 2), [xl, 540], ['box tie: thickened epoxy', 'on both faces'], { size: 12 });
     F.label(at(yIn + band + webT / 2, L.web.z0 + 0.6), [xl, 600], 'side', { size: 12, color: MUTED });
     F.label(at(yIn - 1, (L.deckBot + L.deckTop) / 2), [xl, 650], 'deck', { size: 12, color: MUTED });
     F.label(at(yMin + 0.4, g.zTop - g.pl / 2), [xr, 440], ['lid and gasket', '(next step)'], { size: 12, color: MUTED });
-    F.label(at(g.hw - g.coamW / 2, g.zWallTop - 0.05), [xr, 492], 'coaming', { size: 12 });
-    F.label(at(g.hw - g.pl / 2, (L.deckTop + g.zPlyTop) / 2 - 1), [xr, 560], ['box side', '(thin plywood)'], { size: 12 });
-    F.label(at(g.hw - g.pl - fi / 3, L.deckTop + fi / 3), [xr, 630], [`${f8(fi)} fillet inside,`, 'bead outside'], { size: 12 });
+    F.label(at(g.hw - g.wt / 2, g.zWallTop - 0.05), [xr, 492], ['wall top: the gasket seat', '(planed flat)'], { size: 12 });
+    F.label(at(g.hw - g.wt / 2, (L.deckTop + g.zWallTop) / 2 - 1), [xr, 560], ['box side', `(${f8(g.wt)} solid oak)`], { size: 12 });
+    F.label(at(g.hw - g.wt - fi / 3, L.deckTop + fi / 3), [xr, 630], [`${f8(fi)} fillet inside,`, 'bead outside'], { size: 12 });
   }
 
-  // ── C. a corner, from above: 45° bevels, the fillet and the glass tape
-  F.sub([500, 406], 'C. One corner, from above');
+  // ── C. a corner from outside (D-118): the box joint, looking at the side wall's outside face at its fore end; the bottom few fingers
+  F.sub([500, 406], 'C. A corner, from outside: the box joint');
   {
-    const t = g.pl, Lw = 1.6, fi = BOX_FILLET_IN;
-    const cf = fit({ minX: -0.2, minY: -0.2, maxX: Lw + 0.2, maxY: Lw + 0.2 }, { x: 500, y: 430, w: 150, h: 150 }, 1, 'center');
-    // outer corner at the origin; one wall along +x, the other along +y (y up in the frame)
-    polyIn(F, cf, [[0, 0], [Lw, 0], [Lw, t], [t, t]], { fill: THIN_PLY.fill, stroke: ACCENT, width: 1.6 });
-    polyIn(F, cf, [[0, 0], [t, t], [t, Lw], [0, Lw]], { fill: THIN_PLY.fill, stroke: ACCENT, width: 1.6 });
-    const arc: Vec2[] = Array.from({ length: 9 }, (_, i): Vec2 => { const a = Math.PI + (Math.PI / 2) * (i / 8); return [t + fi + fi * Math.cos(a), t + fi + fi * Math.sin(a)]; });
-    polyIn(F, cf, [[t, t], [t + fi, t], ...arc.reverse(), [t, t + fi]], mat('epoxy', { stroke: ACCENT, width: 1 }));
-    const tape: Vec2[] = [[t + 1, t + 0.04], [t + fi, t + 0.04], ...Array.from({ length: 9 }, (_, i): Vec2 => { const a = (3 * Math.PI) / 2 - (Math.PI / 2) * (i / 8); return [t + fi + (fi - 0.04) * Math.cos(a), t + fi + (fi - 0.04) * Math.sin(a)]; }), [t + 0.04, t + fi], [t + 0.04, t + 1]];
-    F.poly(tape.map(cf.at), { stroke: '#2563eb', width: 2 }, false);
-    F.label(cf.at([t + fi * 0.3, t + fi * 0.3]), [660, 470], [`${f8(fi)} epoxy`, 'fillet in each', 'inside corner'], { size: 12 });
-    F.label(cf.at([t + 0.9, t + 0.04]), [660, 540], ['2" glass tape', 'over it', '(no spline)'], { size: 12, color: '#2563eb' });
-    F.label(cf.at([t / 2, t / 2]), [540, 624], ['walls: edges beveled 45°, taped', 'outside, epoxy in the V, folded up'], { size: 12, anchor: 'start' });
+    const t = g.wt, fwid = g.fingers.w, nShow = Math.min(g.fingers.n, 5), Hs = nShow * fwid, Lw = Math.max(1.4, 3 * t);
+    const cf = fit({ minX: -Lw - 0.2, minY: -0.25, maxX: 0.9, maxY: Hs + 0.2 }, { x: 500, y: 430, w: 150, h: 170 }, 1, 'center');
+    // the side wall's face runs aft (-x) from the corner; the end wall comes toward the viewer at x in [-t, 0]
+    rectIn(F, cf, -Lw, 0, -t, Hs, acc('oak'));
+    for (let k = 0; k < nShow; k++) {
+      const side = k % 2 === 0; // the bottom finger is the side's (its face grain); the next is the end's (its end grain shows)
+      rectIn(F, cf, -t, k * fwid, 0, (k + 1) * fwid, side ? acc('oak') : { fill: '#e7d3ad', stroke: ACCENT, width: 1.2 });
+    }
+    rectIn(F, cf, 0, 0, 0.6, Hs, GHOST); // the end wall seen edge-on beyond the corner
+    rectIn(F, cf, -Lw - 0.2, -0.25, 0.8, 0, mat('deck'));
+    breakLine(F, cf.at([-Lw - 0.05, Hs]), cf.at([0.65, Hs]));
+    F.label(cf.at([-t / 2, 0.5 * fwid]), [668, 590], [`the side's own fingers`, '(the bottom one)'], { size: 12 });
+    F.label(cf.at([-t / 2, 1.5 * fwid]), [668, 520], [`the end's fingers:`, 'end grain shows'], { size: 12 });
+    F.label(cf.at([-Lw + 0.3, Hs - 0.3]), [520, 624], [`${g.fingers.n} fingers and slots of ${f8(fwid)} up the wall,`, `cut ${f8(t)} deep; no fillet or tape needed`], { size: 12, anchor: 'start' });
   }
-  legend(F, ['oak', THIN_PLY, 'deck', 'epoxy', 'ghost']);
+  legend(F, ['oak', 'deck', 'epoxy', 'ghost']);
   F.note('Each view to its own scale');
   return {
     id: 'storage-box',
@@ -566,7 +567,7 @@ const storageLid: FigFn = (c) => {
   // the fixed strip (glued on the box), its groove underneath and the end blocks in it; the gasket gap; the two hinges flat on top across the joint
   if (strip) {
     R(xh, -hw, x1, hw, mat('oak'));
-    if (stripEnd) R(stripEnd.min[0], -(hw - g.coamW), stripEnd.max[0], hw - g.coamW, { stroke: MAT.oak.stroke, width: 1, dash: '4 3' });
+    if (stripEnd) R(stripEnd.min[0], -(hw - g.wt), stripEnd.max[0], hw - g.wt, { stroke: MAT.oak.stroke, width: 1, dash: '4 3' });
   }
   R(lx1, -hw, xh, hw, mat('rubber'));
   const hinges = ['L', 'R'].map((t) => box(c, `storage-hinge-${t}`)).filter((b): b is NonNullable<typeof b> => !!b);
@@ -578,7 +579,7 @@ const storageLid: FigFn = (c) => {
   F.label(pf.at([(lx0 + lx1) / 2 - 2.5, hw * 0.1]), [lx, 198], 'panel, its edge in a rabbet all round', { size: 12 });
   if (battens.length) { const bb = worldAABB(battens[battens.length - 1]); F.label(pf.at([(bb.min[0] + bb.max[0]) / 2, -hw * 0.45]), [lx, 228], [`${battens.length} battens under the panel, glued to it,`, 'their ends butted to the frame sides'], { size: 12 }); }
   if (hinges[0]) F.label(pf.at([(hinges[0].min[0] + hinges[0].max[0]) / 2, (hinges[0].min[1] + hinges[0].max[1]) / 2]), [lx, 270], ['2 butt hinges flat on top, across the joint', `between the lid and the strip (${f8(xh - lx1)} gap, the gasket)`], { size: 12 });
-  if (strip) F.label(pf.at([(xh + x1) / 2 + 0.6, -hw * 0.2]), [lx, 312], [`fixed oak strip, ${frac(x1 - xh, 16)} wide, glued on the box's`, 'coaming; grooved underneath (dashed), end blocks', 'in the groove where it sits on the side coamings'], { size: 12 });
+  if (strip) F.label(pf.at([(xh + x1) / 2 + 0.6, -hw * 0.2]), [lx, 312], [`fixed oak strip, ${frac(x1 - xh, 16)} wide, glued on the box's`, 'wall tops; grooved underneath (dashed), end blocks', 'in the groove where it sits on the side walls'], { size: 12 });
   F.text([pf.at([lx0, 0])[0], pf.at([0, -hw])[1] + 18], 'aft end', { size: 11.5, color: MUTED });
   F.text([pf.at([x1, 0])[0], pf.at([0, -hw])[1] + 18], 'fore end of the box', { size: 11.5, color: MUTED, anchor: 'end' });
   F.text([lx, 376], ['Order: 1 make and glue on the strip, 2 cut the', 'joints, 3 seal the panel, 4 glue the frame round', 'it, 5 glue the battens, lid face down, weighted.'], { size: 12, color: ACCENT, weight: 'bold' });
@@ -586,14 +587,13 @@ const storageLid: FigFn = (c) => {
   // ── B. section at a batten, the left frame side
   F.sub([16, 440], 'B. Cut across at a batten, at the left edge, looking forward');
   const yA = hw - rw - 1.9, yB = hw + 0.25;
-  const zA = g.zPlyTop - 0.45, zB = g.zTop + 0.2;
+  const zA = g.zWallTop - 0.8, zB = g.zTop + 0.2;
   const H = (y: number): number => -y;
   const sf = fit({ minX: H(yB), minY: zA, maxX: H(yA), maxY: zB }, { x: 240, y: 456, w: 300, h: 150 }, 1, 'center');
   const S = (a: number, b: number, c2: number, d: number, s: Style): void => rectIn(F, sf, H(a), b, H(c2), d, s);
   const at = (y: number, z: number): Vec2 => sf.at([H(y), z]);
-  S(hw - g.pl, zA, hw, g.zPlyTop, GHOST);
-  S(hw - g.coamW, g.zPlyTop, hw, g.zWallTop, GHOST);
-  S(hw - g.pl, g.zWallTop, hw, g.zWallTop + g.gasket, mat('rubber'));
+  S(hw - g.wt, zA, hw, g.zWallTop, GHOST);
+  S(hw - g.wt, g.zWallTop, hw, g.zWallTop + g.gasket, mat('rubber'));
   const zLidBot = g.zTop - g.pl - g.rimT, zBatTop = g.zTop - g.pl;
   // frame side: full section with the rabbet notch at its top inside edge; the batten butts its inside face
   polyIn(F, sf, [[H(hw), zLidBot], [H(hw - rw), zLidBot], [H(hw - rw), g.zTop - rab], [H(hw - rw + rab), g.zTop - rab], [H(hw - rw + rab), g.zTop], [H(hw), g.zTop]], acc('oak'));
@@ -604,7 +604,7 @@ const storageLid: FigFn = (c) => {
   F.label(at(hw - rw / 2 + 0.1, g.zTop - 0.15), [xl, 466], 'frame side', { size: 12 });
   F.label(at(hw - rw + rab / 2, g.zTop - g.pl / 2), [xl, 500], ['panel edge in the rabbet', `(${f8(rab)} × ${f8(rab)}), glued`], { size: 12 });
   F.label(at(hw - rw - 0.05, (zLidBot + zBatTop) / 2), [xl, 552], ['batten end butted to the', 'frame side, thickened epoxy'], { size: 12 });
-  F.label(at(hw - g.pl / 2, g.zWallTop + g.gasket / 2), [xl, 600], 'gasket on the coaming', { size: 12, color: MUTED });
+  F.label(at(hw - g.wt / 2, g.zWallTop + g.gasket / 2), [xl, 600], 'gasket on the oak wall top', { size: 12, color: MUTED });
   F.label(at(yA + 0.45, g.zTop - g.pl / 2), [xr, 512], 'panel (thin plywood)', { size: 12 });
   F.label(at(yA + 0.45, (zLidBot + zBatTop) / 2), [xr, 556], 'batten, glued to the panel', { size: 12 });
 
@@ -671,9 +671,8 @@ const seatBlocks: FigFn = (c) => {
   const R = (a: number, b: number, c2: number, d: number, st: Style): void => rectIn(F, fr, a, b, c2, d, st);
   // context
   R(xMin, L.deckBot, xMax, L.deckTop, mat('deck', { opacity: 0.8 }));
-  R(g.x1 - g.pl, L.deckTop, g.x1, g.zPlyTop, GHOST);
-  R(g.x1 - g.coamW, g.zPlyTop, g.x1, g.zWallTop, GHOST);
-  // the fixed strip across the front of the box top (D-89: the lid is hinged on its aft edge, out of this view); its fore leg on the fore coaming
+  R(g.x1 - g.wt, L.deckTop, g.x1, g.zWallTop, GHOST);
+  // the fixed strip across the front of the box top (D-89: the lid is hinged on its aft edge, out of this view); its fore leg on the fore wall
   R(Math.max(xMin, g.xh), g.zWallTop, g.x1, g.zTop, GHOST);
   // the seat back that will lean here (next step), dashed
   const H = sb.H, t = sb.t;
@@ -707,9 +706,8 @@ const seatBlocks: FigFn = (c) => {
   F.label(fr.at(pin(depth * 0.5, PIN_R_IN)), [xr, fr.at([0, mouth[1] + 1])[1]], [`${f8(2 * PIN_R_IN)} latch hole (dashed): mark it now,`, 'drill it later through the seat back\'s', `pin hole, square to the face (${Math.round(sb.a * DEG)}° tilt)`], { size: 12 });
   if (cs) F.label(fr.at([(cs.min[0] + qa[0]) / 2, (cs.min[2] + qa[1]) / 2]), [xr, fr.at([0, qa[1]])[1] - 14], ['crest strip, ripped to a wedge in line', 'with the block faces; between the two', 'blocks (dashed: behind this one)'], { size: 12 });
   if (cs) F.label(fr.at([(g.x1 + cs.min[0]) / 2, cs.min[2] + 0.3]), [xl, fr.at([0, cs.min[2] - 0.2])[1] + 4], 'thickened epoxy on the box end', { size: 12 });
-  F.label(fr.at([g.x1 - g.pl / 2, L.deckTop + 1.2]), [xl, fr.at([0, L.deckTop + 1.6])[1]], 'box fore end', { size: 12, color: MUTED });
+  F.label(fr.at([g.x1 - g.wt / 2, L.deckTop + 1.2]), [xl, fr.at([0, L.deckTop + 1.6])[1]], 'box fore end', { size: 12, color: MUTED });
   F.label(fr.at([xMin + 0.5, (g.zWallTop + g.zTop) / 2]), [xl, fr.at([0, g.zTop])[1] - 6], 'fixed strip at the front of the box top', { size: 12, color: MUTED });
-  F.label(fr.at([g.x1 - g.coamW / 2, (g.zPlyTop + g.zWallTop) / 2]), [xl, fr.at([0, (g.zPlyTop + g.zWallTop) / 2])[1] + 6], 'oak coaming on the box wall', { size: 12, color: MUTED });
   F.label(fr.at([(wx0 + wx1) / 2 + 0.2, L.deckBot + 0.3]), [xl, fr.at([0, L.deckBot])[1] + 40], ['2 screws up from UNDER the deck,', 'countersunk (none from above)'], { size: 12 });
   F.label(fr.at(corner(t / 2, topC * 0.75)), [xr, fr.at([0, g.zTop])[1] - 8], 'the seat back leans here (next step)', { size: 12, color: MUTED });
   F.text([fr.at([xMax, 0])[0] - 4, fr.at([0, L.deckBot])[1] + 16], 'deck', { size: 11.5, color: MUTED, anchor: 'end' });
@@ -765,7 +763,7 @@ const seatBackPositions: FigFn = (c) => {
   const ctx = (fr: Frame, x0: number, x1: number): void => {
     rectIn(F, fr, x0, L.deckBot, x1, L.deckTop, mat('deck', { opacity: 0.8 }));
     if (backer) rectIn(F, fr, backer.min[0], backer.min[2], backer.max[0], backer.max[2], GHOST);
-    rectIn(F, fr, g.x1 - g.pl, L.deckTop, g.x1, g.zPlyTop, GHOST);
+    rectIn(F, fr, g.x1 - g.wt, L.deckTop, g.x1, g.zWallTop, GHOST);
     rectIn(F, fr, x0, g.lidUnderZ - g.rimT, g.x1, g.zTop, GHOST);
     polyIn(F, fr, sb.wedge, GHOST);
   };
