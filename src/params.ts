@@ -755,8 +755,8 @@ const defs = {
   },
   sideRibRearInsetIn: {
     label: 'Rear rib station (ahead of the storage box aft end)', group: 'body', unit: 'in',
-    default: 3.25, min: 2.5, max: 6, step: 0.05, status: 'assumed', ref: 'D-85',
-    note: 'D-85: the rear rib (E0) stands this far ahead of the box\'s aft end (x = -5.5), beside the box and the flag tube, with the same oak spacer to the box side. Its head clears the flag tube\'s blocks (they end at x = -6.7). Its ring is at the gunwale like the others, so a strap from it to the opposite side or to a box rib ring crosses the closed lid. It holds the sign\'s two rear knobs.',
+    default: 3.75, min: 2.5, max: 6, step: 0.05, status: 'assumed', ref: 'D-85',
+    note: 'D-85: the rear rib (E0) stands this far ahead of the box\'s aft end (x = -5.0, its center 5 in from the transom\'s outer face, where Eric\'s routed side profile puts it), beside the box and the flag tube, with the same oak spacer to the box side. Its head clears the flag tube\'s blocks (they end at x = -6.7). Its ring is at the gunwale like the others, so a strap from it to the opposite side or to a box rib ring crosses the closed lid. Anywhere from 3-1/4 to 4-1/8 in changes no check.',
   },
   sideRibMidXIn: {
     label: 'Mid rib station (inches ahead of the rear axle; snaps to the nearest crossmember)', group: 'body', unit: 'in',
