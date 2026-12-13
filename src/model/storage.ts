@@ -25,6 +25,8 @@ const DRAIN_MASS_LB = 0.03;
 const GASKET_LB_PER_IN = 0.002;
 /** The 3/8" epoxy fillet in every inside corner of the box (flat things stowed in it ride on it, not in the corner). */
 export const BOX_FILLET_IN = 0.375;
+/** D-118: the box-joint slots are cut this much deeper than the wall is thick, so the fingers stand proud and are sanded flush; each wall is cut this much longer at each end to match. */
+export const FINGER_PROUD_IN = 1 / 32;
 /**
  * D-89 (round 3): the lid turn-buttons and their blocks (the draw latches are gone): button thickness and reach over the lid rail, the block's width and height, and the nylon
  * washer under the pivot screw's head. The button's width (and so the radius of its rounded aft end) is `turnButtonWidthIn` (D-93).
@@ -389,18 +391,18 @@ export function buildStorage(ctx: Ctx): Part[] {
       notes: `Interior volume target ${p.storageVolumeIn3} in³ (D-19). The raised box has no deck under it, so it keeps its own floor; two ${p.storageDrainDiaIn}" drain holes at the aft corners go through it (D-83: bare epoxy-lined bores; the Extreme spec lines them with stainless nipples, D-41).` }));
   }
   const deckJoint = (): Joint[] => g.deckFloor ? [{ type: 'glue', to: deckId, count: 1, size: `bedded in thickened epoxy, a ${frac(BOX_FILLET_IN)}" epoxy fillet inside`, note: 'D-118: the oak wall\'s bottom edge stands on the epoxy-sealed deck, bedded in thickened epoxy, with a fillet inside (the deck is the box floor) and a small bead outside' }] : [];
-  const wallNote = (what: string, len: number) => `D-118: solid oak ${frac(wt)}" thick, ${frac(wallH)}" tall and ${frac(len)}" long (the box's outside ${what}), the grain running along the wall; planed from 4/4. The box joints are cut in both ends (${fg.n} fingers and slots of ${frac(fg.w)}" up the ${frac(wallH)}" height, counted from the bottom edge). Its top edge is the gasket seat: plane it flat and square, and break only the outside top corner (1/16").`;
+  const wallNote = (what: string, len: number) => `D-118: solid oak ${frac(wt)}" thick, ${frac(wallH)}" tall and ${frac(len)}" long once its fingers are sanded flush (the box's outside ${what}; cut it ${frac(len + 2 * FINGER_PROUD_IN)} long), the grain running along the wall; planed from 4/4. The box joints are cut in both ends (${fg.n} fingers and slots of ${frac(fg.w)}" up the ${frac(wallH)}" height, counted from the bottom edge). Its top edge is the gasket seat: plane it flat and square, and break only the outside top corner (1/16").`;
   for (const [tag, y] of [['L', hw - wt / 2], ['R', -(hw - wt / 2)]] as const) {
     parts.push(box(ctx, { ...common, id: `storage-side-${tag}`, partNo: 'storage-side', name: `Storage box side ${tag}`, mat: 'oak', grain: 'x', fab: 'table-saw',
       ...span([x0, x1], [y - wt / 2, y + wt / 2], [zBot, zWallTop]),
-      stock: { t: wt, w: wallH, l: x1 - x0 },
+      stock: { t: wt, w: wallH, l: x1 - x0 + 2 * FINGER_PROUD_IN }, // the fingers stand proud at both ends and are sanded flush
       joints: [boxJoint('storage-end-aft', true), boxJoint('storage-end-fore', true), ...deckJoint()],
       notes: wallNote('length', x1 - x0) }));
   }
   for (const [tag, xa, xb] of [['aft', x0, x0 + wt], ['fore', x1 - wt, x1]] as const) {
     parts.push(box(ctx, { ...common, id: `storage-end-${tag}`, partNo: 'storage-end', name: `Storage box ${tag} end`, mat: 'oak', grain: 'y', fab: 'table-saw',
       ...span([xa, xb], [-(hw - wt), hw - wt], [zBot, zWallTop]),
-      stock: { t: wt, w: wallH, l: 2 * hw },
+      stock: { t: wt, w: wallH, l: 2 * hw + 2 * FINGER_PROUD_IN },
       joints: [boxJoint('storage-side-L', false), boxJoint('storage-side-R', false), ...deckJoint()],
       notes: wallNote('width', 2 * hw) }));
   }
@@ -452,8 +454,9 @@ export function buildStorage(ctx: Ctx): Part[] {
   const gasketSpec = { ...common, mat: 'fixed', kind: 'purchased', material: 'EPDM bulb seal', fab: 'buy', group: 'storage', step: STEP.finish,
     sourcing: { vendor: 'McMaster-Carr (EPDM bulb gasket, adhesive back)', costUsd: 12 } } as const;
   for (const [tag, y] of [['L', hw - wt / 2], ['R', -(hw - wt / 2)]] as const) {
+    const yG = Math.sign(y) * (hw - wt + gw / 2); // flush with the wall's inside edge, so the strips meet the aft one at the corners
     parts.push(box(ctx, { ...gasketSpec, id: `storage-gasket-side-${tag}`, partNo: 'storage-gasket-side', name: `Lid gasket side ${tag}`,
-      massLb: GASKET_LB_PER_IN * (lidX1 - lidX0), ...span([lidX0, lidX1], [y - gw / 2, y + gw / 2], gz), notes: `A ${frac(gw)}" wide strip centered on the oak wall top (D-118). Compresses 25% under the frame; no gap at the corners (continuous strip, spliced at a corner).` }));
+      massLb: GASKET_LB_PER_IN * (lidX1 - lidX0), ...span([lidX0, lidX1], [yG - gw / 2, yG + gw / 2], gz), notes: `A ${frac(gw)}" wide strip (no wider) on the oak wall top, flush with its inside edge (D-118). Compresses 25% under the frame; no gap at the corners (continuous strip, spliced at a corner).` }));
   }
   parts.push(box(ctx, { ...gasketSpec, id: 'storage-gasket-end-aft', partNo: 'storage-gasket-end', name: 'Lid gasket aft end',
     massLb: GASKET_LB_PER_IN * 2 * yIn, ...span([lidX0, lidX0 + gw], [-yIn, yIn], gz),

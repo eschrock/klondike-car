@@ -47,7 +47,7 @@ import { oakBoardFeet, type OakPlan } from './nesting';
 import { brakeOf, partDrawings, SCREW_CLEAR, SCREW_PILOT, type DrawingFeature, type PartDrawingSheet } from './part-drawings';
 import { finalFrac, fractionText, nearest32, nearestTo, roughFrac } from './units';
 import { GRIP_BOLT_ROWS_IN, INSERT_DRILL_IN, latchGeometry, PIN_R_IN } from '../model/seat';
-import { BOX_FILLET_IN, lidOpenAngleDeg, storageGeometry } from '../model/storage';
+import { BOX_FILLET_IN, FINGER_PROUD_IN, lidOpenAngleDeg, storageGeometry } from '../model/storage';
 import { STOP_EYE_ABOVE_DECK_IN } from '../model/brake-layout';
 import { chainKeeper } from '../model/chain-keeper';
 import { verifyChecklist, verifyGroups } from './verify';
@@ -3021,7 +3021,7 @@ const TEMPLATES_2: Template[] = [
       const partTop = g.fingers.top < g.fingers.w - 1e-6;
       return {
         goal: 'Build the storage box: four oak walls box-jointed at the corners, glued up square, bedded on the deck; then the turn-button blocks.',
-        plan: 'Day 1: cut the walls to size, cut the box joints and glue the box up on the bench. Day 2: sand the joints flush and bed the box on the deck. Day 3: the fillets, the box ties and the turn-button blocks.',
+        plan: 'Day 1: cut the walls to size, cut the box joints and glue the box up on the bench. Day 2: sand the joints flush and seal the box. Day 3: bed it on the deck. Day 4: the fillets, the box ties and the turn-button blocks.',
         items: [
           ...(sb && eb ? [I('Before you cut the walls: measure the hull where the box goes.', [
             ribIn ? `Across the hull between the box ribs' inner faces, and between the rear ribs': ${fin(2 * (ribIn.yIn - c.p.sideRibDepthIn))} by design. The box is ${fin(2 * sb.max[1])} wide outside, so each lane is ${fin(ribIn.yIn - c.p.sideRibDepthIn - sb.max[1])}: the box ties are planed to the lane you get.` : false,
@@ -3031,13 +3031,13 @@ const TEMPLATES_2: Template[] = [
           ...(walls.length ? [I(`Cut the four walls to size from their panels: ${tl(walls)}.`, [
             `The panels were edge-glued and planed to ${wt} in the first step, the grain running along each wall (a board wide enough for a whole wall needs no glue-up).`,
             `Joint one long edge straight: it is the bottom edge, and every finger is counted from it. Rip the other to ${fin(wallH)} tall exactly: ${g.fingers.n} fingers of ${fw}${partTop ? `, the top one ${fin(g.fingers.top)}` : ''}.`,
-            'Crosscut the sides to the box\'s outside length and the ends to its outside width (cut-list sizes): in a box joint every wall runs the full outside size, and its fingers fill the other wall\'s slots. Keep two crosscut offcuts for the test joint.',
+            sb ? `Crosscut the two sides to ${fin(sb.max[0] - sb.min[0] + 2 * FINGER_PROUD_IN)} and the two ends to ${fin(2 * sb.max[1] + 2 * FINGER_PROUD_IN)}: the box's outside size plus 1/16", because the fingers stand 1/32" proud at each end and are sanded flush. In a box joint every wall runs the full outside size, and its fingers fill the other wall's slots. Keep two crosscut offcuts for the test joint.` : false,
             'Mark each piece: the outside face, the bottom edge, and the corner it goes to (A to D round the box), so the joints go back where they were cut.',
           ], walls)] : []),
           I(`Cut the box joints: ${fw} fingers and slots, cut ${wt} deep plus 1/32" (the fingers stand 1/32" proud and are sanded flush).`, [
-            `The jig: a crosscut sled (or a plywood fence screwed to the miter gauge) with a fence at least ${fin(Math.ceil((wallH + 1) * 4) / 4)} tall, so a wall stands on end against it, and a sacrificial face where the dado cuts through, so the cut does not blow out.`,
+            `The jig: a crosscut sled (or a plywood fence screwed to the miter gauge) with a tall auxiliary fence, about 8", at least ${fin(Math.ceil((wallH + 2) * 4) / 4)} long beside the key. Each wall stands on its end against it (an end is ${fin(2 * (sb?.max[1] ?? g.hw))} tall standing up): clamp it to the fence for every cut. The fence face is sacrificial, so the dado exits into it and the slots do not tear out.`,
             `Set a dado stack ${fw} wide (check it: a ${fw} key fits the slot it cuts snugly) and ${wt} plus 1/32" high. Cut a slot in the fence, glue a ${fw} × ${fw} hardwood key in it, then move the fence so the gap between the key and the slot the blade cuts is exactly ${fw}, the key's own width.`,
-            'Test on the two offcuts first: the fingers slide together with hand pressure, no mallet. Too tight, move the key a hair away from the blade; too loose, a hair toward it.',
+            `Test on the two offcuts first, across their full ${fin(wallH)} height: the fingers slide together with hand pressure, no mallet, and the top finger comes out a full ${fw} (a short one or a sliver means the spacing is off, and the error adds up over ${g.fingers.n} cuts). Too tight, move the key a hair toward the blade; too loose, a hair away from it.`,
             sideIds.length ? I(`The sides first (${tl(sideIds)}): the bottom edge against the key, outside face toward the fence, cut a slot; step the slot over the key and cut again, to the top. Then turn the wall end for end, the bottom edge still against the key and the outside face still toward the fence, and cut its other end. The bottom of each side is a finger.`, [], sideIds) : false,
             endIds.length ? I(`Then the ends (${tl(endIds)}): for the first cut only, hold a ${fw} spacer (an offcut of the key) between the key and the end's bottom edge, so the first cut is a slot right at the edge. Then step along over the key as before, and turn it end for end for its other end, the same way. The bottom of each end is a slot.`, [], endIds) : false,
             ...((h) => (h ? [`Then drill the aft end's two ${holeText(h) ?? 'holes on its drawing'}: hold it to the transom and check they line up with the handle-socket screw holes; they clear the screw tips.`] : []))(feat(c, 'storage-end-aft', 'hole')),
@@ -3046,7 +3046,8 @@ const TEMPLATES_2: Template[] = [
             'The fingers seat fully, every corner, the bottom edges flush on the bench.',
             'Measure both diagonals: equal within 1/16". Leave the box on the bench; take it apart only to glue it.',
           ], walls),
-          I('Glue up the box on the bench, on plastic.', [
+          I('Glue up the box on the bench, on plastic, after a full dry run with the clamps set.', [
+            'Wipe every finger and slot with acetone first: oak is oily, and epoxy bonds best to a clean face.',
             `Epoxy thickened just enough not to run (glue card), brushed on every finger and slot face; seal the fingers' end grain in the same coat. Mix a small batch per corner: the ${4 * g.fingers.n} finger faces of a whole box outlast one pot.`,
             'Clamp across each corner with cauls that bear on the wall faces just clear of the proud fingers, so they press the walls home and not the finger ends.',
             'Square it: the diagonals equal, the bottom edges flat on the bench. Wipe the squeeze-out inside now, while it is soft.',
@@ -3054,6 +3055,10 @@ const TEMPLATES_2: Template[] = [
           I('Once it has cured: sand the proud fingers flush, outside and inside, then plane or sand the wall tops flat all round: they are the gasket seat.', [
             'Lay a straightedge across the top on all four walls: no rock, no gap over 1/32".',
             'Break the outside top corner 1/16" only; leave the inside top corner square for the gasket.',
+          ], walls),
+          I('Seal the box with one coat of epoxy, inside and out, before it goes on the deck: the walls, the sanded finger ends and the wall tops (the gasket seat).', [
+            dyeFirst(c, 'the outside faces', 'the inside and the glue faces'),
+            'Keep the bottom edges bare, and the spots on the side walls where the box ties go (1" wide, centered on each rib): they are glue faces. Scuff the coat where anything is glued to it later.',
           ], walls),
           // A drain through the deck was drilled and sealed with the hull inverted (the dry-fit step); only a raised box's own floor panel is drilled here.
           ...(drains?.box && drains.box.host !== 'deck' ? [I(`Before the box goes on, drill the ${drains.box.count} box drain holes through the floor panel of the box: ${dia}, straight down.`, [
@@ -3063,7 +3068,9 @@ const TEMPLATES_2: Template[] = [
           ], [drains.box.host])] : []),
           I('Bed the box on the sealed deck at its place: the deck is the floor.', [
             where,
+            'Check the deck is flat where the walls stand: a straightedge on it shows no gap over 1/32" (the box is rigid and does not follow a hump).',
             'Scuff the deck under the walls (80 grit), lay a bead of thickened epoxy where they stand, set the box down and check its place again. Wipe the squeeze-out outside into a small bead.',
+            'Weight it while the epoxy cures (sandbags on a board across the top), and check it has not slid off its marks.',
             isStandard(c.p) ? `Fair the floor inside the box now, before the fillets: epoxy thickened with ${EPOXY_SYSTEM.thickener} (or ${EPOXY_SYSTEM.colorMatch}, which sands easier).` : 'Fair the floor inside the box now, before the fillets: microballoon-thickened epoxy (the low-density filler in the parts list).',
             drains?.box ? `Fall about 1/8" toward each aft drain hole (sealed in [[step:under-holes]]${drains.box.xs.length ? `, ${list(drains.box.xs)} forward of the transom's outer face, ${list(drains.box.offCenter)} either side of the centerline` : ''}); keep the holes open.` : 'Fall about 1/8" toward each aft drain; the drain nipples go in at the final fit.',
             `Then a ${fin(BOX_FILLET_IN)} epoxy fillet along the foot of every wall inside. The corners need no fillet or tape: the box joints hold them.`,

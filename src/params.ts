@@ -670,7 +670,7 @@ const defs = {
   storageWallThickIn: {
     label: 'Storage box wall thickness (solid oak)', group: 'body', unit: 'in',
     default: 0.375, min: 0.25, max: 0.75, step: 0.125, status: 'assumed', ref: 'D-118',
-    note: 'D-118 (Eric, 2026-12-13): the four box walls are solid oak, box-jointed at the corners, grain along each wall, planed from 4/4. 3/8 in is the lightest choice; 1/2 in is about 1 lb heavier for the box. The outside of the box stays put (the box-tie spacers do not change), so a thicker wall makes the inside smaller and the box taller to keep its volume. The gasket seals on the oak wall top: no coaming.',
+    note: 'D-118 (Eric, 2026-12-13): the four box walls are solid oak, box-jointed at the corners, grain along each wall, planed from 4/4. 3/8 in is the lightest workable choice (it leaves a 1/4 in gasket seat on the aft wall, where the lid is set in 1/8 in); 1/2 in is about 1.8 lb heavier and leaves the seat-stowage row marginal. The outside of the box stays put (the box-tie spacers do not change), so a thicker wall makes the inside smaller and the box taller to keep its volume. The gasket seals on the oak wall top: no coaming.',
   },
   storageBoxJointFingerIn: {
     label: 'Storage box joint finger width', group: 'body', unit: 'in',
