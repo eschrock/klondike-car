@@ -11,7 +11,7 @@ import { obbOverlap, partOBB, partsOverlap, transformPoint, worldAABB } from './
 import { liftSlot } from './body';
 import { makeCtx } from './build-utils';
 import { REAR_LAMP_CLIP } from './lighting';
-import { ESSENTIALS, packEssentials, storageInterior, interiorOf, storageGeometry, lidOpenAngleDeg, type StorageGeometry } from './storage';
+import { ESSENTIALS, packEssentials, storageInterior, interiorOf, FINGER_PROUD_IN, storageGeometry, lidOpenAngleDeg, type StorageGeometry } from './storage';
 import { sideRibStations } from './side-ribs';
 import { seatBackSupport, frameJoint } from './seat';
 import { DOMINOS } from './joinery';
@@ -180,9 +180,9 @@ describe('storage box', () => {
       expect(w.joints!.filter((j) => /^box joint/.test(j.size ?? '')).length, id).toBe(2);
       expect(w.stock!.t).toBeCloseTo(defaults.storageWallThickIn, 9);
     }
-    // Each end is listed at the box's full outside width (its fingers run through the sides).
-    expect(byId.get('storage-end-aft')!.stock!.l).toBeCloseTo(2 * g.hw, 9);
-    expect(byId.get('storage-side-L')!.stock!.l).toBeCloseTo(g.x1 - g.x0, 9);
+    // Each wall is cut to the box's full outside size plus the proud fingers at both ends (sanded flush after the glue-up).
+    expect(byId.get('storage-end-aft')!.stock!.l).toBeCloseTo(2 * g.hw + 2 * FINGER_PROUD_IN, 9);
+    expect(byId.get('storage-side-L')!.stock!.l).toBeCloseTo(g.x1 - g.x0 + 2 * FINGER_PROUD_IN, 9);
   });
   it('interior by hand: a 15" × 27" box on its deck, 1/4" oak walls, 1" × 1/2" lid frame, 1/8" gasket', () => {
     // lx = 15 − 2·0.25 = 14.5, w = 27 − 0.5 = 26.5, h = 14.375 − 9 = 5.375 (floor = deck, no floor panel): base 14.5 × 26.5 × 5.375 = 2,065.34375 in³.

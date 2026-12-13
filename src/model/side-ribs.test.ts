@@ -23,11 +23,11 @@ const ours = (x: Part) => /^(side-rib|box-tie|lash-)/.test(x.id);
 
 describe('stations (D-76)', () => {
   const st = sideRibStations(p, L);
-  it('box rib 4 in behind the box fore end (x = 3.0, under the sign\'s front knobs), mid rib on joist 5 (27.6), bow post on the king beam (44), rear rib 3.25 in ahead of the box aft end (x = -5.5)', () => {
+  it('box rib 4 in behind the box fore end (x = 2.8, under the sign\'s front knobs), mid rib on joist 5 (27.6), bow post on the king beam (44), rear rib 3.25 in ahead of the box aft end (x = -5.5)', () => {
     expect(st.map((s) => s.kind)).toEqual(['box', 'knee', 'knee', 'box']);
     expect(st.map((s) => s.n)).toEqual([1, 2, 3, 4]);
     expect(st[0].x).toBeCloseTo(storageGeometry(p, L).x1 - 4, 9);
-    expect(st[0].x).toBeCloseTo(2.96, 1); // D-85
+    expect(st[0].x).toBeCloseTo(2.83, 1); // D-118: 2.83 (the box fore end moved aft 0.13 in); D-85: 2.96
     expect(st[3].x).toBeCloseTo(storageGeometry(p, L).x0 + 3.25, 9);
     expect(st[3].x).toBeCloseTo(-5.5, 1);
     expect(st[1].member).toBe('joist-5');
