@@ -751,7 +751,7 @@ const defs = {
   sideRibBoxInsetIn: {
     label: 'Box rib station (behind the storage box fore end)', group: 'body', unit: 'in',
     default: 4, min: 0.75, max: 6.5, step: 0.05, status: 'assumed', ref: 'D-76, D-85',
-    note: 'D-76, D-85: the box rib (E1) stands this far behind the outer face of the storage box\'s fore end, beside the box (study option D), and an oak spacer ties it to the box side, so the box is its base. D-85: 4 in (x = 3.0; it was 1.4 in, x = 5.6) puts it under the front pair of the sign\'s knobs, so the sign screws into this rib and the sign backing strips are gone. Farther back is softer between it and the mid rib (the 50 lbf push is 0.100 in at 1.4 in and 0.124 at 4 in; the limit is 0.125), and nearer the sign\'s forward end its outside bolt washers (1-1/8 in under the sheer at the lowest) would foul the sign\'s top edge (see signEndMinXIn).',
+    note: 'D-76, D-85: the box rib (E1) stands this far behind the outer face of the storage box\'s fore end, beside the box (study option D), and an oak spacer ties it to the box side, so the box is its base. D-85: 4 in (x = 3.0; it was 1.4 in, x = 5.6). Farther back is softer between it and the mid rib (the 50 lbf push is 0.100 in at 1.4 in and 0.124 at 4 in; the limit is 0.125), and nearer the sign\'s forward end its outside bolt washers (1-1/8 in under the sheer at the lowest) would foul the sign\'s top edge (see signEndMinXIn).',
   },
   sideRibRearInsetIn: {
     label: 'Rear rib station (ahead of the storage box aft end)', group: 'body', unit: 'in',
@@ -861,7 +861,7 @@ const defs = {
   seatBackInsertLenIn: {
     label: 'Seat-back hinge insert length (#10-32)', group: 'seat', unit: 'in',
     default: 0.512, min: 0.25, max: 0.787, step: 0.001, status: 'assumed', ref: 'D-62, D-85',
-    note: 'Eric 2026-10-24, build book review: the hinge inserts are the same bought insert as the sign knobs (Bolt Depot #23869, flush-mount #10-32, 0.512 in; signInsertLenIn), so they are one BOM line. The blind hole is this plus 1/16 in, rounded up to 1/32 in (19/32 in), from the front face through the panel into the oak insert pad on the back face (seatBackInsertPadThickIn); the hinge screw is the insert plus the leaf rounded DOWN to 1/8 in (1/2 in), so it cannot bottom. Keep it equal to signInsertLenIn; measure the real insert and set both.',
+    note: 'Eric 2026-10-24, build book review: the hinge inserts are a bought flush-mount #10-32 insert (Bolt Depot #23869, 0.512 in). The blind hole is this plus 1/16 in, rounded up to 1/32 in (19/32 in), from the front face through the panel into the oak insert pad on the back face (seatBackInsertPadThickIn); the hinge screw is the insert plus the leaf rounded DOWN to 1/8 in (1/2 in), so it cannot bottom. Measure the real insert and set it here.',
   },
   seatBackInsertPadThickIn: {
     label: 'Seat-back insert pad thickness (oak, on the back face)', group: 'seat', unit: 'in',

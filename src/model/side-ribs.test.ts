@@ -23,7 +23,7 @@ const ours = (x: Part) => /^(side-rib|box-tie|lash-)/.test(x.id);
 
 describe('stations (D-76)', () => {
   const st = sideRibStations(p, L);
-  it('box rib 4 in behind the box fore end (x = 2.8, under the sign\'s front knobs), mid rib on joist 5 (27.6), bow post on the king beam (44), rear rib 3.75 in ahead of the box aft end (x = -5.0)', () => {
+  it('box rib 4 in behind the box fore end (x = 2.8), mid rib on joist 5 (27.6), bow post on the king beam (44), rear rib 3.75 in ahead of the box aft end (x = -5.0)', () => {
     expect(st.map((s) => s.kind)).toEqual(['box', 'knee', 'knee', 'box']);
     expect(st.map((s) => s.n)).toEqual([1, 2, 3, 4]);
     expect(st[0].x).toBeCloseTo(storageGeometry(p, L).x1 - 4, 9);

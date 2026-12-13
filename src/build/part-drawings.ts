@@ -673,8 +673,6 @@ function analyze(part: Part, parts: Part[], p: Params): Analysis | null {
       if (dm) blind = num(dm[1]);
     }
     if (role === 'insert') { const il = new RegExp(String.raw`[×x]\s*${NUM}"?\s*(?:(?:316|18-8 \(304\)|zinc-plated)\s+)?(?:stainless\s+)?threaded insert`).exec(r.text); if (il) blind = num(il[1]) + 0.0625; }
-    // A sign-knob insert whose mouth is at the web's inside face (D-85): the hole starts in the band-strip filler, so the rib itself is bored only the rest of the way.
-    if (role === 'insert') { const ir = new RegExp(String.raw`${NUM}"?\s*(?:in\s*)?deep in the rib behind the filler`).exec(r.text); if (ir && /^side-rib-/.test(part.id)) blind = num(ir[1]); }
     if (role === 'eye') depthWords = "as deep as the screw eye's thread";
     // The rib knees' screw pilots are drilled straight up through the member and the deck at the wheel fit (so the deck shows them), not blind.
     if (j.type === 'screw' && role === 'pilot' && /^side-rib-knee-/.test(r.to)) { blind = undefined; depthWords = 'through, drilled up through the member and the deck at the wheel fit'; }
