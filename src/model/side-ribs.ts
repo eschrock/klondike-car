@@ -52,7 +52,7 @@ const KNEE_CBORE_DIA_IN = 0.375;
 export type RibKind = 'box' | 'knee';
 
 export interface RibStation {
-  /** 1 = box rib (E1), 2 = mid rib (E2), 3 = bow post (E3), 4 = rear rib (E0, D-85: beside the flag tube, behind the sign's rear knobs). */
+  /** 1 = box rib (E1), 2 = mid rib (E2), 3 = bow post (E3), 4 = rear rib (E0, D-85: beside the flag tube). */
   n: 1 | 2 | 3 | 4;
   kind: RibKind;
   x: number;
