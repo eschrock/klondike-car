@@ -2913,7 +2913,12 @@ const TEMPLATES_2: Template[] = [
       const gripIds = c.parts.filter((x) => /^seat-grip-[LR]$/.test(x.id)).map((x) => x.id);
       const gripBack = c.parts.filter((x) => /^seat-grip-(backing|cap)/.test(x.id)).map((x) => x.id);
       const lashBit = `${fractionText(Math.round((LASH_BOLT_DIA_IN + 1 / 64) * 64) / 64, 64)}"`;
-      const gripPlace = c.by('seat-grip-L') ? (() => { const b = worldAABB(c.by('seat-grip-L')!); return { from: near16(b.min[0] - L.xRear), to: near16(b.max[0] - L.xRear) }; })() : undefined;
+      // The board's ends from its own outline (its ends are vertical), not its bounding box: the tilted board's box runs past both ends.
+      const gripPlace = c.by('seat-grip-L') ? (() => {
+        const b = c.by('seat-grip-L')!;
+        const xs = b.geometry.type === 'extrusion' ? b.geometry.outline.map((q) => transformPoint(b.transform, [q[0], q[1], 0])[0]) : [worldAABB(b).min[0], worldAABB(b).max[0]];
+        return { from: near16(Math.min(...xs) - L.xRear), to: near16(Math.max(...xs) - L.xRear) };
+      })() : undefined;
       // The grab board's and the strip's heights, and the screws, from the model (the strip is centered on the two rows of holes).
       const gripBoard = c.by('seat-grip-L'), gripStrip = c.by('seat-grip-backing-L');
       const gripM = /^(1\/4" × [\d/-]+)"? (.*?cap screws)/.exec(gripBoard?.joints?.find((q) => q.type === 'bolt')?.size ?? '');

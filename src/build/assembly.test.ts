@@ -1660,3 +1660,20 @@ describe('D-94: every shop-cut part is cut to its final size in exactly one step
     expect(stepText('mill')).toMatch(/Rear transom and bow bulkhead: planed to thickness, but left at the rough size: they are cut to the hull at step \d+/);
   });
 });
+
+describe('the grab board place (D-84)', () => {
+  it('is the board\'s own ends, 8 in along the sloping gunwale (about 7-7/8 in along the sled), not its tilted bounding box', () => {
+    const p = defaultParams();
+    const parts = buildModel(p);
+    const L = computeLayout(p);
+    const txt = flattenInstr(assemblySteps(parts, p).find((s) => s.id === 'side-holes')!.items, parts).join('\n');
+    const m = /Each board laps the inner face of the inner gunwale band, from ([\d-/]+)" to ([\d-/]+)" from the transom/.exec(txt);
+    expect(m).not.toBeNull();
+    const num = (t: string) => t.split('-').reduce((a, w) => a + (w.includes('/') ? Number(w.split('/')[0]) / Number(w.split('/')[1]) : Number(w)), 0);
+    const len = num(m![2]) - num(m![1]);
+    expect(len).toBeGreaterThan(p.grabBoardLengthIn * Math.cos((12 * Math.PI) / 180) - 1 / 16);
+    expect(len).toBeLessThanOrEqual(p.grabBoardLengthIn + 1 / 16);
+    // the hole center (5-1/2 in ahead of the H-point) is in the middle of the board
+    expect((num(m![1]) + num(m![2])) / 2).toBeCloseTo(p.seatXIn + p.grabHoleAheadOfHpointIn - L.xRear, 0);
+  });
+});
