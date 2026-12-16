@@ -222,7 +222,7 @@ describe('bom', () => {
     expect(qtyOf(f, /Button plug 5\/8"/)).toBe(4);
     expect(qtyOf(f, /Nylon washer for 1\/4"/)).toBe(4);
     expect(qtyOf(f, /wood screw #6 x 1\/2"/)).toBe(0); // the lid battens use the standard #8 x 5/8 now (D-72: three wood-screw sizes, no fourth)
-    expect(qtyOf(f, /wood screw #8 x 5\/8"/)).toBe(6 + 6); // the hardware-into-thin-stock screws: the two lid hinges, 3 into the lid frame and 3 into the fixed strip each (D-89: no lid stay; the battens are glued, no screws; turn-buttons, no latches)
+    expect(qtyOf(f, /wood screw #8 x 5\/8"/)).toBe(6 + 6 + 4 + 4); // the hardware-into-thin-stock screws: the two lid hinges, 3 into the lid frame and 3 into the fixed strip each (D-89: no lid stay; the battens are glued, no screws); D-119: + the two sash locks, 2 screws each into the aft rim, and their two keepers, 2 screws each into the lock blocks (the sash locks replace the turn-buttons)
     expect(qtyOf(c, /^hook-and-loop$/)).toBeGreaterThanOrEqual(1);
     expect(qtyOf(c, /^edge-banding$/)).toBeGreaterThanOrEqual(1);
     expect(qtyOf(c, /^sealant$/)).toBeGreaterThanOrEqual(1);
@@ -620,9 +620,9 @@ describe('price research applied (2026-10-12)', () => {
 
   it('prices the screws, washers and nuts by the piece where Bolt Depot sells them singly and cheaper than the bag, and the Dominos by their packs', () => {
     const s8 = line('316 wood screw #8 x 1-1/4"');
-    expect([s8.qty, s8.unitUsd, s8.packQty]).toEqual([33, 0.53, undefined]); // D-72: every general-purpose screw is the #8 x 1-1/4 (17 before; D-89: +2 the lid turn-button pivots, -6 the lid hinges now take #8 x 5/8 into the fixed strip); 33 x 0.53 = 17.49 is under the $33.95 bag of 100
-    expect(s8.extUsd).toBeCloseTo(33 * 0.53, 2);
-    // D-77: the two brake pivot straps take 4 PAN-HEAD #8 x 1-1/4 each, a line of their own (the flat-head line stays 33); priced as the flat-head screw until quoted
+    expect([s8.qty, s8.unitUsd, s8.packQty]).toEqual([31, 0.53, undefined]); // D-119: -2, the turn-button pivot screws are gone (the sash locks take #8 x 5/8); D-72: every general-purpose screw is the #8 x 1-1/4 (17 before; D-89: +2 the lid turn-button pivots, -6 the lid hinges now take #8 x 5/8 into the fixed strip); 33 x 0.53 = 17.49 is under the $33.95 bag of 100
+    expect(s8.extUsd).toBeCloseTo(31 * 0.53, 2); // D-119: 31 x 0.53 = 16.43
+    // D-77: the two brake pivot straps take 4 PAN-HEAD #8 x 1-1/4 each, a line of their own (the flat-head line stays 31, D-119); priced as the flat-head screw until quoted
     const pan = line('316 pan-head wood screw #8 x 1-1/4"');
     expect([pan.qty, pan.unitUsd]).toEqual([12, 0.53]); // D-114: +4, the two pin keepers' screws // 316 pan-head wood screws: still the flat-head price, not found
     expect(pan.basis).toBe('estimate');

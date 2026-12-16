@@ -135,7 +135,9 @@ describe('storage lid frame', () => {
       const a = toModel(side.transform, j.at![0]);
       const x0 = Math.min(...parts.filter((q) => /^storage-rim-/.test(q.id)).map((q) => toModel(q.transform, [-(q.geometry as { size: Vec3 }).size[0] / 2, 0, 0])[0]));
       const endDist = Math.min(Math.abs(a[0] - x0), Math.abs(a[0] - (x0 + (side.geometry as { size: Vec3 }).size[0])));
-      expect(endDist).toBeCloseTo(p.storageLidRimWidthIn / 2, 6);
+      // D-119: the aft rail is wider than the others, so the aft tenon sits at its half width.
+      const aft = Math.abs(a[0] - x0) < Math.abs(a[0] - (x0 + (side.geometry as { size: Vec3 }).size[0]));
+      expect(endDist).toBeCloseTo((aft ? Math.max(p.storageLidRimWidthIn, p.storageLidAftRailWidthIn) : p.storageLidRimWidthIn) / 2, 6);
     }
   });
 });

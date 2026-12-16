@@ -854,7 +854,7 @@ describe('readability round 2 (steps)', () => {
       expect(fb).toMatch(/Clamp-plate bolts, 4 plates:[^\n]*1-1\/4", 6-3\/4", 20-3\/4" and 26-1\/4" from the left end/);
       expect(fb).toMatch(/Eye-bolt holes[^\n]*5-3\/4" and 21-3\/4" from the left end/);
       expect(fb).toMatch(/pilots, both pads:[^\n]*4" and 23-1\/2" from the left end/);
-      expect(text('storage-lid')).toMatch(/Centers 3-15\/32", 6-5\/32" and 8-7\/8" from the rear end of the frame[^\n]*butted to them/); // D-118: the lid moved with the oak box (3-1/2", 6-7/32" and 8-31/32" before); (2026-10-24: D-96/97/98) unchanged on the sheets as bought; the battens butt the frame sides (no dados); D-89: the shorter lid behind the fixed strip
+      expect(text('storage-lid')).toMatch(/Centers 3-27\/32", 6-13\/32" and 9" from the rear end of the frame[^\n]*butted to them/); // D-119: the 1-1/4" aft rail moves the battens forward (3-15/32", 6-5/32" and 8-7/8" before); D-118: the lid moved with the oak box (3-1/2", 6-7/32" and 8-31/32" before); (2026-10-24: D-96/97/98) unchanged on the sheets as bought; the battens butt the frame sides (no dados); D-89: the shorter lid behind the fixed strip
       expect(text('transom')).toMatch(/Both sockets: centered 9-3\/8" either side of the centerline/);
     });
 

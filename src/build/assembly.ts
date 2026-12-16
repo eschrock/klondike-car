@@ -47,7 +47,7 @@ import { oakBoardFeet, type OakPlan } from './nesting';
 import { brakeOf, partDrawings, SCREW_CLEAR, SCREW_PILOT, type DrawingFeature, type PartDrawingSheet } from './part-drawings';
 import { finalFrac, fractionText, nearest32, nearestTo, roughFrac } from './units';
 import { GRIP_BOLT_ROWS_IN, INSERT_DRILL_IN, latchGeometry, PIN_R_IN } from '../model/seat';
-import { BOX_FILLET_IN, FINGER_PROUD_IN, lidOpenAngleDeg, storageGeometry } from '../model/storage';
+import { BOX_FILLET_IN, FINGER_PROUD_IN, lidOpenAngleDeg, SASH_LOCK, storageGeometry } from '../model/storage';
 import { STOP_EYE_ABOVE_DECK_IN } from '../model/brake-layout';
 import { chainKeeper } from '../model/chain-keeper';
 import { verifyChecklist, verifyGroups } from './verify';
@@ -2997,10 +2997,10 @@ const TEMPLATES_2: Template[] = [
   },
   {
     id: 'storage-box',
-    title: 'Storage box: box-jointed oak walls, turn-button blocks',
+    title: 'Storage box: box-jointed oak walls, sash-lock blocks',
     kind: 'build',
     steps: [STEP.seatStorage],
-    match: /^(storage-(side|end|turn-block)-|box-tie-)/,
+    match: /^(storage-(side|end|lock-block)-|box-tie-)/,
     // D-94: the walls are cut to final here, once the box ribs that flank the box are in (the stock can be milled early).
     cuts: /^storage-(side|end)-/,
     cutAfter: 'side-ribs',
@@ -3011,10 +3011,10 @@ const TEMPLATES_2: Template[] = [
     build: (c) => {
       const walls = c.mine.filter((x) => /^storage-(side|end)-/.test(x.id)).map((x) => x.id);
       const sideIds = walls.filter((id) => /side/.test(id)), endIds = walls.filter((id) => /end/.test(id));
-      const lb = c.mine.filter((x) => /turn-block/.test(x.id)).map((x) => x.id);
+      const lb = c.mine.filter((x) => /lock-block/.test(x.id)).map((x) => x.id);
       const drains = drainHoles(c.parts, c.p);
       const dia = drains?.box ? fin(drains.box.diaIn) : fin(c.p.storageDrainDiaIn);
-      // Where the box goes, from the model: the aft wall off the transom, the side walls off the box ribs, the outside size; the turn-button blocks from their own bounds.
+      // Where the box goes, from the model: the aft wall off the transom, the side walls off the box ribs, the outside size; the sash-lock blocks from their own bounds.
       const Lb = computeLayout(c.p);
       const g = storageGeometry(c.p, Lb);
       const fw = fin(g.fingers.w), wt = fin(g.wt), wallH = g.zWallTop - g.zBot;
@@ -3022,16 +3022,16 @@ const TEMPLATES_2: Template[] = [
       const sb = sideW ? worldAABB(sideW) : null, eb = endW ? worldAABB(endW) : null;
       const ribIn = sideRibStations(c.p, Lb).find((st) => st.kind === 'box');
       const where = sb && eb ? `Where it goes: the aft wall ${fin(eb.min[0] - Lb.xRear)} forward of the transom's outer face, each side wall ${fin(ribIn ? ribIn.yIn - c.p.sideRibDepthIn - sb.max[1] : 0)} inboard of the box ribs' inner faces, centered on the sled. Outside it is ${fin(sb.max[0] - sb.min[0])} long, ${fin(2 * sb.max[1])} wide and ${fin(sb.max[2] - sb.min[2])} tall.` : false;
-      const lbB = c.by('storage-turn-block-L') ? worldAABB(c.by('storage-turn-block-L')!) : null;
+      const lbB = c.by('storage-lock-block-L') ? worldAABB(c.by('storage-lock-block-L')!) : null;
       const partTop = g.fingers.top < g.fingers.w - 1e-6;
       return {
-        goal: 'Build the storage box: four oak walls box-jointed at the corners, glued up square, bedded on the deck; then the turn-button blocks.',
-        plan: 'Day 1: cut the walls to size, cut the box joints and glue the box up on the bench. Day 2: sand the joints flush and seal the box. Day 3: bed it on the deck. Day 4: the fillets, the box ties and the turn-button blocks.',
+        goal: 'Build the storage box: four oak walls box-jointed at the corners, glued up square, bedded on the deck; then the sash-lock blocks.',
+        plan: 'Day 1: cut the walls to size, cut the box joints and glue the box up on the bench. Day 2: sand the joints flush and seal the box. Day 3: bed it on the deck. Day 4: the fillets, the box ties and the sash-lock blocks.',
         items: [
           ...(sb && eb ? [I('Before you cut the walls: measure the hull where the box goes.', [
             ribIn ? `Across the hull between the box ribs' inner faces, and between the rear ribs': ${fin(2 * (ribIn.yIn - c.p.sideRibDepthIn))} by design. The box is ${fin(2 * sb.max[1])} wide outside, so each lane is ${fin(ribIn.yIn - c.p.sideRibDepthIn - sb.max[1])}: the box ties are planed to the lane you get.` : false,
             ribIn ? 'A lane under 1/2" or over 1" means a rib or a side is off: find out why before the walls are cut.' : false,
-            `From the transom's outer face to where the aft wall goes: ${fin(eb.min[0] - Lb.xRear)} (the transom${c.by('transom-rear') ? `, ${thick(c.by('transom-rear')!.stock?.t ?? 0.5)},` : ''} then the lane the turn-button blocks fill), within 1/16".`,
+            `From the transom's outer face to where the aft wall goes: ${fin(eb.min[0] - Lb.xRear)} (the transom${c.by('transom-rear') ? `, ${thick(c.by('transom-rear')!.stock?.t ?? 0.5)},` : ''} then the lane the sash-lock blocks fill), within 1/16".`,
           ])] : []),
           ...(walls.length ? [I(`Cut the four walls to size from their panels: ${tl(walls)}.`, [
             `The panels were edge-glued and planed to ${wt} in the first step, the grain running along each wall (a board wide enough for a whole wall needs no glue-up).`,
@@ -3092,7 +3092,7 @@ const TEMPLATES_2: Template[] = [
               'Its top stands 1/8" below the top of the box wall, so the lid frame never touches it.',
             ]);
           })()] : []),
-          ...(lb.length ? [I(`Glue the turn-button blocks to the inside face of the transom with thickened epoxy, grain across the sled (the pivot screw then bites side grain): ${tl(lb)}.`, [I('Cut each to fill the lane between the transom and the aft wall as built.', [], lb), lbB ? `Each fills the ${fin(lbB.max[0] - lbB.min[0])} lane between the transom and the box's aft wall, ${fin(lbB.max[1] - lbB.min[1])} wide across the sled, centered ${fin((lbB.min[1] + lbB.max[1]) / 2)} either side of the centerline, ${fin(lbB.max[2] - lbB.min[2])} tall with its bottom ${fin(lbB.min[2] - Lb.deckTop)} above the deck, its top ${fin(lbB.max[2] - g.zWallTop)} above the wall top: level with the lid top, so the turn-button pivots on it (final fit).` : false])] : []),
+          ...(lb.length ? [I(`Glue the sash-lock blocks to the inside face of the transom with thickened epoxy, grain across the sled: ${tl(lb)}.`, [I('Cut each to fill the lane between the transom and the aft wall as built.', [], lb), lbB ? `Each fills the ${fin(lbB.max[0] - lbB.min[0])} lane between the transom and the box's aft wall, ${fin(lbB.max[1] - lbB.min[1])} wide across the sled, centered ${fin((lbB.min[1] + lbB.max[1]) / 2)} either side of the centerline, ${fin(lbB.max[2] - lbB.min[2])} tall with its bottom ${fin(lbB.min[2] - Lb.deckTop)} above the deck, its top ${fin(lbB.max[2] - g.zWallTop)} above the wall top: level with the lid top (the top of the fixed strip), so the lock's keeper on it meets the lock body on the lid (final fit). If anything, glue it a hair high: its top is planed level with the lid top as built when the locks go on (final fit).` : false])] : []),
         ],
         checks: ['Box square (diagonals within 1/16"), every finger seated and sanded flush', 'Wall tops flat across all four walls (gasket seat)', 'Fillet continuous along the foot of the walls', drains?.box ? 'Drain holes open, floor falls toward them' : 'Drain falls toward the corners'],
       };
@@ -3197,7 +3197,7 @@ const TEMPLATES_2: Template[] = [
           ], battens),
           ...(!hingeB ? [I('The lid lifts off: an under-seat box has no hinges (the seat cushion sits on its lid).')] : []),
           ...(!hingeB ? [] : [I(`Fit the lid on its 2 stainless butt hinges${hingeKind ? ` (${hingeKind})` : ''}, lying flat on top across the joint between the strip and the lid${hingeB ? `, centered ${fin((hingeB.min[1] + hingeB.max[1]) / 2)} either side of the centerline` : ''}.`, [
-            `Set the lid on the box with a 1/8" spacer between its front face and the strip, so the gap is even: the gasket fills it later. Its aft end then stands ${fin(c.p.storageLidAftGapIn)} in from the box's aft face, clear of the transom backers and the turn-button blocks as it swings open.`,
+            `Set the lid on the box with a 1/8" spacer between its front face and the strip, so the gap is even: the gasket fills it later. Its aft end then stands ${fin(c.p.storageLidAftGapIn)} in from the box's aft face, clear of the transom backers and the sash-lock blocks as it swings open.`,
             `Ease the top front edge of the lid frame 1/16", like the strip's, and center each knuckle over the gap.`,
             `Pilots for ${screwOf(c, 'storage-hinge-L', /^storage-strip$/)} down into the strip's hinge leg and ${screwOf(c, 'storage-hinge-L', /rim-end-fore/)} down into the lid frame's front end${rimFore ? ` (${fin(rimFore.max[0] - rimFore.min[0])} wide)` : ''}, at the hinge holes.`,
             `Screw them on to check the fit: the lid swings up and back about the knuckles${openDeg < 180 ? `, past upright, and rests on the upright seat back at about ${openDeg}°` : ''}.`,
@@ -3661,15 +3661,18 @@ const TEMPLATES_2: Template[] = [
         items: [
           I('Storage hardware.', [
             `Gasket: one continuous EPDM strip along the side and aft wall tops under the lid frame (on the aft wall, its aft edge ${fin(c.p.storageLidAftGapIn)} in from the box's aft face, under the lid frame's aft end), then up the fixed strip's aft face across the front, its top 1/8" below the lid top; splice it at one corner.`,
-            ...(c.by('storage-turn-button-L') ? [(() => {
-              const tb = worldAABB(c.by('storage-turn-button-L')!), aftRail = c.by('storage-rim-end-aft') ? worldAABB(c.by('storage-rim-end-aft')!).min[0] : tb.max[0];
-              const w = tb.max[1] - tb.min[1];
-              return I(`Turn-buttons (${tl(ids(/^storage-turn-button-/))}): cut each from its cut-list blank, ${fin(tb.max[2] - tb.min[2])} × ${fin(w)} × ${fin(tb.max[0] - tb.min[0])}.`, [
-                'Plane a slight cam, about 1/32", on the underside of the end that swings over the lid: turning it on pulls the lid down onto the gasket.',
-                `Drill a 3/16" clearance hole on the center line, ${fin(w / 2)} from the aft end, and round that end to a ${fin(w / 2)} radius about the hole, so it swings clear of the transom.`,
-                `Pilot 1/8" into the middle of its block; one ${screwOf(c, 'storage-turn-button-L', /turn-block/)} through the button and a nylon washer, snug so it turns stiffly.`,
-                `Check: turned along the sled it reaches ${fin(tb.max[0] - aftRail)} over the lid frame's aft rail; turned across, it stands ${fin(aftRail - (tb.min[0] + w))} clear of the lid.`,
-              ]);
+            ...(c.by('storage-sash-lock-L') ? [(() => {
+              // D-119: the two sash locks, a cam body on the lid frame's aft rail and its keeper on the block on the transom.
+              const bd = worldAABB(c.by('storage-sash-lock-L')!);
+              const rail = c.by('storage-rim-end-aft') ? worldAABB(c.by('storage-rim-end-aft')!) : null;
+              return I(`Sash locks (${tl(ids(/^storage-(sash-lock|lock-keeper)-/))}): each lock's cam body goes on the lid frame's aft rail and its keeper on the block on the transom, both lying across the sled, centered ${fin((bd.min[1] + bd.max[1]) / 2)} either side of the centerline.`, [
+                'First close the lid on its gasket and check each block top is level with the lid top: plane it down, or shim the keeper, until a straightedge across the gap lies flat on both.',
+                `The body: its aft edge flush with the aft face of the rail${rail ? ` (the rail is ${fin(rail.max[0] - rail.min[0])} wide, so the body sits on solid oak behind the panel)` : ''}, its cam on the aft side, toward the keeper.`,
+                `The keeper: on the block top at its front edge, its hook facing the lid, across the ${fin(c.p.storageLidAftGapIn)} gap from the body.`,
+                'Before drilling, hold both in place with the lid shut and turn the cam: it must hook the keeper and pull the lid snug. If it falls short, slide the keeper toward the lid, up to 1/16" past the block\'s front edge.',
+                `Pilot 3/32" at the holes (two per part, ${fin(SASH_LOCK.holes)} apart, centered on the lock); ${screwOf(c, 'storage-sash-lock-L', /rim-end-aft/)} through each part. If a #8 head is too big for the holes, use the screws that came with the lock, no longer than that.`,
+                'With the seat back upright, the open lid leans on it by the lock bodies: stick a small felt pad on the seat back where they touch.',
+              ], ids(/^storage-(sash-lock|lock-keeper)-/));
             })()] : []),
             ...(c.by('storage-bumper-L') ? [(() => {
               const bp = worldAABB(c.by('storage-bumper-L')!), st = c.by('storage-strip') ? worldAABB(c.by('storage-strip')!) : null;

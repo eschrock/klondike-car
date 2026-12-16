@@ -3,8 +3,8 @@
  * floor (the box has its own ply floor only when it is raised clear of the deck); the gasket seals on the oak wall tops;
  * a hinged, gasketed lid
  * (oak frame capturing a ply panel, oak battens) behind a fixed oak strip across the fore end of the box top: two butt hinges lie on top of the
- * joint between the strip and the lid (D-89), so the lid opens up and aft, past upright, and rests on the upright seat back; two oak turn-buttons
- * on the transom hold it shut; two drains. (The lash points are on the side ribs, D-76: side-ribs.ts.)
+ * joint between the strip and the lid (D-89), so the lid opens up and aft, past upright, and rests on the upright seat back; two sash locks
+ * (body on the lid, keeper on a block on the transom, D-119) hold it shut; two drains. (The lash points are on the side ribs, D-76: side-ribs.ts.)
  * Built from real panels so the cut list and mass are honest (critic M3); the interior volume is set in layout.ts.
  *
  * Also holds the 10 Essentials kit list (D-19) and a simple packing check against the interior.
@@ -28,16 +28,14 @@ export const BOX_FILLET_IN = 0.375;
 /** D-118: the box-joint slots are cut this much deeper than the wall is thick, so the fingers stand proud and are sanded flush; each wall is cut this much longer at each end to match. */
 export const FINGER_PROUD_IN = 1 / 32;
 /**
- * D-89 (round 3): the lid turn-buttons and their blocks (the draw latches are gone): button thickness and reach over the lid rail, the block's width and height, and the nylon
- * washer under the pivot screw's head. The button's width (and so the radius of its rounded aft end) is `turnButtonWidthIn` (D-93).
+ * D-119 (Eric, 2026-12-16): the lid's two sash locks, as bought (a window sash fastener: a cam body and its keeper, side by side, both 66 mm long), from the maker's drawing: VERIFY on
+ * the real lock. `len` across the sled, `bodyW` and `keeperW` fore-aft, `holes` the screw spacing (both pieces), `bodyH` and `keeperH` above the face they sit on (estimates), `plate` the
+ * tab thickness the screws pass, and the masses (estimates: zinc die-cast).
  */
-const TURN_BUTTON_T_IN = 0.5;
-const TURN_BUTTON_REACH_IN = 0.4375;
-/** Segments in the button's rounded end (a half circle). */
-const TURN_BUTTON_ARC_N = 12;
-const TURN_BLOCK_W_IN = 1.5;
-const TURN_BLOCK_H_IN = 1.5;
-const NYLON_WASHER_IN = 1 / 16;
+export const SASH_LOCK = { len: 66 / 25.4, bodyW: 23.5 / 25.4, keeperW: 16 / 25.4, holes: 49 / 25.4, bodyH: 0.5, keeperH: 0.375, plate: 0.0625, bodyLb: 0.09, keeperLb: 0.03 } as const;
+/** The keeper's oak block on the transom: as tall as before (1-1/2 in), and the keeper's length plus 1/16 in each end across the sled, rounded up to 1/8 in. */
+const LOCK_BLOCK_H_IN = 1.5;
+const LOCK_BLOCK_W_IN = Math.ceil((SASH_LOCK.len + 0.125) * 8 - 1e-9) / 8;
 const BATTEN_X_IN = 1;
 /** D-89: the fixed strip's top thickness over its underside groove (between the hinge leg and the fore leg), and the hinge pin's height above the lid top (the leaves lie flat on top). */
 const STRIP_TOP_IN = 0.375;
@@ -71,6 +69,8 @@ export interface StorageGeometry {
   /** The thin plywood lid panel (and the raised box's floor). */
   pl: number;
   rimW: number;
+  /** D-119: the lid frame's aft rail is wider (fore-aft) than the other three, under the sash lock bodies. */
+  rimAftW: number;
   rimT: number;
   gasket: number;
   /** Interior floor and lid-underside heights. */
@@ -105,7 +105,7 @@ export function storageGeometry(p: Params, L: Layout): StorageGeometry {
   return {
     x0, x1, hw: st.hw, zBot: st.zBot, zTop,
     zWallTop, wt, fingers: { n, w: fw, top: wallH - (n - 1) * fw }, deckFloor,
-    pl, rimW, rimT, gasket, floorZ: deckFloor ? st.zBot : st.zBot + pl, lidUnderZ: zTop - pl,
+    pl, rimW, rimAftW: Math.max(rimW, p.storageLidAftRailWidthIn), rimT, gasket, floorZ: deckFloor ? st.zBot : st.zBot + pl, lidUnderZ: zTop - pl,
     xh, lidX0: x0 + p.storageLidAftGapIn, lidX1: xh - gasket, // D-89, D-93: the lid stops short of the box's aft face
   };
 }
@@ -145,10 +145,12 @@ export function lidOpenAngleDeg(p: Params, L: Layout): number {
   const pin: [number, number] = [(g.lidX1 + g.xh) / 2, g.zTop + HINGE_PIN_ABOVE_IN];
   const zLidBot = g.zTop - g.pl - g.rimT;
   const lid: Array<[number, number]> = [[g.lidX0, zLidBot], [g.lidX1, zLidBot], [g.lidX1, g.zTop], [g.lidX0, g.zTop]];
+  // D-119: the sash lock body stands on the lid top at its aft end, so it is what meets the upright seat back first.
+  const lock: Array<[number, number]> = [[g.lidX0, g.zTop], [g.lidX0 + SASH_LOCK.bodyW, g.zTop], [g.lidX0 + SASH_LOCK.bodyW, g.zTop + SASH_LOCK.bodyH], [g.lidX0, g.zTop + SASH_LOCK.bodyH]];
   for (let d = 0; d <= 180; d += 0.25) {
     const th = (d * Math.PI) / 180, c = Math.cos(th), sn = Math.sin(th);
-    const rot = lid.map(([x, z]): [number, number] => { const dx = x - pin[0], dz = z - pin[1]; return [pin[0] + dx * c + dz * sn, pin[1] - dx * sn + dz * c]; });
-    if (polyGap(rot, panel) < LID_SWING_CLEAR_IN) return Math.max(0, d - 0.25);
+    const turn = (poly: Array<[number, number]>) => poly.map(([x, z]): [number, number] => { const dx = x - pin[0], dz = z - pin[1]; return [pin[0] + dx * c + dz * sn, pin[1] - dx * sn + dz * c]; });
+    if (Math.min(polyGap(turn(lid), panel), polyGap(turn(lock), panel)) < LID_SWING_CLEAR_IN) return Math.max(0, d - 0.25);
   }
   return 180;
 }
@@ -262,7 +264,7 @@ export function interiorOf(g: StorageGeometry): Interior {
   // Base cuboid up to the wall tops (D-118: no coaming); the lid zone is narrowed by the frame lip past the wall.
   const h = Math.max(0.5, g.zWallTop - g.floorZ);
   const lip = Math.max(0, g.rimW - g.wt);
-  const capIn3 = Math.max(0, g.lidX1 - g.lidX0 - 2 * g.rimW) * Math.max(0, w - 2 * lip) * (g.rimT + g.gasket); // D-89: the lid zone runs inside the lid frame, from its aft end (set in by storageLidAftGapIn) to its fore end (the fixed strip's groove is not counted)
+  const capIn3 = Math.max(0, g.lidX1 - g.lidX0 - g.rimW - g.rimAftW) * Math.max(0, w - 2 * lip) * (g.rimT + g.gasket); // D-89: the lid zone runs inside the lid frame, from its aft end (set in by storageLidAftGapIn) to its fore end (the fixed strip's groove is not counted)
   return { lx, w, h, capIn3, totalIn3: lx * w * h + capIn3 };
 }
 
@@ -349,7 +351,7 @@ export function packEssentials(interior: Interior, kit: readonly KitItem[] = ESS
 export function buildStorage(ctx: Ctx): Part[] {
   const { p, L } = ctx;
   const g = storageGeometry(p, L);
-  const { x0, x1, hw, pl, wt, rimW, rimT, zBot, zTop, zWallTop, xh, lidX0, lidX1 } = g;
+  const { x0, x1, hw, pl, wt, rimW, rimAftW, rimT, zBot, zTop, zWallTop, xh, lidX0, lidX1 } = g;
   const sup = seatBackSupport(p, L);
   const common = { group: 'storage', step: STEP.seatStorage } as const;
   const parts: Part[] = [];
@@ -407,13 +409,13 @@ export function buildStorage(ctx: Ctx): Part[] {
 
   // ── Lid: oak frame (rim) capturing the ply panel, two battens under the panel ──
   parts.push(box(ctx, { ...common, id: 'storage-lid', name: 'Storage lid panel', mat: 'ply', thin: true, edges: 'captured', fab: 'table-saw',
-    ...span([lidX0 + rimW, lidX1 - rimW], [-(hw - rimW), hw - rimW], [zTop - pl, zTop]),
-    stock: { t: pl, w: 2 * (hw - rimW) + 0.5, l: lidX1 - lidX0 - 2 * rimW + 0.5 },
+    ...span([lidX0 + rimAftW, lidX1 - rimW], [-(hw - rimW), hw - rimW], [zTop - pl, zTop]),
+    stock: { t: pl, w: 2 * (hw - rimW) + 0.5, l: lidX1 - lidX0 - rimW - rimAftW + 0.5 },
     joints: ['storage-rim-side-L', 'storage-rim-side-R', 'storage-rim-end-aft', 'storage-rim-end-fore'].map((to): Joint => ({
       type: 'rabbet', to, count: 1, size: `${frac64(pl)} deep (the panel's own thickness, so its top is flush with the frame) × 1/4`, note: 'panel captured in the frame (cut size includes the tongue); epoxy-sealed',
     })),
     // D-89: the letters shrink to fit a shorter lid (11 letters at 3/4 of their height each, 1/2 in margin), never over 1-1/2 in
-    ...(p.storageLidLettering ? { legend: { text: 'DO NOT STEP', face: 'top', process: 'laser score (side-by-side passes), filled with black epoxy or a paint marker and sanded flush before the panel is sealed', lineIn: p.storageLegendLineIn, letterHeightIn: Math.max(0.5, Math.min(1.5, Math.floor(((lidX1 - lidX0 - 2 * rimW - 0.5) / (11 * 0.75)) * 8) / 8)), depthIn: p.storageLegendDepthIn } } : {}),
+    ...(p.storageLidLettering ? { legend: { text: 'DO NOT STEP', face: 'top', process: 'laser score (side-by-side passes), filled with black epoxy or a paint marker and sanded flush before the panel is sealed', lineIn: p.storageLegendLineIn, letterHeightIn: Math.max(0.5, Math.min(1.5, Math.floor(((lidX1 - lidX0 - rimW - rimAftW - 0.5) / (11 * 0.75)) * 8) / 8)), depthIn: p.storageLegendDepthIn } } : {}),
     notes: `Ply lid panel captured in the oak frame, its top flush with the frame's; the frame underside seals on the gasket. ${p.storageLidLettering ? 'The top face is engraved DO NOT STEP (D-58)' : 'No lettering (D-58, Eric 2026-12-16)'}: the lid is a seat-cushion box lid, not a step, and is NOT strengthened for a standing adult; the rest-load check leaves it out for that reason.` }));
   const rz: [number, number] = [zTop - pl - rimT, zTop];
   // Round 2: the corner mortise is centered low enough to stay 1/16 in under the rabbet floor (centered on the frame it broke into the rabbet wall).
@@ -423,22 +425,22 @@ export function buildStorage(ctx: Ctx): Part[] {
     const sideP = box(ctx, { ...common, id: `storage-rim-side-${tag}`, partNo: 'storage-rim-side', name: `Storage lid frame side ${tag}`, mat: 'oak', grain: 'x',
       ...span([lidX0, lidX1], [y - rimW / 2, y + rimW / 2], rz) });
     const yFace = Math.sign(y) * (hw - rimW); // the side's inner face
-    sideP.joints = (['aft', 'fore'] as const).map((e) => lidTenon(`storage-rim-end-${e}`, [localPoint(sideP.transform, cornerPts(e === 'aft' ? lidX0 + rimW / 2 : lidX1 - rimW / 2, yFace).side)], 'the mortise is in the inner face of this side'));
+    sideP.joints = (['aft', 'fore'] as const).map((e) => lidTenon(`storage-rim-end-${e}`, [localPoint(sideP.transform, cornerPts(e === 'aft' ? lidX0 + rimAftW / 2 : lidX1 - rimW / 2, yFace).side)], 'the mortise is in the inner face of this side'));
     parts.push(sideP);
   }
-  for (const [tag, xa, xb] of [['aft', lidX0, lidX0 + rimW], ['fore', lidX1 - rimW, lidX1]] as const) {
+  for (const [tag, xa, xb] of [['aft', lidX0, lidX0 + rimAftW], ['fore', lidX1 - rimW, lidX1]] as const) {
     const endP = box(ctx, { ...common, id: `storage-rim-end-${tag}`, partNo: 'storage-rim-end', name: `Storage lid frame ${tag} end`, mat: 'oak', grain: 'y',
       ...span([xa, xb], [-(hw - rimW), hw - rimW], rz),
-      ...(tag === 'aft' ? { notes: `D-89: the lid frame is ${frac(p.storageLidAftGapIn)}" shorter than the box at its aft end, so this end's aft face stands ${frac(p.storageLidAftGapIn)}" forward of the box's aft wall face, off the transom backers and the turn-button blocks the wall stands against: the hinge pin is above the lid, so this end's lower corner swings about 1/32" aft as the lid starts to open, and flush it would rub them. The aft gasket is set in to match, still under this end.` } : {}) });
+      ...(tag === 'aft' ? { notes: `D-89: the lid frame is ${frac(p.storageLidAftGapIn)}" shorter than the box at its aft end, so this end's aft face stands ${frac(p.storageLidAftGapIn)}" forward of the box's aft wall face, off the transom backers and the sash-lock blocks the wall stands against: the hinge pin is above the lid, so this end's lower corner swings about 1/32" aft as the lid starts to open, and flush it would rub them. The aft gasket is set in to match, still under this end.` } : {}) });
     endP.joints = (['L', 'R'] as const).map((sd) => lidTenon(`storage-rim-side-${sd}`, [localPoint(endP.transform, cornerPts((xa + xb) / 2, (sd === 'L' ? 1 : -1) * (hw - rimW)).end)], 'the mortise is in the end grain of this piece'));
     parts.push(endP);
   }
-  const inner = lidX1 - lidX0 - 2 * rimW;
+  const inner = lidX1 - lidX0 - rimW - rimAftW;
   // D-53: three battens once the lid is long enough, so three sit under the rated item's footprint and the lid carries a light cooler (lid-load row).
   // D-89: the shorter lid behind the fixed strip keeps all three (two would each take half the item and fail the lid-load row).
   const nBatten = inner >= 9 ? 3 : inner >= 6 ? 2 : inner >= 4 ? 1 : 0;
   for (let n = 1; n <= nBatten; n++) {
-    const bx = lidX0 + rimW + (inner * n) / (nBatten + 1);
+    const bx = lidX0 + rimAftW + (inner * n) / (nBatten + 1);
     parts.push(box(ctx, { ...common, id: `storage-lid-batten-${n}`, partNo: 'storage-lid-batten', name: `Storage lid batten ${n}`, mat: 'oak', grain: 'y',
       ...span([bx - BATTEN_X_IN / 2, bx + BATTEN_X_IN / 2], [-(hw - rimW), hw - rimW], [zTop - pl - rimT, zTop - pl]),
       joints: [{ type: 'glue', to: 'storage-lid', count: 1, note: 'thickened epoxy, the lid face down on a flat bench and weighted for 24 h (no screws: nothing goes through the thin panel)' }, { type: 'glue', to: 'storage-rim-side-L', count: 1, note: 'end butted to the frame side, thickened epoxy (no dado)' }, { type: 'glue', to: 'storage-rim-side-R', count: 1, note: 'end butted to the frame side, thickened epoxy (no dado)' }],
@@ -511,34 +513,46 @@ export function buildStorage(ctx: Ctx): Part[] {
       center: [x1 - BUMPER_SET_IN, sg * (hw - rimW / 2), zTop + BUMPER_H_IN / 2],
       sourcing: { vendor: `Clear self-stick rubber bumper, ${frac(BUMPER_DIA_IN)}" round × ${frac(BUMPER_H_IN)}" tall (a hardware-store pack of them, about $4; two used)`, costUsd: 2 },
       notes: `Stuck on the strip top, its center ${frac(BUMPER_SET_IN)}" in from the strip's front edge and over the lid frame side. With the seat back flipped flat the lid folds right over and lies open on the two bumpers: as tall as the two hinge leaves folded together, so the strip carries the lid, not the hinges (D-89).` }));
-    // D-89 (round 3): an oak TURN-BUTTON per side instead of a draw latch (the latch had 1/32 in for its lever in a closed 3/4 in well under the transom). Each button pivots on one
-    // #8 screw (a nylon washer under the head) driven down into the top of an oak block whose top is level with the lid top: on a rear box the block fills the rear lane between
-    // the transom and the aft wall, glued to the transom's inner face. Turned along the sled, the button reaches over the lid
-    // frame's aft rail; a slight cam on its underside pulls the lid down onto the gasket. Turned across, it clears the lid. (Rear box only.)
-    // Buttons sit at 8.5" off center, clear of the rear lamp clip in the hand-hold (|y| < 2.25, D-64) on the same transom.
-    if (rear) { // an under-seat box has the seat cushion and back on and around its lid: no turn-buttons there (the cushion holds the lid; a known gap, D-89)
+    // D-119 (Eric, 2026-12-16): a SASH LOCK per side instead of the oak turn-buttons. Its cam body is screwed to the top of the lid frame's aft rail (widened for it,
+    // storageLidAftRailWidthIn), its aft edge at the rail's aft face; its keeper is screwed to the top of an oak block glued to the transom's inner face, filling the rear lane
+    // between the transom and the aft wall, the block's top level with the lid top, the keeper at the block's front edge. Turning the cam into the keeper pulls the lid aft and
+    // holds its aft rail down on the gasket. Both lie across the sled, centered where the turn-buttons were, clear of the rear lamp clip in the hand-hold (|y| < 2.25, D-64).
+    if (rear) { // an under-seat box has the seat cushion and back on and around its lid: no locks there (the cushion holds the lid; a known gap, D-89)
     const ly = sg * Math.min(hw - 3, 8.5);
     const xTi = L.xRear + L.transom;
     const blockX: [number, number] = [xTi, x0];
-    const blockZ: [number, number] = [zTop - TURN_BLOCK_H_IN, zTop];
-    const buttonFit = pickWoodScrew(8, TURN_BUTTON_T_IN + NYLON_WASHER_IN, blockZ[1] - blockZ[0]);
-    const blockId = `storage-turn-block-${tag}`;
-    const xc = (blockX[0] + blockX[1]) / 2;
-    parts.push(box(ctx, { ...common, id: blockId, partNo: 'storage-turn-block', name: `Turn-button block ${tag}`, mat: 'oak', grain: 'y',
-      ...span(blockX, [ly - TURN_BLOCK_W_IN / 2, ly + TURN_BLOCK_W_IN / 2], blockZ),
+    const blockZ: [number, number] = [zTop - LOCK_BLOCK_H_IN, zTop];
+    const blockId = `storage-lock-block-${tag}`;
+    const holeY = [ly - SASH_LOCK.holes / 2, ly + SASH_LOCK.holes / 2];
+    parts.push(box(ctx, { ...common, id: blockId, partNo: 'storage-lock-block', name: `Sash-lock block ${tag}`, mat: 'oak', grain: 'y',
+      ...span(blockX, [ly - LOCK_BLOCK_W_IN / 2, ly + LOCK_BLOCK_W_IN / 2], blockZ),
       joints: [{ type: 'glue', to: 'transom-rear', count: 1, note: 'thickened epoxy to the inside face of the rear transom (it fills the lane behind the box)' }],
-      notes: `Oak block ${frac(blockX[1] - blockX[0])}" × ${frac(TURN_BLOCK_W_IN)}" × ${frac(TURN_BLOCK_H_IN)}" (grain across the sled, so the pivot screw bites side grain), its top level with the lid top: the turn-button's pivot screw goes down into it (D-89).` }));
-    // The button (plan): from its rounded aft end, a half circle of radius r about the pivot (the block's center), forward to TURN_BUTTON_REACH_IN over the lid frame's aft rail.
-    const r = p.turnButtonWidthIn / 2, xEnd = lidX0 + TURN_BUTTON_REACH_IN, btnLen = xEnd - (xc - r);
-    const outline: Array<[number, number]> = [[xEnd, ly - r], [xEnd, ly + r], [xc, ly + r]];
-    for (let i = 1; i < TURN_BUTTON_ARC_N; i++) { const a = Math.PI / 2 + (Math.PI * i) / TURN_BUTTON_ARC_N; outline.push([xc + r * Math.cos(a), ly + r * Math.sin(a)]); }
-    outline.push([xc, ly - r]);
-    parts.push(profilePart(ctx, { ...common, id: `storage-turn-button-${tag}`, partNo: 'storage-turn-button', name: `Lid turn-button ${tag}`, mat: 'oak', grain: 'x', step: STEP.finish, fab: 'bandsaw',
-      outline, depth: TURN_BUTTON_T_IN, basis: 'xy', origin: [0, 0, zTop], explode: [0, 0, 1],
-      stock: { t: TURN_BUTTON_T_IN, w: p.turnButtonWidthIn, l: btnLen },
-      joints: [{ type: 'screw', to: blockId, count: 1, diaIn: SCREW_DIA_IN[8], fit: buttonFit, at: [[xc, ly, 0]], // on the button's underside, the block top
-        size: `${screwText(buttonFit)} stainless, the pivot: down through a 3/16 clearance hole in the button (it turns on the screw) and a nylon washer into the block (snug, so the button turns stiffly)` }],
-      notes: `Oak turn-button ${frac(TURN_BUTTON_T_IN)}" × ${frac(p.turnButtonWidthIn)}" × ${frac(btnLen)}", from an offcut, pivoting on one #8 screw over the block. The pivot hole is ${frac(r)}" from the aft end, on the center line of the button, and the aft end is rounded to a ${frac(r)}" radius about it (a half circle), so the button swings ${frac(xc - r - blockX[0])}" clear of the transom at every angle. Turned along the sled it reaches ${frac(xEnd - lidX0)}" over the lid frame's aft rail; plane a slight cam (about 1/32") on its underside so turning it pulls the lid down onto the gasket. Turned across the sled it stands ${frac(lidX0 - (xc + r))}" clear of the lid (D-89).` }));
+      notes: `Oak block ${frac(blockX[1] - blockX[0])}" × ${frac(LOCK_BLOCK_W_IN)}" × ${frac(LOCK_BLOCK_H_IN)}" (grain across the sled), its top level with the lid top: the sash lock's keeper is screwed down into it (D-119).` }));
+    // The keeper on the block top, at its front edge (toward the lid); the body on the aft rail top, its aft edge at the rail's aft face. The cam reaches across the lid's aft gap.
+    // D-72: the sled's #8 wood screws (the #8 x 5/8 is the one for hardware into thin stock)
+    const keeperFit = pickWoodScrew(8, SASH_LOCK.plate, blockZ[1] - blockZ[0]);
+    const bodyFit = pickWoodScrew(8, SASH_LOCK.plate, pl + rimT);
+    const keeperX: [number, number] = [x0 - SASH_LOCK.keeperW, x0];
+    const bodyX: [number, number] = [lidX0, lidX0 + SASH_LOCK.bodyW];
+    const lockVendor = 'Window sash lock (cam body and keeper), 66 mm long, satin nickel: Eric bought them (ESTIMATE about $5 a lock)';
+    const bodyP = box(ctx, { ...common, id: `storage-sash-lock-${tag}`, partNo: 'storage-sash-lock', name: `Lid sash lock ${tag}`, mat: 'fixed', massLb: SASH_LOCK.bodyLb, kind: 'purchased',
+      material: 'sash lock cam body (zinc, nickel-plated)', fab: 'buy', step: STEP.finish, removable: false,
+      ...span(bodyX, [ly - SASH_LOCK.len / 2, ly + SASH_LOCK.len / 2], [zTop, zTop + SASH_LOCK.bodyH]),
+      sourcing: { vendor: lockVendor, costUsd: 5 },
+      joints: [{ type: 'screw', to: 'storage-rim-end-aft', count: 2, diaIn: SCREW_DIA_IN[8], fit: bodyFit, at: [],
+        size: `${screwText(bodyFit)} stainless (if a #8 head is too big for the lock's holes, use the screws that came with it, no longer than this), down through the body's two holes into the lid frame's aft rail` }],
+      notes: `D-119: the cam body lies across the sled on the lid frame's aft rail, its aft edge at the rail's aft face (the rail is ${frac(rimAftW)}" wide so the body sits on full-depth oak, clear of the panel rabbet). Its cam turns aft across the ${frac(p.storageLidAftGapIn)}" gap into the keeper on the block: that pulls the lid aft and holds its aft rail down on the gasket. Hold both parts in place with the lid closed on its gasket and try the cam before you drill (if it is short, set the keeper up to 1/16" past the block's front edge).` });
+    bodyP.joints![0].at = holeY.map((y) => localPoint(bodyP.transform, [(bodyX[0] + bodyX[1]) / 2, y, zTop])); // on the body's underside, the rail top
+    parts.push(bodyP);
+    const keeperP = box(ctx, { ...common, id: `storage-lock-keeper-${tag}`, partNo: 'storage-lock-keeper', name: `Lid sash-lock keeper ${tag}`, mat: 'fixed', massLb: SASH_LOCK.keeperLb, kind: 'purchased',
+      material: 'sash lock keeper (zinc, nickel-plated)', fab: 'buy', step: STEP.finish,
+      ...span(keeperX, [ly - SASH_LOCK.len / 2, ly + SASH_LOCK.len / 2], [zTop, zTop + SASH_LOCK.keeperH]),
+      sourcing: { vendor: 'comes with the sash lock', costUsd: 0 },
+      joints: [{ type: 'screw', to: blockId, count: 2, diaIn: SCREW_DIA_IN[8], fit: keeperFit, at: [],
+        size: `${screwText(keeperFit)} stainless (or the screws that came with the lock), down through the keeper's two holes into the block` }],
+      notes: 'D-119: the keeper lies across the sled on the block top, at its front edge, its hook facing the lid.' });
+    keeperP.joints![0].at = holeY.map((y) => localPoint(keeperP.transform, [(keeperX[0] + keeperX[1]) / 2, y, zTop])); // on the keeper's underside, the block top
+    parts.push(keeperP);
     }
     // Drains: Extreme: a stainless nipple flange at the aft corner; the hole goes through the deck (and the floor panel when the box has one). Standard (D-83): the bare epoxy-lined hole, recorded as a hole joint (joinery.ts).
     if (p.weatherSpec === WEATHER_SPEC.extreme) {

@@ -406,7 +406,7 @@ function thumb(F: Fig, x: number, y: number, o: { board?: boolean; strip?: boole
 
 // ─────────────────────────────── storage-box ───────────────────────────────
 
-/** 4. The box on the deck: plan with the ties, backers and turn-button blocks; a section at the box rib; a corner detail. */
+/** 4. The box on the deck: plan with the ties, backers and sash-lock blocks; a section at the box rib; a corner detail. */
 const storageBox: FigFn = (c) => {
   const p = c.p;
   const L = computeLayout(p);
@@ -433,13 +433,13 @@ const storageBox: FigFn = (c) => {
   R(g.x0, -g.hw, g.x1, -g.hw + cw, acc('oak', { width: 1.4 }));
   R(g.x0, -g.hw + cw, g.x0 + cw, g.hw - cw, acc('oak', { width: 1.4 }));
   R(g.x1 - cw, -g.hw + cw, g.x1, g.hw - cw, acc('oak', { width: 1.4 }));
-  // box ties, hinge backers, turn-button blocks (on the transom), drains
+  // box ties, hinge backers, sash-lock blocks (on the transom), drains
   for (const st of stations) {
     const tg = boxTieGeometry(p, L, st);
     for (const s of [1, -1]) R(st.x - p.boxTieWidthIn / 2, s * tg.yBox, st.x + p.boxTieWidthIn / 2, s * tg.yRib, acc('oak', { width: 1.4 }));
   }
   for (const tag of ['L', 'R']) {
-    const lb = box(c, `storage-turn-block-${tag}`);
+    const lb = box(c, `storage-lock-block-${tag}`);
     if (lb) R(lb.min[0], lb.min[1], lb.max[0], lb.max[1], acc('oak', { width: 1.4 }));
   }
   const drains = storageDrainSites(p, L);
@@ -449,8 +449,8 @@ const storageBox: FigFn = (c) => {
   const b1 = stations.find((s) => s.n === 1), b4 = stations.find((s) => s.n === 4);
   if (b4) F.label(pl.at([b4.x, (g.hw + b4.yIn - dep) / 2]), [lx, 92], 'box tie at the rear rib', { size: 12 });
   if (b1) F.label(pl.at([b1.x, (g.hw + b1.yIn - dep) / 2]), [rx, 92], 'box tie at the box rib', { size: 12 });
-  const lbL = box(c, 'storage-turn-block-L');
-  if (lbL) F.label(pl.at([(lbL.min[0] + lbL.max[0]) / 2, (lbL.min[1] + lbL.max[1]) / 2]), [lx, 150], ['turn-button blocks on the inside of', 'the transom, their tops level with', 'the lid top (the buttons go on last)'], { size: 12 });
+  const lbL = box(c, 'storage-lock-block-L');
+  if (lbL) F.label(pl.at([(lbL.min[0] + lbL.max[0]) / 2, (lbL.min[1] + lbL.max[1]) / 2]), [lx, 150], ['sash-lock blocks on the inside of', 'the transom, their tops level with', 'the lid top (the keepers go on last)'], { size: 12 });
   F.text([pl.at([L.xRear, 0])[0] - 6, pl.at([0, 0])[1] + 4], 'transom', { size: 11.5, color: MUTED, anchor: 'end' });
   if (drains[1]) {
     F.label(pl.at([drains[1].x, drains[1].y]), [lx, 300], ['drain holes: the floor falls', `about ${f8(0.125)} toward each`], { size: 12 });
@@ -543,7 +543,7 @@ const storageLid: FigFn = (c) => {
   const lid = c.by('storage-lid');
   const battens = c.parts.filter((q) => /^storage-lid-batten-\d+$/.test(q.id));
   if (!lid) return null;
-  const rw = g.rimW, hw = g.hw, x0 = g.x0, x1 = g.x1, lx0 = g.lidX0, lx1 = g.lidX1, xh = g.xh; // the box runs from x0, the lid from lx0 (set in from the box's aft face, D-89)
+  const rw = g.rimW, ra = g.rimAftW, hw = g.hw, x0 = g.x0, x1 = g.x1, lx0 = g.lidX0, lx1 = g.lidX1, xh = g.xh; // the box runs from x0, the lid from lx0 (set in from the box's aft face, D-89); the aft rail is wider (D-119)
   const rab = lid.stock ? Math.max(0, (lid.stock.w - 2 * (hw - rw)) / 2) : 0.25;
   const strip = box(c, 'storage-strip'), stripEnd = box(c, 'storage-strip-end-L');
   const F = new Fig(760, 990);
@@ -552,18 +552,20 @@ const storageLid: FigFn = (c) => {
   F.sub([16, 52], 'A. From above (the battens and the strip\'s groove are underneath, dashed)');
   const pf = fit({ minX: x0 - 0.3, minY: -hw - 0.3, maxX: x1 + 0.3, maxY: hw + 0.3 }, { x: 40, y: 70, w: 270, h: 300 }, 1, 'center');
   const R = (a: number, b: number, c2: number, d: number, s: Style): void => rectIn(F, pf, a, b, c2, d, s);
-  R(lx0 + rw, -hw + rw, lx1 - rw, hw - rw, { fill: THIN_PLY.fill, stroke: ACCENT, width: 1.4 });
+  R(lx0 + ra, -hw + rw, lx1 - rw, hw - rw, { fill: THIN_PLY.fill, stroke: ACCENT, width: 1.4 });
   R(lx0, hw - rw, lx1, hw, acc('oak'));
   R(lx0, -hw, lx1, -hw + rw, acc('oak'));
-  R(lx0, -hw + rw, lx0 + rw, hw - rw, acc('oak'));
+  R(lx0, -hw + rw, lx0 + ra, hw - rw, acc('oak'));
   R(lx1 - rw, -hw + rw, lx1, hw - rw, acc('oak'));
   for (const b of battens) {
     const bb = worldAABB(b);
     R(bb.min[0], bb.min[1], bb.max[0], bb.max[1], { stroke: ACCENT, width: 1.4, dash: '5 3' });
   }
-  for (const xc of [lx0 + rw / 2, lx1 - rw / 2]) for (const s of [1, -1]) R(xc - 3 / 16, s * (hw - rw) - 3 / 8, xc + 3 / 16, s * (hw - rw) + 3 / 8, { stroke: INK, width: 1, dash: '2 2' });
+  for (const xc of [lx0 + ra / 2, lx1 - rw / 2]) for (const s of [1, -1]) R(xc - 3 / 16, s * (hw - rw) - 3 / 8, xc + 3 / 16, s * (hw - rw) + 3 / 8, { stroke: INK, width: 1, dash: '2 2' });
   // the panel's edge in its rabbet
-  R(lx0 + rw - rab, -hw + rw - rab, lx1 - rw + rab, hw - rw + rab, { stroke: MUTED, width: 0.8, dash: '1 3' });
+  R(lx0 + ra - rab, -hw + rw - rab, lx1 - rw + rab, hw - rw + rab, { stroke: MUTED, width: 0.8, dash: '1 3' });
+  // D-119: the sash lock bodies on the aft rail
+  for (const t of ['L', 'R']) { const lk = box(c, `storage-sash-lock-${t}`); if (lk) R(lk.min[0], lk.min[1], lk.max[0], lk.max[1], mat('steel')); }
   // the fixed strip (glued on the box), its groove underneath and the end blocks in it; the gasket gap; the two hinges flat on top across the joint
   if (strip) {
     R(xh, -hw, x1, hw, mat('oak'));
@@ -575,7 +577,7 @@ const storageLid: FigFn = (c) => {
   const lx = 330;
   F.label(pf.at([(lx0 + lx1) / 2 + 1.5, hw - rw / 2]), [lx, 96], `frame sides: ${f8(rw)} oak, the full length of the lid`, { size: 12 });
   F.label(pf.at([lx1 - rw / 2, hw - rw]), [lx, 128], ['a small loose tenon at each corner (dotted),', 'in mortises in both pieces'], { size: 12 });
-  F.label(pf.at([lx1 - rw / 2, -hw * 0.75]), [lx, 168], 'frame ends, between the sides', { size: 12 });
+  F.label(pf.at([lx1 - rw / 2, -hw * 0.75]), [lx, 168], ra > rw + 1e-6 ? [`frame ends, between the sides; the aft one`, `${f8(ra)} wide, under the two sash locks`] : 'frame ends, between the sides', { size: 12 });
   F.label(pf.at([(lx0 + lx1) / 2 - 2.5, hw * 0.1]), [lx, 198], 'panel, its edge in a rabbet all round', { size: 12 });
   if (battens.length) { const bb = worldAABB(battens[battens.length - 1]); F.label(pf.at([(bb.min[0] + bb.max[0]) / 2, -hw * 0.45]), [lx, 228], [`${battens.length} battens under the panel, glued to it,`, 'their ends butted to the frame sides'], { size: 12 }); }
   if (hinges[0]) F.label(pf.at([(hinges[0].min[0] + hinges[0].max[0]) / 2, (hinges[0].min[1] + hinges[0].max[1]) / 2]), [lx, 270], ['2 butt hinges flat on top, across the joint', `between the lid and the strip (${f8(xh - lx1)} gap, the gasket)`], { size: 12 });

@@ -119,10 +119,12 @@ describe('storage box', () => {
     expect(packEssentials({ ...i, h: 2 }).unplaced.length).toBeGreaterThan(0);
     expect(ESSENTIALS.length).toBeGreaterThanOrEqual(7);
   });
-  it('weatherproofing: gasket on the wall tops, two hinges, two turn-buttons (D-89); two drain nipples under the Extreme spec only (D-83)', () => {
+  it('weatherproofing: gasket on the wall tops, two hinges, two sash locks with their keepers (D-89, D-119); two drain nipples under the Extreme spec only (D-83)', () => {
     expect(parts.filter((x) => x.id.startsWith('storage-gasket-'))).toHaveLength(4);
     expect(parts.filter((x) => /^storage-hinge-[LR]$/.test(x.id))).toHaveLength(2);
-    expect(parts.filter((x) => /^storage-turn-button-[LR]$/.test(x.id))).toHaveLength(2);
+    expect(parts.filter((x) => /^storage-sash-lock-[LR]$/.test(x.id))).toHaveLength(2);
+    expect(parts.filter((x) => /^storage-lock-keeper-[LR]$/.test(x.id))).toHaveLength(2);
+    expect(parts.some((x) => /^storage-turn-/.test(x.id))).toBe(false); // D-119: the turn-buttons and their blocks are gone
     expect(parts.some((x) => /^storage-(latch|catch)/.test(x.id))).toBe(false);
     expect(parts.filter((x) => /^storage-drain-[LR]$/.test(x.id))).toHaveLength(0);
     expect(buildModel({ ...defaults, weatherSpec: 1 }).filter((x) => /^storage-drain-[LR]$/.test(x.id))).toHaveLength(2);
@@ -186,9 +188,9 @@ describe('storage box', () => {
   });
   it('interior by hand: a 15" × 27" box on its deck, 1/4" oak walls, 1" × 1/2" lid frame, 1/8" gasket', () => {
     // lx = 15 − 2·0.25 = 14.5, w = 27 − 0.5 = 26.5, h = 14.375 − 9 = 5.375 (floor = deck, no floor panel): base 14.5 × 26.5 × 5.375 = 2,065.34375 in³.
-    // Lid zone: lip = 1 − 0.25 = 0.75: 13 × 25 × (0.5 + 0.125) = 203.125.
+    // Lid zone: lip = 1 − 0.25 = 0.75; the lid zone runs inside the frame, 15 − 1 (fore rail) − 1 (aft rail, rimAftW, widened for the sash lock at D-119) = 13 long: 13 × 25 × (0.5 + 0.125) = 203.125.
     const g: StorageGeometry = { x0: 0, x1: 15, hw: 13.5, zBot: 9, zTop: 15.2, zWallTop: 14.375, wt: 0.25, fingers: { n: 14, w: 0.375, top: 0.5 }, deckFloor: true,
-      pl: 0.25, rimW: 1, rimT: 0.5, gasket: 0.125, floorZ: 9, lidUnderZ: 14.95, xh: 15.125, lidX0: 0, lidX1: 15 }; // the lid zone runs from the lid's aft face (here flush with x0) to its fore face (D-89)
+      pl: 0.25, rimW: 1, rimAftW: 1, rimT: 0.5, gasket: 0.125, floorZ: 9, lidUnderZ: 14.95, xh: 15.125, lidX0: 0, lidX1: 15 }; // the lid zone runs from the lid's aft face (here flush with x0) to its fore face (D-89)
     const i = interiorOf(g);
     expect(i.lx).toBeCloseTo(14.5, 9);
     expect(i.w).toBeCloseTo(26.5, 9);
@@ -261,14 +263,14 @@ describe('round 2 joinery (build M1): every Domino fits its member', () => {
   });
 });
 
-describe('round 2 fittings: turn-button blocks, stay, stainless', () => {
+describe('round 2 fittings: sash-lock blocks, stay, stainless', () => {
   it('foot brace (D-57, D-60): the bulkhead face is the only brace; the drop-in block and its slot cleats are gone', () => {
     const L = computeLayout(defaults);
     expect(byId.has('foot-stop')).toBe(false);
     expect(defaults.seatXIn + defaults.riderLegReachIn).toBeCloseTo(L.bulkhead.x0, 9);
     expect(parts.some((x) => /^foot-(slot|block)/.test(x.id))).toBe(false);
   });
-  it('the lid hinges lie on top of the joint between the fixed strip and the lid, #8 × 5/8 into oak both sides (D-72, D-89); each turn-button pivots on an oak block on the transom; no lid stay', () => {
+  it('the lid hinges lie on top of the joint between the fixed strip and the lid, #8 × 5/8 into oak both sides (D-72, D-89); each sash lock keeper is screwed to an oak block glued to the transom and each lock body to the aft rail of the lid frame (D-119); no lid stay', () => {
     const strip = worldAABB(byId.get('storage-strip')!), rimFore = worldAABB(byId.get('storage-rim-end-fore')!);
     expect(strip.max[2]).toBeCloseTo(rimFore.max[2], 9); // the strip's top flush with the lid top
     expect(strip.max[0] - strip.min[0]).toBeCloseTo(defaults.storageLidStripIn, 9);
@@ -279,16 +281,25 @@ describe('round 2 fittings: turn-button blocks, stay, stainless', () => {
       expect(hb.min[2]).toBeCloseTo(strip.max[2], 9); // on top
       expect(hb.min[0]).toBeLessThan(rimFore.max[0]); // one leaf on the lid frame's fore end
       expect(hb.max[0]).toBeGreaterThan(strip.min[0]); // the other on the strip's hinge leg
-      const blk = byId.get(`storage-turn-block-${tag}`)!;
+      const blk = byId.get(`storage-lock-block-${tag}`)!;
       expect(blk.material).toBe('white oak');
       expect(blk.joints![0].to).toBe('transom-rear');
-      const btn = byId.get(`storage-turn-button-${tag}`)!;
-      expect(btn.joints![0].to).toBe(blk.id);
-      expect(btn.joints![0].size).toMatch(/^#8 × 1-1\/4 .*nylon washer/);
-      // Its underside is level with the lid top, and it reaches over the lid frame's aft rail.
-      const bb = worldAABB(btn), lid = worldAABB(byId.get('storage-rim-end-aft')!);
+      const keeper = byId.get(`storage-lock-keeper-${tag}`)!;
+      expect(keeper.joints![0].to).toBe(blk.id);
+      expect(keeper.joints![0].size).toMatch(/^#8 × 5\/8 .*into the block/);
+      // The keeper lies on the block top (level with the lid top), at its front edge.
+      const kb = worldAABB(keeper), bk = worldAABB(blk);
+      expect(kb.min[2]).toBeCloseTo(bk.max[2], 6);
+      expect(kb.max[0]).toBeCloseTo(bk.max[0], 6);
+      // The cam body lies on top of the lid frame's aft rail, its aft edge at the rail's aft face.
+      const body = byId.get(`storage-sash-lock-${tag}`)!;
+      expect(body.kind).toBe('purchased');
+      expect(body.joints![0].to).toBe('storage-rim-end-aft');
+      expect(body.joints![0].size).toMatch(/^#8 × 5\/8 .*aft rail/);
+      const bb = worldAABB(body), lid = worldAABB(byId.get('storage-rim-end-aft')!);
       expect(bb.min[2]).toBeCloseTo(lid.max[2], 6);
-      expect(bb.max[0]).toBeGreaterThan(lid.min[0] + 0.25);
+      expect(bb.min[0]).toBeCloseTo(lid.min[0], 6);
+      expect(bb.max[0]).toBeLessThan(lid.max[0]); // on the rail, not past it
     }
     // D-89: no stay and no hinge backers: the lid opens past upright (95 to 100 degrees) and rests on the upright seat back
     for (const w of [0, 1]) expect(buildModel({ ...defaults, weatherSpec: w }).some((x) => /^storage-(lid-stay|stay-block|hinge-backer)/.test(x.id))).toBe(false);
