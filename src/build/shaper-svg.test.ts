@@ -5,7 +5,8 @@ import { SHAPER_MAX_DEPTH_IN, analyzeShaperPart, grainWords, shaperCutDepth, sha
 import { flatPattern } from './flat';
 import { distToPoly } from './svg-util';
 
-const p = defaultParams();
+// The lid lettering is off by default; this file keeps it on so the lid's engraving, cut face and 1/8 in on-line bit stay covered (the default lid is checked at the end).
+const p = { ...defaultParams(), storageLidLettering: 1 };
 // D-86: the storage walls and lid panel are sawn by default; they go back on the Shaper here so its drill marks, mirror sharing and engraving stay covered.
 const SAWN_RECT = /^storage-(side-[LR]|end-(aft|fore)|lid)$/;
 const parts = buildModel(p).map((x) => (SAWN_RECT.test(x.id) ? { ...x, fab: 'shaper-origin' as const } : x));
@@ -432,5 +433,16 @@ describe('cut-only Shaper files (Eric, 2026-11-24: just what needs to be cut)', 
       expect(f.cutSvg, f.fileName).not.toMatch(/<text|shaper:cutType="guide"|id="guides"|id="annotations"|id="tags"/);
       expect(f.cutSvg).toMatch(/<svg[^>]*\swidth="[\d.]+in"/);
     }
+  });
+});
+
+describe('Shaper SVG files, the lid lettering off (the default)', () => {
+  it('cuts the lid panel with no engraving: no on-line strokes, no engrave feature, either face can go up', () => {
+    const pd = defaultParams();
+    const lid = buildModel(pd).map((x) => (x.id === 'storage-lid' ? { ...x, fab: 'shaper-origin' as const } : x));
+    const f = shaperFiles(lid, pd).find((x) => x.partIds.includes('storage-lid'))!;
+    expect(paths(f.svg).filter((t) => attr(t, 'shaper:cutType') === 'online')).toEqual([]);
+    expect(f.features.some((x) => x.kind === 'engrave')).toBe(false);
+    expect(f.cutFace).not.toMatch(/^TOP face UP/);
   });
 });

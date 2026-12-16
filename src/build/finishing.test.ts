@@ -10,6 +10,9 @@ import { containers, DOMINO_FLOZ, DYE, DYE_BUY_RE, endGrainAreaIn2, EPOXY_BUY_RE
 const p = { ...defaultParams(), weatherSpec: 1, thinSheetMaterial: THIN_SHEET.followWeather };
 const parts = buildModel(p);
 const sched = finishingSchedule(parts, p);
+const pLettered = { ...p, storageLidLettering: 1 };
+const partsLettered = buildModel(pLettered);
+const lettered = finishingSchedule(partsLettered, pLettered); // the lid lettering on: the engrave step is back
 
 describe('surface area of a geometry', () => {
   it('box: 2(ab + bc + ca)', () => {
@@ -125,9 +128,11 @@ describe('finishing areas', () => {
 });
 
 describe('finishing schedule', () => {
-  it('has the six steps in order', () => {
-    expect(sched.steps.map((s) => s.id)).toEqual(['offcut-tests', 'sand', 'stain', 'epoxy', 'engrave', 'varnish']);
-    expect(sched.steps.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6]);
+  it('has the five steps in order (no lid lettering by default), and six with the lettering on', () => {
+    expect(sched.steps.map((s) => s.id)).toEqual(['offcut-tests', 'sand', 'stain', 'epoxy', 'varnish']);
+    expect(sched.steps.map((s) => s.n)).toEqual([1, 2, 3, 4, 5]);
+    expect(lettered.steps.map((s) => s.id)).toEqual(['offcut-tests', 'sand', 'stain', 'epoxy', 'engrave', 'varnish']);
+    expect(lettered.steps.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6]);
     for (const s of sched.steps) {
       expect(s.instructions.length, s.id).toBeGreaterThanOrEqual(3);
       expect(s.recoat.length, s.id).toBeGreaterThan(0);
@@ -178,8 +183,8 @@ describe('finishing schedule', () => {
   });
 
   it('engraves the legend from the lid part', () => {
-    const lid = parts.find((x) => x.id === 'storage-lid')!;
-    const s = sched.steps[4];
+    const lid = partsLettered.find((x) => x.id === 'storage-lid')!;
+    const s = lettered.steps[4];
     expect(lid.legend?.text).toBe('DO NOT STEP');
     expect(s.title).toContain('DO NOT STEP');
     expect(s.instructions.join(' ')).toContain(`letters (${finalFrac(lid.legend!.letterHeightIn)} tall`);
@@ -188,7 +193,7 @@ describe('finishing schedule', () => {
   });
 
   it('varnish: 3 coats on the show faces and 2 on the hidden ones, 320 between coats, with coverage cited', () => {
-    const v = sched.steps[5];
+    const v = sched.steps[4];
     expect(v.coats).toBe(3);
     expect(v.products).toHaveLength(2);
     const [show, hidden] = v.products;
@@ -209,7 +214,7 @@ describe('finishing schedule', () => {
     expect(epoxyTimeFactor(70)).toBeCloseTo(1, 9);
     expect(epoxyTimeFactor(52)).toBeCloseTo(2, 9);
     expect(sched.steps[3].winter).toMatch(/60 °F/);
-    expect(sched.steps[5].winter).toMatch(/60 °F/);
+    expect(sched.steps[4].winter).toMatch(/60 °F/);
   });
 
   it('every product with a coverage cites it in ft2 per quart, and every quantity is positive', () => {
@@ -255,7 +260,7 @@ describe('buy list', () => {
     expect(v).toHaveLength(1);
     expect(v[0].unit).toBe('qt');
     expect(v[0].qty).toBeGreaterThanOrEqual(1);
-    const need = sched.steps[5].products.reduce((a, q) => a + q.qtNeeded, 0);
+    const need = sched.steps[4].products.reduce((a, q) => a + q.qtNeeded, 0);
     expect(v[0].qty).toBe(Math.ceil(need - 1e-9));
     // Right-sized: well under the old 4-qt (gallon) buy.
     expect(v[0].qty).toBeLessThan(4);
@@ -378,7 +383,7 @@ describe('build review round 1: stain, then seal (MUST-2)', () => {
   });
   it('runs in two sessions and leaves the hardware off', () => {
     expect(sched.steps[1].instructions.join(' ')).toMatch(/underside while the hull is still inverted/);
-    expect(sched.steps[5].instructions.join(' ')).toMatch(/Hardware, hinges and the running gear stay off/);
+    expect(sched.steps[4].instructions.join(' ')).toMatch(/Hardware, hinges and the running gear stay off/);
   });
 });
 

@@ -1172,7 +1172,7 @@ describe('D-79..D-83: the cost-pass build text', () => {
 
   it('D-99: the show faces are dyed by default under both specs; with no stain, Standard is clear spar urethane and every stain line says there is none', () => {
     for (const list of [std, ext]) {
-      expect(list.find((s) => s.id === 'finish')!.title).toBe('Finish: dye, epoxy, lettering check, topcoat');
+      expect(list.find((s) => s.id === 'finish')!.title).toBe('Finish: dye, epoxy, topcoat');
       expect(list.find((s) => s.id === 'finish')!.instructions.join('\n')).toMatch(/F3: Dye the show faces \(Golden Brown\)/);
       expect(stepText(list, 'finish-under')).toMatch(/dye the show faces \(finishing step F3\): the outside of the sides, the transom and the bulkhead/);
     }
@@ -1186,7 +1186,7 @@ describe('D-79..D-83: the cost-pass build text', () => {
       const t = everything(clear);
       expect(t).not.toMatch(/\bdye(?:d|ing)?\b(?! under epoxy)/i);
       for (const line of [...t.matchAll(/[^\n]*\bstain(?:ed|ing)?\b[^\n]*/gi)].map((m) => m[0])) expect(line, line).toMatch(/no stain|No stain|stain-free/i);
-      expect(clear.find((s) => s.id === 'finish')!.title).toBe('Finish: epoxy, lettering check, topcoat');
+      expect(clear.find((s) => s.id === 'finish')!.title).toBe('Finish: epoxy, topcoat');
       expect(clear.find((s) => s.id === 'finish')!.instructions.join('\n')).toMatch(/F3: Raise the grain \(no stain\)/);
       expect(stepText(clear, 'finish-under')).toMatch(/raise the grain once/);
     }
@@ -1202,7 +1202,8 @@ describe('D-79..D-83: the cost-pass build text', () => {
       expect(tx('ends'), 'ends').toMatch(new RegExp(`Dye the edges that show first \\(Golden Brown, finishing step F${F}\\); keep it off the dados, the mortises and the faces that glue to the hull`));
       expect(tx('finish-under'), 'finish-under').toMatch(/dye the show faces \(finishing step F3\)/);
       expect(tx('storage-lid'), 'storage strip').toMatch(/Dye its top and front face first \(Golden Brown, finishing step F3\); keep it off the underside, the groove and the end blocks \(glue faces\)/);
-      expect(tx('storage-lid'), 'lid panel').toMatch(/Once the lettering is sanded flush, dye the top face \(Golden Brown, finishing step F3\); keep it off the tongue all round and the underside \(glue faces\)/);
+      expect(tx('storage-lid'), 'lid panel').toMatch(/Dye the top face first \(Golden Brown, finishing step F3\); keep it off the tongue all round and the underside \(glue faces\)/);
+      expect(stepText(assemblySteps(buildModel({ ...pStd, storageLidLettering: 1 }), { ...pStd, storageLidLettering: 1 }), 'storage-lid'), 'lid panel, lettering on').toMatch(/Once the lettering is sanded flush, dye the top face \(Golden Brown, finishing step F3\); keep it off the tongue all round and the underside \(glue faces\)/);
       expect(tx('seat-back'), 'seat-back banding').toMatch(/Dye the banding first \(Golden Brown, finishing step F3\); keep it off the back face where the oak pads glue/);
       expect(tx('brake-flaps'), 'flaps').toMatch(/Dye each flap and shoe first \(Golden Brown, finishing step F3\); keep it off the tread's patch on the flap and the pad's seat on the shoe \(glue faces\)/);
       expect(tx('finish'), 'finish').toMatch(/Show faces: dye first \(finishing step F3\)/);
@@ -1235,8 +1236,25 @@ describe('D-79..D-83: the cost-pass build text', () => {
     const sched = finishingSchedule(buildModel({ ...p }), p);
     const n = (id: string): number => sched.steps.find((q) => q.id === id)!.n;
     expect(stepText(ext, 'seal')).toContain(`Finishing, steps ${n('stain')}-${n('epoxy')}`);
-    expect(stepText(ext, 'storage-lid')).toMatch(/finishing schedule only checks the lettering's fill \(step 5\)/);
-    expect(n('engrave')).toBe(5);
+    expect(stepText(ext, 'storage-lid')).not.toMatch(/finishing schedule only checks the lettering/);
+    expect(sched.steps.some((q) => q.id === 'engrave')).toBe(false);
+    expect(n('varnish')).toBe(5);
+    const pOn = { ...p, storageLidLettering: 1 };
+    const schedOn = finishingSchedule(buildModel(pOn), pOn);
+    expect(stepText(assemblySteps(buildModel(pOn), pOn), 'storage-lid')).toMatch(new RegExp(`finishing schedule only checks the lettering's fill \\(step ${schedOn.steps.find((q) => q.id === 'engrave')!.n}\\)`));
+    expect(schedOn.steps.find((q) => q.id === 'engrave')!.n).toBe(5);
+    expect(schedOn.steps).toHaveLength(6);
+  });
+
+  it('no lid lettering by default: the lid part has no legend, the lid step has no lettering, the finishing schedule has no engrave step, and the rabbet is as deep as the panel is thick', () => {
+    const lidPart = partsStd.find((x) => x.id === 'storage-lid')!;
+    expect(lidPart.legend).toBeUndefined();
+    const lid = stepText(std, 'storage-lid');
+    expect(lid).not.toMatch(/DO NOT STEP|Letter the panel/);
+    expect(lid).toMatch(/as deep as the panel is thick/);
+    expect(finishingSchedule(partsStd, pStd).steps.some((q) => q.id === 'engrave')).toBe(false);
+    const pOn = { ...pStd, storageLidLettering: 1 };
+    expect(buildModel(pOn).find((x) => x.id === 'storage-lid')!.legend?.text).toBe('DO NOT STEP');
   });
 
   it('D-89: the lid is hinged on a fixed strip, opens past upright onto the seat back, and has no stay under either spec', () => {

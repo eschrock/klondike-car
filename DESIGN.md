@@ -76,7 +76,7 @@ Two people lift it by the rear transom slot and the bow bulkhead hand-hold (the 
 | Thin sheet (as bought, D-96) | 5 mm white oak plywood | 5 mm white oak plywood |
 | Drains | drilled holes | stainless nipples |
 | Empty mass | 122.7 lb | 123.0 lb |
-| BOM total (no shipping or tax) | **$1,630** | **$2,318** |
+| BOM total (no shipping or tax) | **$1,625** | **$2,313** |
 
 ### Brake knees (`kneeMount`, D-78)
 Default **Removable knees (bolts, ratchet)** (a checkbox in the viewer toolbar beside Transport mode, and the Brake knees dropdown in Advanced): the knee is fitted dry and held by four 3/8" bolts. The option **Knees stay on (bolted, glued)** keeps the same four bolts, washers, nylock nuts and backer, and epoxies the knee to the rail and chine band:
@@ -124,8 +124,8 @@ Sheets are always full 4' × 8' (D-68). Solid parts up to 1-3/4" thick come from
 - **Resting load.** A 250 lb adult sitting or standing on one foot anywhere on the deck passes (capacity 348 lb).
 - **Stability.** Straight tip 45° against a 35° limit; full-lock tip the same; slides before it tips (0.78 of limit).
 - **Sides.** A 50 lbf push moves a gunwale about 0.12" (under the 1/8" "feels solid" mark; reported, not judged).
-- **Cost.** BOM **$1,630** Standard ($2,318 Extreme; 8/4 oak for the solid blocks is +$96 over laminating them, D-95; the 5 mm white oak sheet as bought, D-96; the Golden Brown dye, D-99), excluding shipping and tax; about 8% of the Standard total is estimates (the $30 ratchet-and-wrench pouch for the removable knees and the $20 dye are most of it), the rest quoted from listings ([docs/price-research/price-research-cost-pass-2026-10.md](docs/price-research/price-research-cost-pass-2026-10.md) and the earlier files). Owned shop stock (beech Dominos, sandpaper, supplies, Titebond III, mineral spirits, contact cement, paracord) is listed at $0 (D-79).
-- **Materials by section (Standard BOM).** Lumber $559 (Peach State 4/4, 5/4 and 8/4; the box walls add about $41 of 4/4 as whole boards, from oak Eric already has), plywood $243, metal $111, purchased parts $255, fasteners $141, consumables $181, finishing touches $139. Parts sold in packs far larger than the sled needs are priced by the whole pack in their own section (there is no separate bulk section).
+- **Cost.** BOM **$1,625** Standard ($2,313 Extreme; 8/4 oak for the solid blocks is +$96 over laminating them, D-95; the 5 mm white oak sheet as bought, D-96; the Golden Brown dye, D-99), excluding shipping and tax; about 8% of the Standard total is estimates (the $30 ratchet-and-wrench pouch for the removable knees and the $20 dye are most of it), the rest quoted from listings ([docs/price-research/price-research-cost-pass-2026-10.md](docs/price-research/price-research-cost-pass-2026-10.md) and the earlier files). Owned shop stock (beech Dominos, sandpaper, supplies, Titebond III, mineral spirits, contact cement, paracord) is listed at $0 (D-79).
+- **Materials by section (Standard BOM).** Lumber $559 (Peach State 4/4, 5/4 and 8/4; the box walls add about $41 of 4/4 as whole boards, from oak Eric already has), plywood $243, metal $111, purchased parts $255, fasteners $141, consumables $176, finishing touches $139. Parts sold in packs far larger than the sled needs are priced by the whole pack in their own section (there is no separate bulk section).
 
 ## 6. How the app is organized
 
