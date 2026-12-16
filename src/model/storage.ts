@@ -11,7 +11,7 @@
  */
 import { KNEE_MOUNT, STORAGE_LOCATION, WEATHER_SPEC, thinSheet, type Params } from '../params';
 import { localPoint, pickWoodScrew, SCREW_DIA_IN, screwText } from './rear-mount';
-import { STEP, box, cylinder, frac16 as frac, span, SIDES, type Ctx, stainless } from './build-utils';
+import { STEP, box, cylinder, frac16 as frac, frac64, span, SIDES, type Ctx, stainless } from './build-utils';
 import { localBounds, worldAABB } from './bounds';
 import { type Layout } from './layout';
 import { seatBackSupport } from './seat';
@@ -53,8 +53,6 @@ const BUMPER_SET_IN = 0.5;
 const BUMPER_MASS_LB = 0.002;
 const HINGE_W_IN = 2.5;
 const HINGE_H_IN = 1.5;
-/** Depth of the lid panel's rabbet in the frame (the joint text's "1/4 deep"): the corner mortises stay below its floor. */
-const LID_RABBET_IN = 0.25;
 
 export interface StorageGeometry {
   x0: number;
@@ -412,14 +410,14 @@ export function buildStorage(ctx: Ctx): Part[] {
     ...span([lidX0 + rimW, lidX1 - rimW], [-(hw - rimW), hw - rimW], [zTop - pl, zTop]),
     stock: { t: pl, w: 2 * (hw - rimW) + 0.5, l: lidX1 - lidX0 - 2 * rimW + 0.5 },
     joints: ['storage-rim-side-L', 'storage-rim-side-R', 'storage-rim-end-aft', 'storage-rim-end-fore'].map((to): Joint => ({
-      type: 'rabbet', to, count: 1, size: '1/4 deep × 1/4', note: 'panel captured in the frame (cut size includes the tongue); epoxy-sealed',
+      type: 'rabbet', to, count: 1, size: `${frac64(pl)} deep (the panel's own thickness, so its top is flush with the frame) × 1/4`, note: 'panel captured in the frame (cut size includes the tongue); epoxy-sealed',
     })),
     // D-89: the letters shrink to fit a shorter lid (11 letters at 3/4 of their height each, 1/2 in margin), never over 1-1/2 in
-    legend: { text: 'DO NOT STEP', face: 'top', process: 'laser score (side-by-side passes), filled with black epoxy or a paint marker and sanded flush before the panel is sealed', lineIn: p.storageLegendLineIn, letterHeightIn: Math.max(0.5, Math.min(1.5, Math.floor(((lidX1 - lidX0 - 2 * rimW - 0.5) / (11 * 0.75)) * 8) / 8)), depthIn: p.storageLegendDepthIn },
-    notes: 'Ply lid panel captured in the oak frame; the frame underside seals on the gasket. The top face is engraved DO NOT STEP (D-58, Eric 2026-10-11): the lid is a seat-cushion box lid, not a step, and is NOT strengthened for a standing adult; the rest-load check leaves it out for that reason.' }));
+    ...(p.storageLidLettering ? { legend: { text: 'DO NOT STEP', face: 'top', process: 'laser score (side-by-side passes), filled with black epoxy or a paint marker and sanded flush before the panel is sealed', lineIn: p.storageLegendLineIn, letterHeightIn: Math.max(0.5, Math.min(1.5, Math.floor(((lidX1 - lidX0 - 2 * rimW - 0.5) / (11 * 0.75)) * 8) / 8)), depthIn: p.storageLegendDepthIn } } : {}),
+    notes: `Ply lid panel captured in the oak frame, its top flush with the frame's; the frame underside seals on the gasket. ${p.storageLidLettering ? 'The top face is engraved DO NOT STEP (D-58)' : 'No lettering (D-58, Eric 2026-12-16)'}: the lid is a seat-cushion box lid, not a step, and is NOT strengthened for a standing adult; the rest-load check leaves it out for that reason.` }));
   const rz: [number, number] = [zTop - pl - rimT, zTop];
   // Round 2: the corner mortise is centered low enough to stay 1/16 in under the rabbet floor (centered on the frame it broke into the rabbet wall).
-  const zMid = Math.min((rz[0] + rz[1]) / 2, rz[1] - LID_RABBET_IN - tenT / 2 - 1 / 16);
+  const zMid = Math.min((rz[0] + rz[1]) / 2, rz[1] - pl - tenT / 2 - 1 / 16); // the rabbet is the panel's thickness deep
   const cornerPts = (xs: number, ys: number): { side: Vec3; end: Vec3 } => ({ side: [xs, ys, zMid], end: [xs, ys, zMid] });
   for (const [tag, y] of [['L', hw - rimW / 2], ['R', -(hw - rimW / 2)]] as const) {
     const sideP = box(ctx, { ...common, id: `storage-rim-side-${tag}`, partNo: 'storage-rim-side', name: `Storage lid frame side ${tag}`, mat: 'oak', grain: 'x',

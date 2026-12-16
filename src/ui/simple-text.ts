@@ -342,9 +342,9 @@ export interface RestingText {
   note: string;
 }
 
-/** The "rest-load" row in words: the most an adult can weigh to sit or step in anywhere (not on the storage lid, which says DO NOT STEP). Pure. */
+/** The "rest-load" row in words: the most an adult can weigh to sit or step in anywhere (not on the storage lid, which is not a step). Pure. */
 export function restingText(checks: readonly AnalysisCheck[], targetLb: number): RestingText {
-  const note = 'Not the storage lid: it is engraved DO NOT STEP.';
+  const note = 'Not the storage lid: it is not a step.';
   const r = checks.find((c) => c.id === 'rest-load');
   const d = r?.details?.find((x) => /^the resting weight the sled holds/.test(x.name));
   if (!r || !d) return { status: 'info', text: '', maxLb: null, note };

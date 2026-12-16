@@ -651,6 +651,12 @@ const defs = {
     default: 0.625, min: 0.5, max: 0.75, step: 0.0625, status: 'locked', ref: 'D-89, D-93',
     note: 'The button pivots at the middle of the 3/4 in lane between the transom and the box. Its aft end is a half circle of half this width about the pivot, so it swings 1/16 in clear of the transom at every angle; a square 3/4 in end ran its corners into the transom when turned.',
   },
+  storageLidLettering: {
+    label: 'DO NOT STEP lettering on the storage lid', group: 'body', unit: '',
+    default: 0, min: 0, max: 1, step: 1, status: 'assumed', ref: 'D-58',
+    options: [{ value: 0, label: 'Off (tell the riders the lid is not a step)' }, { value: 1, label: 'On (laser-scored and filled before the seal)' }],
+    note: 'D-58 (Eric, 2026-12-16): off. The lid is still not strengthened for a standing adult and stays out of the rest-load check; on, the panel top is laser-scored DO NOT STEP, filled black and sanded flush before the seal (D-93), and the finish schedule checks the fill.',
+  },
   storageLegendDepthIn: {
     label: 'Lid lettering depth (laser score)', group: 'body', unit: 'in',
     default: 0.03125, min: 0.015625, max: 0.0625, step: 0.015625, status: 'assumed', ref: 'D-58, D-93',

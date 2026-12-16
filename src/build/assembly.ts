@@ -3108,7 +3108,8 @@ const TEMPLATES_2: Template[] = [
     cuts: /^storage-lid$/,
     cutAfter: 'storage-box',
     view: 'iso',
-    tools: ['table saw (the strip groove)', 'router (mortises, rabbet)', 'laser (the lettering)', 'masking tape', 'sanding block', 'epoxy pumps', 'clamps', 'drill', '1/8" spacer'],
+    tools: ['table saw (the strip groove)', 'router (mortises, rabbet)', 'calipers', 'sanding block', 'epoxy pumps', 'clamps', 'drill', '1/8" spacer'],
+    retools: (p) => (p.storageLidLettering ? ['table saw (the strip groove)', 'router (mortises, rabbet)', 'calipers', 'laser (the lettering)', 'masking tape', 'sanding block', 'epoxy pumps', 'clamps', 'drill', '1/8" spacer'] : undefined),
     hardener: '556',
     build: (c) => {
       const frame = c.mine.filter((x) => /^storage-rim-/.test(x.id)).map((x) => x.id);
@@ -3145,7 +3146,9 @@ const TEMPLATES_2: Template[] = [
       const hingeKind = /surface-mount butt hinge, ([^)]*)\)/.exec(c.by('storage-hinge-L')?.sourcing?.vendor ?? '')?.[1]?.replace(/(\d)½/g, '$1-1/2').replace(/(\d)¾/g, '$1-3/4').replace(/½/g, '1/2').replace(/¾/g, '3/4');
       return {
         goal: 'Glue the fixed oak strip across the front of the box top, then make the lid (an oak frame round a thin panel) and fit its hinges on the strip.',
-        plan: 'Day 1: cut and glue the fixed strip; cut the frame and the panel, and letter and fill the panel. Day 2: sand the lettering flush and seal the panel. Day 3: glue the frame round the panel. Day 4: glue the battens, weighted for 24 h. Day 5: hang the lid.',
+        plan: c.by('storage-lid')?.legend
+          ? 'Day 1: cut and glue the fixed strip; cut the frame and the panel, and letter and fill the panel. Day 2: sand the lettering flush and seal the panel. Day 3: glue the frame round the panel. Day 4: glue the battens, weighted for 24 h. Day 5: hang the lid.'
+          : 'Day 1: cut and glue the fixed strip; cut the frame and the panel, and seal the panel. Day 2: glue the frame round the panel. Day 3: glue the battens, weighted for 24 h. Day 4: hang the lid.',
         items: [
           ...(boxSide && stripB ? [I('Before you cut the strip and the lid: measure the box as built, across its wall tops.', [
             `Outside width at both ends: ${fin(2 * boxSide.max[1])} by design; the strip is cut to the width you measure and the lid frame to the same.`,
@@ -3169,7 +3172,7 @@ const TEMPLATES_2: Template[] = [
             `In the inboard face of each frame side: centered ${mortAt.length ? `at ${list(mortAt)} from the rear end` : SEE}${mortWhere ? `, ${mortWhere}` : ''}.`,
             `In each end of the two end pieces: centered ${mortWhere ? `${mortWhere} and ` : ''}${endRim ? `${fin((endRim.max[0] - endRim.min[0]) / 2)} in from the outside face (the aft face of the aft piece, the front face of the fore piece)` : 'across the width'}.`,
             mortGap > 0 ? `So every mortise stays ${fin(mortGap)} under the rabbet floor: none breaks into the panel rabbet.` : false,
-            'Panel rabbet: 1/4" × 1/4" along the top inside edge of every frame piece.',
+            `Panel rabbet along the top inside edge of every frame piece: 1/4" wide and as deep as the panel is thick, so the panel top ends flush with the frame. Caliper the panel sheet and set the router to it (by design ${fractionText(c.by('storage-lid')?.stock?.t ?? 0.1875, 64)}"); a hair deep is better than proud, the epoxy bed takes it up.`,
             dadoSpans.length
               ? `${dadoSpans.length} batten dados, ${dadoDeep ?? '1/4'}" deep, in the inboard face of each frame side, starting ${listS(dadoSpans.map(([a]) => fin(a)))} from the rear end${dadoWide}${dadoDown ? `, ${dadoDown} below the top face` : ''}.`
               : false,
@@ -3536,7 +3539,7 @@ const TEMPLATES_2: Template[] = [
   {
     id: 'finish',
     title: 'Finish: epoxy, lettering check, topcoat',
-    retitle: (p) => (isDyed(p) ? 'Finish: dye, epoxy, lettering check, topcoat' : undefined),
+    retitle: (p) => `Finish: ${isDyed(p) ? 'dye, ' : ''}epoxy, ${p.storageLidLettering ? 'lettering check, ' : ''}topcoat`,
     kind: 'process',
     steps: [STEP.finish],
     view: 'iso',

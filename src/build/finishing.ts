@@ -803,12 +803,12 @@ export function finishingSchedule(parts: Part[], p: Params): FinishSchedule {
       ]),
       extreme
         ? it('Run one panel of each through the whole schedule.', [
-          `${dyed ? 'Dye, the' : 'The'} one epoxy seal coat, engraving with its fill (lid offcut), varnish (3 coats).`,
+          `${dyed ? 'Dye, the' : 'The'} one epoxy seal coat, ${legend ? 'engraving with its fill (lid offcut), ' : ''}varnish (3 coats).`,
           `Check the epoxy cures hard${dyed ? ' over the dye' : ''} (no tack after the stated cure) and the varnish does not craze or lift.`,
           'Seal the show faces only after a panel passes.',
         ])
         : it('Run one panel of each through the whole schedule.', [
-          `${dyed ? 'Dye, the' : 'The'} epoxy edge coat on a cut edge, engraving with its fill (lid offcut), exterior spar urethane (3 coats).`,
+          `${dyed ? 'Dye, the' : 'The'} epoxy edge coat on a cut edge, ${legend ? 'engraving with its fill (lid offcut), ' : ''}exterior spar urethane (3 coats).`,
           `Check the urethane dries hard${dyed ? ' over the dye' : ''} (no tack after the stated cure), does not craze or lift, and the edge coat does not show through.`,
           'Coat the show faces only after a panel passes.',
         ]),
@@ -817,7 +817,7 @@ export function finishingSchedule(parts: Part[], p: Params): FinishSchedule {
           `${frac32(legend.letterHeightIn)} letters from the lettering file, scored until they are dark, about ${frac64(legend.depthIn)} deep: just through ${VENEER_TEXT[thinClass]} into the first glue line.`,
           `Fill them, sand flush at 220, then take the offcut through ${dyed ? 'the dye, ' : ''}the seal and the topcoat with the other panels: the fill must not lift, bleed or go grey.`,
         ])
-        : it('Letter a test legend on the lid offcut.'),
+        : false,
       it(`Pick the ${dyed ? 'mixes, ' : ''}products and sheen from the panels; write them on the panel back and keep it by the finishing bench.`),
     ],
     products: [],
@@ -984,7 +984,7 @@ export function finishingSchedule(parts: Part[], p: Params): FinishSchedule {
   });
 
   // ---- 5. engrave: the lettering is scored, filled and sanded flush at the storage lid step, before the seal (D-58, D-93); here it is only checked before the topcoat.
-  const s5: FinishStep = step({
+  const s5: FinishStep | undefined = !legend ? undefined : step({
     n: 5,
     id: 'engrave',
     title: `Check the ${legend ? `"${legend.text}"` : 'DO NOT STEP'} lettering on the storage lid (before the ${topcoat})`,
@@ -1014,7 +1014,7 @@ export function finishingSchedule(parts: Part[], p: Params): FinishSchedule {
   const vHidden = product(`${topName}, hidden faces, ${VARNISH_COATS_HIDDEN} coats`, areas.hidden.totalFt2, VARNISH_COATS_HIDDEN, topCoverage);
   const varnishQt = vShow.qtNeeded + vHidden.qtNeeded;
   const s6: FinishStep = step({
-    n: 6,
+    n: legend ? 6 : 5,
     id: 'varnish',
     title: `${extreme ? 'Spar varnish' : 'Exterior spar urethane'}: ${VARNISH_COATS_SHOW} coats on the show faces, ${VARNISH_COATS_HIDDEN} on the hidden faces, 320 between coats`,
     items: [
@@ -1041,7 +1041,7 @@ export function finishingSchedule(parts: Part[], p: Params): FinishSchedule {
     winter: 'Apply at 60 °F or warmer and under about 80 % humidity; at 50-55 °F double the recoat time and thin less. Keep the sled in the warm room until the last coat is hard; a cold garage leaves it tacky for weeks.',
   });
 
-  const steps = [s1, s2, s3, s4, s5, s6];
+  const steps = [s1, s2, s3, s4, ...(s5 ? [s5] : []), s6]; // D-58: no lettering check when the lid is not lettered
 
   // ---- epoxy: the coat (15 % waste) + the glue joints that use epoxy (20 % waste), all the one epoxy system (`EPOXY_SYSTEM`, 2:1). Under the Standard spec the other glue joints are Titebond III (`glue`).
   // The transom and bulkhead closes are glue joints like the rest: the same epoxy, in SMALL batches in a wide shallow container (more surface, longer pot). Their epoxy is inside glueFlOz.
@@ -1070,7 +1070,7 @@ export function finishingSchedule(parts: Part[], p: Params): FinishSchedule {
       unit: c.unit, qty: c.qty, qt: c.qt,
       note: `${f(areas.show.totalFt2, 0)} ft² × ${VARNISH_COATS_SHOW} + ${f(areas.hidden.totalFt2, 0)} ft² × ${VARNISH_COATS_HIDDEN} coats at ${topCoverage} ft²/qt, +${f(FINISH_WASTE * 100, 0)} % waste = ${f(varnishQt, 1)} qt; ${extreme ? 'quart cans, not a gallon (an open can skins over)' : 'quarts, or a gallon once three quarts are needed (decant it into jars)'}`,
     })),
-    { item: 'Black oil-based paint marker (or black epoxy pigment) for the lid legend', unit: 'pt', qty: 1, qt: 0.5, note: 'engraving fill: one marker fills the grooves' },
+    ...(legend ? [{ item: 'Black oil-based paint marker (or black epoxy pigment) for the lid legend', unit: 'pt' as const, qty: 1, qt: 0.5, note: 'engraving fill: one marker fills the grooves' }] : []),
     { item: extreme ? 'Thinner for the varnish (mineral spirits or the maker\'s thinner)' : 'Thinner for the urethane (mineral spirits)', unit: 'pt', qty: 1, qt: 0.5, note: 'coat 1 thinning and brush cleaning' },
   ];
 

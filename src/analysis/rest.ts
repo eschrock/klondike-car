@@ -2,7 +2,7 @@
  * The resting-weight row (D-58, Eric 2026-10-11): an adult of `restLoadLb` (250 lb) (a) SITTING still anywhere on the deck or seat and (b) STANDING ON ONE FOOT (a 4 in x 10 in
  * footprint) anywhere on the deck, at STATIC load: no bump factor, the full material safety factors (the same design allowables as the other rows). Checked on the deck ply, the
  * joists, the rails, the axle beams, the stub rods, the wheels and the front axle pivot (the thrust disc and the king beam). The storage lid is NOT checked and NOT strengthened:
- * it carries the legend DO NOT STEP (engraved), so nobody is meant to stand on it (Eric).
+ * it is a box lid for a cushion, not a step, so nobody is meant to stand on it (Eric; the riders are told, or it is engraved DO NOT STEP when storageLidLettering is on).
  *
  * The weight is a point (the seat footprint or the foot patch) moved over the deck; the sled's own weight splits between the axles by its CG. Everything is linear in the
  * weight, so the maximum resting weight is found by bisection on the worst utilization (the sled's own weight is a constant part of the load).
@@ -153,7 +153,7 @@ export function restLoadCheck(ctx: Ctx): AnalysisCheck {
   const worst = r.details.reduce((a, b) => (b.util > a.util ? b : a));
   const how = `An adult of ${f(W, 0)} lb (restLoadLb, Eric 2026-10-11) at REST: (a) sitting still anywhere on the deck or seat, (b) standing on one foot (the whole weight on a ${FOOT_ALONG_IN} in x ${FOOT_ACROSS_IN} in patch) anywhere on the deck, worst position for each member. Static load (the deck ply may deflect span/${p.standDeflectionRatio} under the standing foot, a tad looser than the general span/${p.deflectionLimitRatio}, Eric): no bump factor, the same design allowables (full safety factors) as the other rows; the sled's own weight (${r.text}) is carried with it. `
     + `The sled holds up to ${f(maxLb, 0)} lb this way (the tightest member is: ${worst.name}, ${f(worst.util * 100, 0)}% at ${f(W, 0)} lb). `
-    + `The STORAGE LID is not checked and is not strengthened: it is engraved DO NOT STEP (CNC, on the lid top), so nobody is meant to stand on it (Eric, D-58). The kingpin carries no vertical load (the thrust disc does), so it is not on this list. Simple view: "Holds a ${f(Math.floor(maxLb / 10) * 10, 0)} lb adult sitting or stepping in."`;
+    + `The STORAGE LID is not checked and is not strengthened: it is not a step, so nobody is meant to stand on it (Eric, D-58)${p.storageLidLettering ? '; it is engraved DO NOT STEP on the lid top' : '; tell the riders'}. The kingpin carries no vertical load (the thrust disc does), so it is not on this list. Simple view: "Holds a ${f(Math.floor(maxLb / 10) * 10, 0)} lb adult sitting or stepping in."`;
   return singleCheck({
     id: 'rest-load', label: 'Resting weight: an adult sitting or stepping in (static)', group: 'Structure', refs: ['D-58', 'D-17'],
     value: g.value, unit: g.unit, limit: g.limit, sense: g.sense, details: ds, how,
