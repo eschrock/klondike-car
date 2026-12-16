@@ -3092,7 +3092,7 @@ const TEMPLATES_2: Template[] = [
               'Its top stands 1/8" below the top of the box wall, so the lid frame never touches it.',
             ]);
           })()] : []),
-          ...(lb.length ? [I(`Glue the sash-lock blocks to the inside face of the transom with thickened epoxy, grain across the sled: ${tl(lb)}.`, [I('Cut each to fill the lane between the transom and the aft wall as built.', [], lb), lbB ? `Each fills the ${fin(lbB.max[0] - lbB.min[0])} lane between the transom and the box's aft wall, ${fin(lbB.max[1] - lbB.min[1])} wide across the sled, centered ${fin((lbB.min[1] + lbB.max[1]) / 2)} either side of the centerline, ${fin(lbB.max[2] - lbB.min[2])} tall with its bottom ${fin(lbB.min[2] - Lb.deckTop)} above the deck, its top ${fin(lbB.max[2] - g.zWallTop)} above the wall top: level with the lid top (the top of the fixed strip), so the lock's keeper on it meets the lock body on the lid (final fit). If anything, glue it a hair high: its top is planed level with the lid top as built when the locks go on (final fit).` : false])] : []),
+          ...(lb.length ? [I(`Glue the sash-lock blocks to the inside face of the transom with thickened epoxy, grain across the sled: ${tl(lb)}.`, [I('Cut each to fill the lane between the transom and the aft wall as built.', [], lb), lbB ? `Each fills the ${fin(lbB.max[0] - lbB.min[0])} lane between the transom and the box's aft wall, ${fin(lbB.max[1] - lbB.min[1])} wide across the sled, centered ${fin((lbB.min[1] + lbB.max[1]) / 2)} either side of the centerline, ${fin(lbB.max[2] - lbB.min[2])} tall with its bottom ${fin(lbB.min[2] - Lb.deckTop)} above the deck, its top ${fin(lbB.max[2] - g.zWallTop)} above the wall top: level with the lid top (the top of the fixed strip), so the lock's keeper on it meets the lock body on the lid (final fit). If anything, glue it a hair high: its top is planed level with the lid top as built when the locks go on (final fit).` : false, lbB ? `Stand each on a spacer block ${fin(lbB.min[2] - Lb.deckTop)} tall on the deck while the epoxy cures (wax or tape the spacer so it does not stick), and wipe the squeeze-out off the wall top.` : false])] : []),
         ],
         checks: ['Box square (diagonals within 1/16"), every finger seated and sanded flush', 'Wall tops flat across all four walls (gasket seat)', 'Fillet continuous along the foot of the walls', drains?.box ? 'Drain holes open, floor falls toward them' : 'Drain falls toward the corners'],
       };
@@ -3134,6 +3134,12 @@ const TEMPLATES_2: Template[] = [
       const mortW = /^(\S+)" wide/.exec(mort?.size ?? '');
       const rabbetDeep = /^(\S+)" ×/.exec(feat(c, 'storage-rim-side-L', 'rabbet')?.size ?? '');
       const endRim = c.by('storage-rim-end-aft') ? worldAABB(c.by('storage-rim-end-aft')!) : null;
+      const foreRim = c.by('storage-rim-end-fore') ? worldAABB(c.by('storage-rim-end-fore')!) : null;
+      // D-119: the aft piece is wider than the fore one, so each end piece's mortise is centered on its own width.
+      const endIn = (b: { min: number[]; max: number[] }) => fin((b.max[0] - b.min[0]) / 2);
+      const mortIn = endRim && foreRim ? (Math.abs((endRim.max[0] - endRim.min[0]) - (foreRim.max[0] - foreRim.min[0])) < 1e-6
+        ? `${endIn(endRim)} in from the outside face (the aft face of the aft piece, the front face of the fore piece)`
+        : `${endIn(endRim)} in from the aft face of the aft piece and ${endIn(foreRim)} in from the front face of the fore piece (each centered on its width)`) : '';
       const mortUp = mortTop ? rimT - parseFrac(mortTop[1]) : 0;
       const mortGap = mortTop && mortW && rabbetDeep ? parseFrac(mortTop[1]) - parseFrac(mortW[1]) / 2 - parseFrac(rabbetDeep[1]) : 0;
       const mortWhere = mortTop ? `${fin(mortUp)} up from the bottom face` : '';
@@ -3170,7 +3176,7 @@ const TEMPLATES_2: Template[] = [
           I(`Cut ${tl(frame)} (the four lid frame pieces) to the box as you measured it, then cut their joints.`, [
             `Corners: blind loose tenons${mortSize ? `, ${mortSize}` : ''}, a mortise in both pieces. Make the tenons from a strip ripped off a 4/4 oak offcut and planed to a snug fit.`,
             `In the inboard face of each frame side: centered ${mortAt.length ? `at ${list(mortAt)} from the rear end` : SEE}${mortWhere ? `, ${mortWhere}` : ''}.`,
-            `In each end of the two end pieces: centered ${mortWhere ? `${mortWhere} and ` : ''}${endRim ? `${fin((endRim.max[0] - endRim.min[0]) / 2)} in from the outside face (the aft face of the aft piece, the front face of the fore piece)` : 'across the width'}.`,
+            `In each end of the two end pieces: centered ${mortWhere ? `${mortWhere} and ` : ''}${mortIn || 'across the width'}.`,
             mortGap > 0 ? `So every mortise stays ${fin(mortGap)} under the rabbet floor: none breaks into the panel rabbet.` : false,
             `Panel rabbet along the top inside edge of every frame piece: 1/4" wide and as deep as the panel is thick, so the panel top ends flush with the frame. Caliper the panel sheet and set the router to it (by design ${fractionText(c.by('storage-lid')?.stock?.t ?? 0.1875, 64)}"); a hair deep is better than proud, the epoxy bed takes it up.`,
             dadoSpans.length
@@ -3665,12 +3671,12 @@ const TEMPLATES_2: Template[] = [
               // D-119: the two sash locks, a cam body on the lid frame's aft rail and its keeper on the block on the transom.
               const bd = worldAABB(c.by('storage-sash-lock-L')!);
               const rail = c.by('storage-rim-end-aft') ? worldAABB(c.by('storage-rim-end-aft')!) : null;
-              return I(`Sash locks (${tl(ids(/^storage-(sash-lock|lock-keeper)-/))}): each lock's cam body goes on the lid frame's aft rail and its keeper on the block on the transom, both lying across the sled, centered ${fin((bd.min[1] + bd.max[1]) / 2)} either side of the centerline.`, [
-                'First close the lid on its gasket and check each block top is level with the lid top: plane it down, or shim the keeper, until a straightedge across the gap lies flat on both.',
+              return I(`Sash locks (${tl(ids(/^storage-(sash-lock|lock-keeper)-/))}): each lock is about ${fin(SASH_LOCK.len)} long, the cam body about ${fin(SASH_LOCK.bodyW)} wide and the keeper about ${fin(SASH_LOCK.keeperW)}. The body goes on the lid frame's aft rail and the keeper on the block on the transom, each with its length running across the sled, centered ${fin((bd.min[1] + bd.max[1]) / 2)} either side of the centerline.`, [
+                'First close the lid on its gasket and check each block top is level with the lid top: plane it down, or shim the keeper, until a straightedge across the gap lies flat on both. Reseal a planed top.',
                 `The body: its aft edge flush with the aft face of the rail${rail ? ` (the rail is ${fin(rail.max[0] - rail.min[0])} wide, so the body sits on solid oak behind the panel)` : ''}, its cam on the aft side, toward the keeper.`,
                 `The keeper: on the block top at its front edge, its hook facing the lid, across the ${fin(c.p.storageLidAftGapIn)} gap from the body.`,
-                'Before drilling, hold both in place with the lid shut and turn the cam: it must hook the keeper and pull the lid snug. If it falls short, slide the keeper toward the lid, up to 1/16" past the block\'s front edge.',
-                `Pilot 3/32" at the holes (two per part, ${fin(SASH_LOCK.holes)} apart, centered on the lock); ${screwOf(c, 'storage-sash-lock-L', /rim-end-aft/)} through each part. If a #8 head is too big for the holes, use the screws that came with the lock, no longer than that.`,
+                'Before drilling, hold both in place with the lid shut and turn the cam: it must hook the keeper and pull the lid snug. If it falls short, slide the keeper toward the lid, up to 1/16" past the block\'s front edge; if it binds, slide the keeper aft on the block. Then open the lid once: the keeper must not catch the body.',
+                `Mark the two holes of each part through it (${fin(SASH_LOCK.holes)} apart, centered on the lock). Use the screws that came with the locks: they fit the countersinks (a #8 head usually does not); if they are longer than ${screwOf(c, 'storage-sash-lock-L', /rim-end-aft/).replace(/^.*× /, '')}, cut them or use stainless ones that length. Drill 3/32" pilots 1/2" deep (tape on the bit), brush a drop of epoxy into each to seal the bare oak, then screw the part down.`,
                 'With the seat back upright, the open lid leans on it by the lock bodies: stick a small felt pad on the seat back where they touch.',
               ], ids(/^storage-(sash-lock|lock-keeper)-/));
             })()] : []),
