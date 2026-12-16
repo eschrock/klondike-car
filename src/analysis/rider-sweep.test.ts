@@ -18,7 +18,7 @@ describe('riderSweep', () => {
     expect(r.points.map((x) => x.w)).toEqual(Array.from({ length: 21 }, (_, i) => 50 + 10 * i));
     // D-58: the front-axle rows are fixed (roll pads, oak tongue, check chains, lift by the body), so at the defaults the 150 lb operating weight PASSES every row.
     // 3c-5: one more joist (8.5 in spacing) and span/160 for a standing foot (D-58): nothing is red up to 250 lb (the top of the sweep, so the safe range is open at the heavy end too);
-    // the green range (no yellow either) is 50-210 lb. D-60 (the weight package): 50-230 lb, the lighter sled and rear beam move the marginal rows (rear-beam-seat and the tip rows) out of the yellow band.
+    // the green range (no yellow either) was 50-210 lb (D-119: 50-200 lb now). D-60 (the weight package): 50-230 lb, the lighter sled and rear beam move the marginal rows (rear-beam-seat and the tip rows) out of the yellow band.
     expect(r.operating.status).toBe('pass');
     expect(r.operating.fails).toEqual([]);
     expect(r.safe).toEqual({ loLb: 50, hiLb: 230, openLow: true, openHigh: false }); // D-84: the honest grab-board row (the board turns about its lower edge) is red from 240 lb

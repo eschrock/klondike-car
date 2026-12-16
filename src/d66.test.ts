@@ -43,7 +43,7 @@ describe('D-66 matched tracks', () => {
     // with the D-71 tube and the 4 mm okoume (PRE_D72) the D-66 / D-71 mass is back
     const old = totalMass(buildModel({ ...defaults, ...PRE_D72, deckPlyIn: 0.472, seatBackPlyIn: 0.472, seatBackThickIn: 0.472 } as Params, { rider: 'none', cargo: false })); // 2026-10-24: and the 12 mm deck (the defaults are the 13 mm sheet as bought)
     expect(old).toBeGreaterThan(113.5); // D-109: 114.0 lb (the 1 in bulkhead); D-76: 115.5 lb (the side ribs); D-74: 114.5 lb (the 2-1/8 in laminated parts), 115.5 before
-    expect(old).toBeLessThan(118); // D-118: 117.81 lb (the box-jointed oak box); D-85: 116.81 lb (+0.75); D-77: 116.40 lb (the pivot straps and the knee roofs, +0.87)
+    expect(old).toBeLessThan(118.5); // D-119: 118.30 lb (the sash locks, lock blocks and the wider aft lid rail, +0.49 lb); D-118: 117.81 lb (the box-jointed oak box); D-85: 116.81 lb (+0.75); D-77: 116.40 lb (the pivot straps and the knee roofs, +0.87)
   });
 });
 
