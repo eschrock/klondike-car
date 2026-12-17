@@ -191,7 +191,9 @@ describe('cutList', () => {
   it('splits plywood into the 4 mm and 12 mm sheets', () => {
     expect(cl.sheets.map((s) => s.label)).toEqual(['3 mm', '4 mm', '12 mm']); // D-113: the sign layers are a 1/8 in sheet of their own
     const sheet = (label: string) => cl.sheets.find((s) => s.label === label)!;
-    expect(sheet('12 mm').rows.map((r) => r.partNo).sort()).toEqual(['deck', 'seat-back-panel']);
+    expect(sheet('12 mm').rows.map((r) => r.partNo).sort()).toEqual(['deck']); // D-120: the seat back is solid oak, not on the deck sheet
+    const pPly = { ...p, seatBackMaterial: 0 }; // the okoume plywood panel stays on the 12 mm sheet
+    expect(cutList(buildModel(pPly), pPly).sheets.find((s) => s.label === '12 mm')!.rows.map((r) => r.partNo).sort()).toEqual(['deck', 'seat-back-panel']);
     const thin = sheet('4 mm').rows.map((r) => r.partNo);
     for (const n of ['side-web', 'storage-lid']) expect(thin).toContain(n);
     expect(sheet('3 mm').rows.map((r) => r.partNo).sort()).toEqual(['sign-art', 'sign-base']);
@@ -211,7 +213,8 @@ describe('cutList', () => {
     expect(cl.csv.glueUps.split('\r\n').length).toBe(1 + cl.glueUps.length + 1);
     expect(cl.csv.finished.split('\r\n').length).toBe(1 + cl.finished.length + 1);
     expect(cl.csv.resaw.split('\r\n').length).toBe(1 + cl.resaw.length + 1);
-    expect(cl.csv.sheets).toContain('Seat back panel');
+    expect(cl.csv.sheets).toContain('Deck'); // D-120: the seat back is solid oak, no longer a sheet part
+    expect(cl.csv.sheets).not.toContain('Seat back panel');
     expect(cl.csv.metal).toContain('DOM tube');
     // D-77 (no fabrication): nothing is tapped, so the model's legacy 'drill-tap' id reads "cut on the metal bandsaw and drill" in the CSV and every table
     expect(fabText('drill-tap')).toBe('cut on the metal bandsaw and drill');

@@ -82,7 +82,7 @@ describe('the two specs', () => {
     expect(bStd.consumables.finishEpoxyFlOz).toBeLessThan(bExt.consumables.finishEpoxyFlOz);
     expect(bStd.consumables.glueEpoxyFlOz).toBeLessThan(bExt.consumables.glueEpoxyFlOz);
     expect(bStd.consumables.sealedFt2).toBe(0);
-    expect(bExt.consumables.sealedFt2).toBeGreaterThan(30);
+    expect(bExt.consumables.sealedFt2).toBeGreaterThan(25); // D-120: 27.2 ft2 (31.0 with the okoume seat back, which the solid oak panel no longer adds to the saturated plywood)
     // the Titebond joints are the wood-to-wood glue-ups (D-92: one glue per glue-up): the hangers and backers, the edge-glued panels; the epoxy ones the laminations, fillets, deck, bedding and every joint glued with them
     const sStd = finishingSchedule(stdParts, std);
     expect(sStd.glue.titebondJoints).toBeGreaterThan(15);
@@ -304,7 +304,7 @@ describe('the thin-sheet line is priced by priceKey (D-80)', () => {
 describe('the cost pass totals (D-79 to D-83)', () => {
   it('Standard costs about $1,600 and mostly quoted; Extreme about $2,400; the shop stock adds nothing to the estimate', () => {
     expect(bStd.totalUsd).toBeGreaterThan(1350);
-    expect(bStd.totalUsd).toBeLessThan(1650); // D-105: the gunwale bands are sawn from 5-3/8 in blanks (more oak than 1-1/2 in strips) // (2026-10-24: 13 mm deck, 5 mm combi-core white oak sides as bought: about $1,579; it was under $1,560 on the 6 mm Baltic birch)
+    expect(bStd.totalUsd).toBeLessThan(1700); // D-120: $1,663.53 with the solid oak seat back ($1,636.02 with the okoume panel: the extra oak board for the 5/4 pieces that no longer fit); // D-105: the gunwale bands are sawn from 5-3/8 in blanks (more oak than 1-1/2 in strips) // (2026-10-24: 13 mm deck, 5 mm combi-core white oak sides as bought: about $1,579; it was under $1,560 on the 6 mm Baltic birch)
     expect(bExt.totalUsd).toBeGreaterThan(2000);
     expect(bExt.totalUsd).toBeLessThan(2700);
     expect(bStd.estimateShare).toBeLessThan(0.15);
@@ -358,7 +358,7 @@ describe('finishing schedule by spec', () => {
     expect(eS.products[0].areaFt2).toBeLessThan(eE.products[0].areaFt2 / 2);
     expect(eS.products[0].areaFt2).toBeCloseTo(sS.glue.epoxyEdgeFt2 + sS.glue.deckUnderFt2 + 2 * sS.areas.oakEndGrainFt2, 0);
     expect(sS.glue.deckUnderFt2).toBeGreaterThan(5);
-    expect(sS.epoxy.coatingFlOz).toBeLessThan(sE.epoxy.coatingFlOz / 2);
+    expect(sS.epoxy.coatingFlOz).toBeLessThan(sE.epoxy.coatingFlOz * 0.55); // D-120: Standard 8.96 fl oz against Extreme 17.6 (the solid oak panel adds its end grain to Standard and leaves Extreme's saturated plywood; it was 8.64 against 19.52, under half)
   });
 
   it('Standard topcoat is exterior spar urethane at the can\'s 100 ft2 a quart; Extreme keeps the marine varnish', () => {

@@ -26,8 +26,9 @@ describe('seatChecks', () => {
     expect(c.statusOperating).not.toBe('fail');
     expect(c.statusGoal).not.toBe('fail');
     expect(c.details!.map((d) => d.name)).toEqual([
-      'panel bending (bare 12 mm ply as a strip above and below the crest line)', 'crest bearing on the oak crest strip (full width)', 'hinge load (each hinge, screws in the oak backer)',
-      'hinge leaf inserts pull-out (each of 3 threaded inserts in the ply)', 'latch pin bearing on the 12 mm ply (pull per pin)', 'latch pin tear-out toward the panel edge (ply rolling shear)', 'panel overhang deflection at the static torso load',
+      'panel bending (solid oak along the grain, as a strip above and below the crest line)', 'crest bearing on the oak crest strip (full width)', 'hinge load (each hinge, screws in the oak backer)',
+      // D-120: the panel is solid white oak by default, checked on the oak allowables
+      'hinge leaf inserts pull-out (each of 3 threaded inserts in the solid oak)', 'latch pin bearing on the 13 mm solid oak (pull per pin)', 'latch pin tear-out toward the panel edge (oak split across the grain, NDS shear)', 'panel overhang deflection at the static torso load',
       // D-63 (3c-8): the blind latch holes keep oak behind them (never the 4 mm box end)
       'oak left behind the upright latch hole (stop block; the 4 mm box end is behind it)', 'oak left under the flat latch hole (hinge backer pad)',
     ]);

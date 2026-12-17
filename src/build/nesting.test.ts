@@ -23,12 +23,16 @@ describe('nestPlywood', () => {
     for (const s of nest.sheets) { expect(s.widthIn).toBe(SHEET_WIDTH_IN); expect(s.lengthIn).toBe(SHEET_LENGTH_IN); }
   });
 
-  it('puts the seat back on the deck sheet beside the deck', () => {
-    const deckSheet = nest.sheets.find((s) => s.placements.some((q) => q.partId === 'deck'))!; // (2026-10-24: the 13 mm deck as bought; it was the 12 mm sheet)
+  it('puts the okoume plywood seat back on the deck sheet beside the deck (D-120: the default seat back is solid oak, on no sheet)', () => {
+    const pPly = { ...p, seatBackMaterial: 0 };
+    const nestPly = nestPlywood(buildModel(pPly), pPly);
+    const deckSheet = nestPly.sheets.find((s) => s.placements.some((q) => q.partId === 'deck'))!; // (2026-10-24: the 13 mm deck as bought; it was the 12 mm sheet)
     const ids = deckSheet.placements.map((q) => q.partId);
     expect(ids).toContain('seat-back-panel');
     expect(ids).toContain('deck');
-    expect(nest.sheets.find((s) => s.thicknessMm === 5)!.placements.map((q) => q.partId)).not.toContain('seat-back-panel');
+    expect(nestPly.sheets.find((s) => s.thicknessMm === 5)!.placements.map((q) => q.partId)).not.toContain('seat-back-panel');
+    // D-120: at the defaults the solid oak panel is on no sheet
+    expect(nest.sheets.flatMap((s) => s.placements.map((q) => q.partId))).not.toContain('seat-back-panel');
   });
 
   it('keeps every outline inside the sheet margin and every pair of parts a kerf apart', () => {
@@ -160,7 +164,9 @@ describe('oakBoardFeet', () => {
   it('leaves no nearly empty board: a last board with a single short lane is folded into the free lanes of thicker boards (build review: the third 4/4 board)', () => {
     const util = (b: { lengthIn: number; lanes: Array<{ widthIn: number; usedIn: number }> }): number => b.lanes.reduce((a, l) => a + l.widthIn * (l.usedIn - p.resawKerfIn), 0) / (BOARD_WIDTH_IN * b.lengthIn);
     // (8/4 is exempt: D-95 puts the two small blocks, the seat back stops and crossmember 6, on a short 6 ft board of their own)
-    for (const t of oak.thicknesses) if (t.board !== '8/4') for (const b of t.boards) expect(util(b), `${t.board} ${b.lengthIn / 12} ft`).toBeGreaterThan(0.4);
+    // (the short 5/4 6 ft board is exempt: D-120 the solid oak seat back takes 4/4 space, so the 5/4 pieces that no longer fit (the seat hinge backer R, the brake shoes) go on a short 5/4 board, about 27% used; folding was checked and the thicker-first order buys more oak, 66.25 vs 65 bf, so this is the cheapest plan)
+    const shortFiveQuarter = (t: { board: string }, b: { lengthIn: number }): boolean => t.board === '5/4' && b.lengthIn === 72;
+    for (const t of oak.thicknesses) if (t.board !== '8/4') for (const b of t.boards) if (!shortFiveQuarter(t, b)) expect(util(b), `${t.board} ${b.lengthIn / 12} ft`).toBeGreaterThan(0.4);
     const t44 = oak.thicknesses.find((t) => t.board === '4/4')!;
     expect(t44.boards.length).toBeLessThanOrEqual(5); // D-79: with only 4/4 and 5/4 bought, the layers of the face-laminated parts (D-70) take most of the 4/4 boards (5 of 10 ft at the defaults)
     // (at the defaults the +1 in / +2 in length allowances leave nothing to fold; the checks below run on whatever did fold)

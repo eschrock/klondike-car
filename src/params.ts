@@ -86,6 +86,8 @@ export const THIN_SHEET = { followWeather: 0, whiteOakPly: 1, okoumeMarine: 2, b
 /** D-78: how the step-brake knees are mounted. `fixed` = bolted and glued on for good (the default); `removable` = the same four bolts, fitted dry, taken off with a ratchet and wrench. */
 export const KNEE_MOUNT = { fixed: 0, removable: 1 } as const;
 export const STORAGE_LOCATION = { rearOverAxle: 0, underSeat: 2 } as const;
+/** D-120: the seat-back panel's material. */
+export const SEAT_BACK_MATERIAL = { okoume: 0, oak: 1 } as const;
 
 /** Mannequin proportions (fractions of stature, D-3) that the foot-room validator also needs: hip separation and foot width. */
 /** Solid-spring rule of thumb (D-57): a member bent from solid stock needs an inside radius of at least this many times its thickness. */
@@ -817,9 +819,15 @@ const defs = {
     note: 'About stature × 0.19 + margin for a 13" torso.',
   },
   seatBackThickIn: {
-    label: 'Seat-back thickness (the frameless okoume panel)', group: 'seat', unit: 'in',
-    default: 0.512, min: 0.236, max: 1.25, step: 0.001, status: 'assumed', ref: 'D-18, D-62',
-    note: 'D-62 (Eric 2026-10-12): the seat back is a frameless 1/2 in (12 mm) okoume panel, so this is the panel thickness (it was a 3/4 in oak frame): keep it equal to seatBackPlyIn. The rear-bottom corner and the stop-block geometry follow it.',
+    label: 'Seat-back thickness (the frameless panel)', group: 'seat', unit: 'in',
+    default: 0.512, min: 0.236, max: 1.25, step: 0.001, status: 'assumed', ref: 'D-18, D-62, D-120',
+    note: 'D-120 (Eric, 2026-12-17): the seat back is solid white oak (edge-glued boards, grain up the back), planed to 13 mm, the thickness of the okoume panel it replaces, so the box and stop blocks already built do not move (a plain 1/2 in panel moves the back 1/64 in, nothing that matters). D-62: it is frameless, so this is the panel thickness; with the okoume panel (seatBackMaterial) keep it equal to seatBackPlyIn. The rear-bottom corner and the stop-block geometry follow it.',
+  },
+  seatBackMaterial: {
+    label: 'Seat-back panel material', group: 'seat', unit: '',
+    default: 1, min: 0, max: 1, step: 1, status: 'locked', ref: 'D-120',
+    options: [{ value: 0, label: 'Okoume plywood, oak-banded (D-62)' }, { value: 1, label: 'Solid white oak, edge-glued, grain up the back (D-120)' }],
+    note: 'D-120 (Eric, 2026-12-17): solid oak, edge-glued from 4/4 and planed to seatBackThickIn, grain running up the back so the rider\'s push bends it along the grain. No edge banding. Its latch-pin holes are opened to 7/16 in so a season of movement across the 16 in width does not bind the pins. Okoume: the 13 mm deck offcut, banded (D-62).',
   },
   seatBackFrameWidthIn: {
     label: 'Seat-back hinge / pin / stop-block station width', group: 'seat', unit: 'in',

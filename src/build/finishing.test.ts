@@ -65,7 +65,7 @@ describe('finishing areas', () => {
 
   it('okoume area is roughly twice the sheet-part face areas (two faces plus the thin edges)', () => {
     const sheets = parts.filter((x) => x.kind === 'sheet' && /okoume|plywood/i.test(x.material));
-    expect(sheets.length).toBeGreaterThanOrEqual(9); // D-118: 9 (the box walls are solid oak, not sheet; was 10)
+    expect(sheets.length).toBeGreaterThanOrEqual(8); // D-120: 8 (the seat back is solid oak, not sheet); D-118: 9 (the box walls are solid oak, not sheet; was 10)
     const faces = sheets.reduce((s, x) => s + (x.stock!.w * x.stock!.l) / 144, 0);
     // The bounding-box face over-states the curved webs (sheer), so the real (gross) area sits somewhat under 2x.
     expect(a.gross.okoumeFt2 / (2 * faces)).toBeGreaterThan(0.6);
