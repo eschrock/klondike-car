@@ -155,7 +155,7 @@ describe('resting weight (D-58)', () => {
     expect(t.maxLb).toBe(220);
     expect(t.text).toBe('Holds a 220 lb adult sitting or stepping in.');
     expect(t.status).toBe('fail');
-    expect(t.note).toMatch(/DO NOT STEP/);
+    expect(t.note).toBe('Not the storage lid: it is not a step.');
     const ok = restingText([{ ...rest, status: 'pass', details: [{ ...rest.details![0], limit: 289 }] } as AnalysisCheck], 250);
     expect(ok.text).toBe('Holds a 280 lb adult sitting or stepping in.');
     expect(ok.status).toBe('pass');

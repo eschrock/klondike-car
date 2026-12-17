@@ -931,8 +931,12 @@ function addPassingBolts(part: Part, parts: Part[], b: Board, feats: Feat[], byI
       const wordsOfName = (n: string): string[] => n.toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-z]+/).filter((x) => x.length >= 4);
       const others = new Set([...wordsOfName(q.name), ...wordsOfName(mate.name)]);
       if (!wordsOfName(part.name).some((wd) => !others.has(wd) && new RegExp(String.raw`\b${wd}s?\b`).test(text.toLowerCase()))) continue;
+      // A screw that stops short of a named face (the push-handle socket screws, cut so nothing stands past the backer face where the storage box sits; D-97) crosses nothing beyond its T-nut part.
+      const tnutOf = new RegExp(String.raw`T-NUT set in the (\w+)`, 'i').exec(text);
+      if (/nothing stands past/i.test(text) && !(tnutOf && part.name.toLowerCase().includes(tnutOf[1].toLowerCase()))) continue;
+      const cutM = new RegExp(String.raw`cut to ${NUM}"`).exec(text);
       const lenM = new RegExp(String.raw`[×x]\s*${NUM}"?\s*(?:316|hex|carriage|button|bolt|stainless)`).exec(text);
-      const len = lenM ? num(lenM[1]) : DEFAULT_BOLT_IN;
+      const len = cutM ? num(cutM[1]) : lenM ? num(lenM[1]) : DEFAULT_BOLT_IN; // a bolt cut to length reaches only that far
       const fr = boardFrame(q, qb);
       const pts: Vec3[] = [];
       let axisB: Vec3 | null = null;

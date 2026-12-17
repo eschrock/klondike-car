@@ -18,7 +18,7 @@ describe('riderSweep', () => {
     expect(r.points.map((x) => x.w)).toEqual(Array.from({ length: 21 }, (_, i) => 50 + 10 * i));
     // D-58: the front-axle rows are fixed (roll pads, oak tongue, check chains, lift by the body), so at the defaults the 150 lb operating weight PASSES every row.
     // 3c-5: one more joist (8.5 in spacing) and span/160 for a standing foot (D-58): nothing is red up to 250 lb (the top of the sweep, so the safe range is open at the heavy end too);
-    // the green range (no yellow either) is 50-210 lb. D-60 (the weight package): 50-230 lb, the lighter sled and rear beam move the marginal rows (rear-beam-seat and the tip rows) out of the yellow band.
+    // the green range (no yellow either) was 50-210 lb (D-119: 50-200 lb now). D-60 (the weight package): 50-230 lb, the lighter sled and rear beam move the marginal rows (rear-beam-seat and the tip rows) out of the yellow band.
     expect(r.operating.status).toBe('pass');
     expect(r.operating.fails).toEqual([]);
     expect(r.safe).toEqual({ loLb: 50, hiLb: 230, openLow: true, openHigh: false }); // D-84: the honest grab-board row (the board turns about its lower edge) is red from 240 lb
@@ -31,7 +31,7 @@ describe('riderSweep', () => {
     // D-71 (Eric chose the solid rod) and D-73 (1/4 in white oak sides, +2.8 lb): the rod's axle-stress is 0.79 at 200 lb, so the groove bearing on the oak (0.89 at 220 lb, 0.90 from 230 lb) ends green at 220 lb.
     // D-83 (the 233 lbf D-rings, the 2 in clamp plates, the 1-1/2 in EVA seat that seats the rider lower): the groove bearing drops to 0.75 at 200 lb and green runs to 240 lb.
     // D-84 (the grab board turns about its lower edge, the honest row): the strip and washer bearing reach 0.9 at 220 lb and the lower-edge bearing is red from 240 lb, so green is 50-210 lb and safe 50-230 lb.
-    expect(r.green).toMatchObject({ loLb: 50, hiLb: 210, openLow: true, openHigh: false }); // (2026-10-24: D-96/97/98) 210 lb on the sheets as bought (the grab board goes yellow at 220)
+    expect(r.green).toMatchObject({ loLb: 50, hiLb: 200, openLow: true, openHigh: false }); // D-119: 200 lb, the brake-mount row goes marginal at 210 lb by a hair (259.2 against the 296 limit; it was 258.9 before the sash locks added 0.48 lb); 210 before. (2026-10-24: D-96/97/98) 210 lb on the sheets as bought (the grab board goes yellow at 220)
     expect(r.points.find((x) => x.w === 200)!.worst!.id).toBe('park-hold'); // a fit fact (0.883), as with the 3/4 in axle; the D-71 tube had axle-stress (0.925)
     expect(r.points.find((x) => x.w === 250)!.worst!.id).toBe('seat-grip'); // D-84: the grab board is the tightest row at 250 lb (it fails there); D-83 had brake-slow
     for (const id of ['king-bearing', 'steer-stops', 'bridle-eye', 'lift', 'brake-force']) expect(r.points.every((x) => !x.fails.includes(id)), id).toBe(true);

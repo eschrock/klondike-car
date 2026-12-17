@@ -7,7 +7,7 @@ import { COUNTER_CLEARANCE_IN, formDrawings } from './forms';
 import { LASER_MAX_THICKNESS_IN, LASER_MAX_WIDTH_IN, clipShape, emptyShape, fitToBed, laserSvg, laserVerdict, layoutShapes, shapeArea, shapeBox } from './laser-svg';
 import { distToPoly, polyArea, rectLoop } from './svg-util';
 
-const p = defaultParams();
+const p = { ...defaultParams(), storageLidLettering: 1 }; // the lid lettering is off by default (the default case is tested below)
 const parts = buildModel(p);
 const data = new BuildData(parts, p);
 const files = data.laser;
@@ -190,5 +190,15 @@ describe('layout and splitting helpers', () => {
   it('keeps the thickness limit at 1/4 in so 6 mm passes and 12 mm does not', () => {
     expect(0.236).toBeLessThan(LASER_MAX_THICKNESS_IN);
     expect(0.472).toBeGreaterThan(LASER_MAX_THICKNESS_IN);
+  });
+});
+
+describe('the lid lettering off (the default)', () => {
+  it('has no lettering laser file, and the lid row is a plain sawn rectangle', () => {
+    const pd = defaultParams();
+    const d = new BuildData(buildModel(pd), pd);
+    expect(d.laser.find((f) => f.id === 'storage-lid-lettering')).toBeUndefined();
+    const lidRow = d.cutList.sheets.flatMap((g) => g.rows).find((r) => /Storage lid/.test(r.name))!;
+    expect(lidRow.laser.text).toBe('no: sawn (a plain rectangle)');
   });
 });

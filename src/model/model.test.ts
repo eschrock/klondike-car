@@ -66,7 +66,8 @@ const SOLID: PartGroup[] = ['frame', 'body', 'front-end', 'running-gear', 'seat'
  */
 const KNOWN_OFF_DEFAULT: RegExp[] = [
   // Found when the Phase 3c-3a variants were swept (src/model/storage.ts, handle.ts, lighting.ts are other agents' files; reported, not patched):
-  /^storage-rim-end-(aft|fore) x storage-(strip|gasket-end-fore|turn-block-[LR]):/, // seatXMin: the shortest rear box the validator allows is too short for a lid behind the fixed strip (D-89; it was too short for the old lid stay)
+  /^storage-rim-end-(aft|fore) x storage-(strip|gasket-end-fore|lock-block-[LR]):/, // seatXMin: the shortest rear box the validator allows is too short for a lid behind the fixed strip (D-89; it was too short for the old lid stay)
+  /^storage-hinge-[LR] x storage-(sash-lock|lock-keeper)-[LR]:/, // seatXMin: the same too-short lid puts its hinges over the sash locks (D-119)
   /^storage-lid x storage-rim-end-(aft|fore):/,
   /^storage-rim-end-aft x storage-rim-end-fore:/,
   /^handle-(socket|pin)-[LR] x handle-bar:/, // deck 17+ in / rear side 22 in: the handlebow sits at a fixed height above the rear transom's fittings

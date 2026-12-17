@@ -378,7 +378,7 @@ describe('finishing schedule by spec', () => {
 
   it('D-99: both specs dye the show faces with the one TransTint dye (step 3); with no stain, step 3 is the grain-raising pass and the buy list has no dye', () => {
     for (const sc of [sS, sE]) {
-      expect(sc.steps.map((x) => x.id)).toEqual(['offcut-tests', 'sand', 'stain', 'epoxy', 'engrave', 'varnish']);
+      expect(sc.steps.map((x) => x.id)).toEqual(['offcut-tests', 'sand', 'stain', 'epoxy', 'varnish']);
       const dye = sc.steps.find((x) => x.id === 'stain')!;
       expect(dye.n).toBe(3);
       expect(dye.products).toHaveLength(1);
@@ -387,13 +387,16 @@ describe('finishing schedule by spec', () => {
       expect(sc.buy.filter((b) => /^TransTint/.test(b.item)).map((b) => `${b.qty} ${b.unit}`)).toEqual(['1 bottle']);
       expect(sc.buy.some((b) => /conditioner|gel stain/i.test(b.item))).toBe(false);
     }
-    // the lid legend is filled with a paint marker, not enamel
-    expect(sS.buy.some((b) => /paint marker/.test(b.item))).toBe(true);
+    // no lid lettering by default: no paint marker; with it on, the legend is filled with a paint marker, not enamel
+    expect(sS.buy.some((b) => /paint marker/.test(b.item))).toBe(false);
+    const sOn = finishingSchedule(buildModel({ ...std, storageLidLettering: 1 }), { ...std, storageLidLettering: 1 });
+    expect(sOn.buy.some((b) => /paint marker/.test(b.item))).toBe(true);
+    expect(sOn.buy.some((b) => /enamel/i.test(b.item))).toBe(false);
     expect(sS.buy.some((b) => /enamel/i.test(b.item))).toBe(false);
     for (const spec of [WEATHER_SPEC.standard, WEATHER_SPEC.extreme]) {
       const pc: Params = { ...defaultParams(), weatherSpec: spec, stainShowFaces: 0 };
       const sc = finishingSchedule(buildModel(pc), pc);
-      expect(sc.steps.map((x) => x.id)).toEqual(['offcut-tests', 'sand', 'grain', 'epoxy', 'engrave', 'varnish']);
+      expect(sc.steps.map((x) => x.id)).toEqual(['offcut-tests', 'sand', 'grain', 'epoxy', 'varnish']);
       const grain = sc.steps.find((x) => x.id === 'grain')!;
       expect(grain.products).toEqual([]);
       expect(grain.instructions.join(' ')).toMatch(/Skip the stain/);
@@ -403,15 +406,21 @@ describe('finishing schedule by spec', () => {
   });
 
   it('names the thin sheet, not "4 mm okoume", in the offcut, sanding and engraving text', () => {
-    const t1 = sS.steps[0].instructions.join(' ') + sS.steps[1].instructions.join(' ') + sS.steps.find((s) => s.id === 'engrave')!.instructions.join(' ');
+    const onS = { ...std, storageLidLettering: 1 }; // the engraving text only exists with the lid lettering on
+    const t1 = (() => { const k = finishingSchedule(buildModel(onS), onS); return k.steps[0].instructions.join(' ') + k.steps[1].instructions.join(' ') + k.steps.find((s) => s.id === 'engrave')!.instructions.join(' '); })();
     expect(t1).toContain('5 mm white oak plywood'); // (2026-10-24: as bought, both specs)
     expect(t1).not.toMatch(/4 mm/);
-    expect(sE.steps[0].instructions.join(' ')).toContain('5 mm white oak plywood');
-    const fS = finishingSchedule(fwStdParts, fwStd), fE = finishingSchedule(fwExtParts, fwExt); // D-80's follow-the-weather sheet
-    const t2 = fS.steps[0].instructions.join(' ') + fS.steps[1].instructions.join(' ') + fS.steps.find((s) => s.id === 'engrave')!.instructions.join(' ');
+    const onE = { ...ext, storageLidLettering: 1 };
+    expect(finishingSchedule(buildModel(onE), onE).steps[0].instructions.join(' ')).toContain('5 mm white oak plywood');
+    expect(sE.steps[0].instructions.join(' ')).toContain('white oak plywood'); // the default names the sheet without the lid lettering's thickness
+    const fE = finishingSchedule(fwExtParts, fwExt); // D-80's follow-the-weather sheet
+    const fwOn = { ...fwStd, storageLidLettering: 1 }, kS = finishingSchedule(buildModel(fwOn), fwOn);
+    const t2 = kS.steps[0].instructions.join(' ') + kS.steps[1].instructions.join(' ') + kS.steps.find((s) => s.id === 'engrave')!.instructions.join(' ');
     expect(t2).toContain('6 mm Baltic birch');
     expect(t2).not.toMatch(/4 mm/);
-    expect(fE.steps[0].instructions.join(' ')).toContain('6 mm okoume');
+    const fwExtOn = { ...fwExt, storageLidLettering: 1 };
+    expect(finishingSchedule(buildModel(fwExtOn), fwExtOn).steps[0].instructions.join(' ')).toContain('6 mm okoume');
+    expect(fE.steps[0].instructions.join(' ')).toContain('okoume');
   });
 });
 

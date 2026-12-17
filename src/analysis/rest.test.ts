@@ -94,15 +94,22 @@ describe('the row', () => {
     const b = mk({ crossmemberSpacingIn: 10, standDeflectionRatio: 300, deckPlyIn: 0.5 });
     expect(restMaxLb(b.ctx)).toBeGreaterThan(250);
   });
-  it('the lid is left out and says so; the row text names DO NOT STEP', () => {
+  it('the lid is left out and says so; the row text says it is not a step and to tell the riders (no lettering by default)', () => {
     expect(row.how).toMatch(/STORAGE LID is not checked/);
-    expect(row.how).toMatch(/DO NOT STEP/);
+    expect(row.how).toMatch(/not a step/);
+    expect(row.how).toMatch(/tell the riders/);
+    expect(row.how).not.toMatch(/DO NOT STEP/);
     expect(row.details!.some((d) => /lid/i.test(d.name))).toBe(false);
+  });
+  it('with the lid lettering on, the row text names DO NOT STEP', () => {
+    const on = restLoadCheck(mk({ storageLidLettering: 1 }).ctx);
+    expect(on.how).toMatch(/STORAGE LID is not checked/);
+    expect(on.how).toMatch(/DO NOT STEP/);
   });
 });
 
-describe('the storage lid (DO NOT STEP, D-58)', () => {
-  const lid = parts.find((x) => x.id === 'storage-lid')!;
+describe('the storage lid (DO NOT STEP, D-58), lettering on', () => {
+  const lid = mk({ storageLidLettering: 1 }).parts.find((x) => x.id === 'storage-lid')!;
   it('carries the engraving legend on its top face and a note that it is not strengthened', () => {
     expect(lid.legend).toBeDefined();
     expect(lid.legend!.text).toBe('DO NOT STEP');

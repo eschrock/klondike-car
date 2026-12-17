@@ -285,6 +285,7 @@ export interface ModelCostNote { match: RegExp; note: string; alternatives?: Pri
 export const PURCHASED_MODEL_COST_NOTE: ModelCostNote[] = [
   // No source behind these two model costs: estimates until a quote is read.
   { match: /^brake-foot-tread$/, estimate: true, note: 'ESTIMATE, no source: the model\'s $3 a tread for a ribbed rubber stair-tread or neoprene sheet offcut; not in any price research' },
+  { match: /^storage-sash-lock$/, estimate: true, note: 'ESTIMATE: Eric bought the two sash locks (D-119); about $5 a lock with its keeper and screws, the usual hardware-store price; put his receipt in when he has it' },
   { match: /^storage-bumper$/, estimate: true, note: 'ESTIMATE, no source: the model\'s $2 a bumper, half of a hardware-store pack of clear 1/2" self-stick rubber bumpers (about $4; check one is about 1/8" tall, the two hinge leaves folded together); not in any price research' },
   { match: /^chain-keeper-cord$/, estimate: true, note: 'ESTIMATE, no source: the model\'s $0.15 a side for about 6" of 1/8" shock cord (a V through the screw eye, knotted to two chain links), cut from a foot bought at a hardware store (about $0.20 to $0.30 a foot; the 1/4" brake bungee cord is too stiff for this); not in any price research. The screw eyes are on the fastener lines' },
   { match: /^flag-tube$/, estimate: true, note: 'ESTIMATE, no source: the model\'s $4 for a 1" schedule 40 PVC tube cut to length (a 10 ft stick of 1" PVC is the usual sale; ask for a cut piece); not in any price research' },

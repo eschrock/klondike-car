@@ -461,3 +461,15 @@ describe('no drawing lists the same hole twice (D-93)', () => {
     expect(sheets.some((q) => /^sign-/.test(q.partNo))).toBe(false);
   });
 });
+
+describe('push-handle socket screws stop at the backer face (D-97)', () => {
+  it('the storage box aft wall gets no holes for them; the backers keep their T-nut holes', () => {
+    const sheets = partDrawings(parts, p);
+    const box = sheets.find((s) => s.partIds.includes('storage-end-aft'))!;
+    expect(box.features.filter((f) => f.kind === 'hole')).toEqual([]);
+    const backer = sheets.find((s) => s.partIds.some((id) => /^transom-backer-/.test(id)))!;
+    expect(backer.features.some((f) => f.kind === 'hole' && /T-nut/.test(f.text))).toBe(true);
+    // the screw is cut so its tip stops short of the backer face where the box sits
+    expect(parts.find((x) => x.id === 'handle-socket-L')!.joints![0].note).toMatch(/SHORT of the flange, so nothing stands past the backer face/);
+  });
+});

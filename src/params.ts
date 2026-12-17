@@ -637,6 +637,11 @@ const defs = {
     default: 0.75, min: 0.5, max: 2, step: 0.25, status: 'assumed', ref: 'D-19, D-60',
     note: 'Oak perimeter strip under the ply lid; the box walls end on it. D-60: 3/4 in (was 1 in).',
   },
+  storageLidAftRailWidthIn: {
+    label: 'Storage lid frame aft rail width (fore-aft)', group: 'body', unit: 'in',
+    default: 1.25, min: 0.75, max: 2, step: 0.125, status: 'assumed', ref: 'D-119',
+    note: 'D-119 (Eric, 2026-12-16): the aft rail is wider than the other three (storageLidRimWidthIn) so each sash lock body (0.93 in fore-aft) sits wholly on full-depth oak behind the panel rabbet, its screws in solid oak. The panel is that much shorter; about +0.1 lb.',
+  },
   storageLidRimThickIn: {
     label: 'Storage lid oak rim thickness', group: 'body', unit: 'in',
     default: 0.5, min: 0.375, max: 1, step: 0.125, status: 'assumed', ref: 'D-19',
@@ -644,12 +649,14 @@ const defs = {
   storageLidAftGapIn: {
     label: 'Storage lid aft gap (lid frame to the box\'s aft face)', group: 'body', unit: 'in',
     default: 0.125, min: 0.0625, max: 0.25, step: 0.03125, status: 'locked', ref: 'D-89, D-93',
-    note: 'The lid frame stops this far forward of the box\'s aft wall face. The hinge pin sits 3/4 in above the lid\'s underside, so the lid\'s lower aft corner swings about 1/32 in AFT as it starts to open; flush, it rubbed the transom backers and the turn-button blocks. The aft gasket moves in with it and still lies on the aft coaming.',
+    note: 'The lid frame stops this far forward of the box\'s aft wall face. The hinge pin sits 3/4 in above the lid\'s underside, so the lid\'s lower aft corner swings about 1/32 in AFT as it starts to open; flush, it rubbed the transom backers and the lock blocks. The sash lock\'s cam reaches across this gap into its keeper (D-119). The aft gasket moves in with it and still lies on the aft wall top.',
   },
-  turnButtonWidthIn: {
-    label: 'Lid turn-button width (its aft end is rounded on half of it)', group: 'body', unit: 'in',
-    default: 0.625, min: 0.5, max: 0.75, step: 0.0625, status: 'locked', ref: 'D-89, D-93',
-    note: 'The button pivots at the middle of the 3/4 in lane between the transom and the box. Its aft end is a half circle of half this width about the pivot, so it swings 1/16 in clear of the transom at every angle; a square 3/4 in end ran its corners into the transom when turned.',
+
+  storageLidLettering: {
+    label: 'DO NOT STEP lettering on the storage lid', group: 'body', unit: '',
+    default: 0, min: 0, max: 1, step: 1, status: 'assumed', ref: 'D-58',
+    options: [{ value: 0, label: 'Off (tell the riders the lid is not a step)' }, { value: 1, label: 'On (laser-scored and filled before the seal)' }],
+    note: 'D-58 (Eric, 2026-12-16): off. The lid is still not strengthened for a standing adult and stays out of the rest-load check; on, the panel top is laser-scored DO NOT STEP, filled black and sanded flush before the seal (D-93), and the finish schedule checks the fill.',
   },
   storageLegendDepthIn: {
     label: 'Lid lettering depth (laser score)', group: 'body', unit: 'in',
