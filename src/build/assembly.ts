@@ -3622,7 +3622,7 @@ const TEMPLATES_2: Template[] = [
             'Bridle rope through the sleeve, once round the tongue tip, bowline round the standing part; whip the end.',
           ], ids(/^(steer-|bridle$)/)),
           I('Hinges, pins and pads.', [
-            `Seat hinges: #10-32 × 3/8 from the front face of the seat back, through the leaf into the inserts, ${screwOf(c, 'seat-hinge-L', /hinge-backer/)} through the deck into the backer pads.`,
+            `Seat hinges: #10-32 × ${/^#10-32 × (\S+) /.exec(c.by('seat-hinge-L')?.joints?.find((q) => q.to === 'seat-back-panel')?.size ?? '')?.[1] ?? '1/2'}" flat-heads from the front face of the seat back, through the leaf into the inserts, ${screwOf(c, 'seat-hinge-L', /hinge-backer/)} through the deck into the backer pads.`,
             c.by('storage-hinge-L') ? `Lid hinges, flat on top across the joint: ${screwOf(c, 'storage-hinge-L', /^storage-strip$/)} into the fixed strip, ${screwOf(c, 'storage-hinge-L', /rim-end-fore/)} into the lid frame, on the pilots drilled at the lid step.` : false,
             'Detent pins on lanyards; the seat cushion and the back pad on their hook-and-loop strips.',
           ], ids(/^(seat-|storage-hinge)/)),

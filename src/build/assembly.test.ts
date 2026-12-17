@@ -857,6 +857,9 @@ describe('readability round 2 (steps)', () => {
       expect(text('storage-lid')).toMatch(/Centers 3-27\/32", 6-13\/32" and 9" from the rear end of the frame[^\n]*butted to them/); // D-119: the 1-1/4" aft rail moves the battens forward (3-15/32", 6-5/32" and 8-7/8" before); D-118: the lid moved with the oak box (3-1/2", 6-7/32" and 8-31/32" before); (2026-10-24: D-96/97/98) unchanged on the sheets as bought; the battens butt the frame sides (no dados); D-89: the shorter lid behind the fixed strip
       expect(text('transom')).toMatch(/Both sockets: centered 9-3\/8" either side of the centerline/);
       // D-119: the aft rail is 1-1/4" and the fore rail 3/4", so each end piece's mortise is centered on its own width
+      // the seat-hinge screws are one length in both steps (the hang step said 3/8 against the model's 1/2)
+      expect(text('hang')).toMatch(/Seat hinges: #10-32 × 1\/2" flat-heads/);
+      expect(text('seat-back')).toMatch(/#10-32 × 1\/2" flat-head screws/);
       expect(text('storage-lid')).toMatch(/5\/8" in from the aft face of the aft piece and 3\/8" in from the front face of the fore piece/);
       expect(text('final-fit')).toMatch(/Mark the two holes of each part through it \(1-15\/16" apart, centered on the lock\)/);
     });
