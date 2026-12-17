@@ -18,6 +18,7 @@ import { handleGeometry, socketScrewZ, SOCKET_ACCESS_HOLE_IN, SOCKET_SCREW_HEAD_
 import { frac } from '../svg-util';
 import { ribFillers } from '../cutlist';
 import { roughFrac } from '../units';
+import { isOakSeatBack } from '../../model/seat';
 import { transformPoint } from '../../model/bounds';
 import { ACCENT, DIM, Fig, fit, INK, MAT, mat, MUTED, type FigCtx, type FigFn, type Frame, type MatName, type Style } from './kit';
 
@@ -731,6 +732,7 @@ const seatBlocks: FigFn = (c) => {
 /** 7. The seat back in its two positions: upright on the stop blocks (pinned into the block), and flipped forward flat on the deck (pinned through the deck into the backer). */
 const seatBackPositions: FigFn = (c) => {
   const p = c.p;
+  const backFill = isOakSeatBack(p) ? MAT.oak.fill : SEAT_PLY.fill; // D-120: the solid oak back
   const L = computeLayout(p);
   const sb = seatBackSupport(p, L);
   const g = storageGeometry(p, L);
@@ -783,13 +785,13 @@ const seatBackPositions: FigFn = (c) => {
     F.text([cc[0], cc[1] + 4], 'cushion', { size: 11.5, color: '#3f6b4a', anchor: 'middle' });
   }
   if (pad) polyIn(F, fa, [onBack(t, 2.2), onBack(t + padThick, 2.2), onBack(t + padThick, H - 0.4), onBack(t, H - 0.4)], { fill: FOAM.fill, stroke: FOAM.stroke, width: 1, dash: '4 3' });
-  polyIn(F, fa, panel, { fill: SEAT_PLY.fill, stroke: ACCENT, width: 1.8 });
+  polyIn(F, fa, panel, { fill: backFill, stroke: ACCENT, width: 1.8 });
   hinge(fa, onBack(t, 1.1), [P[0] + 1.1, L.deckTop]);
   const pinA = (a: number, b: number): Vec2 => onBack(t - a, sb.c2L + b);
   polyIn(F, fa, [pinA(-PIN_HEAD_IN, -0.32), pinA(0, -0.32), pinA(0, 0.32), pinA(-PIN_HEAD_IN, 0.32)], acc('steel', { width: 1.2 }));
   polyIn(F, fa, [pinA(0, -PIN_R_IN), pinA(PIN_LEN_IN, -PIN_R_IN), pinA(PIN_LEN_IN, PIN_R_IN), pinA(0, PIN_R_IN)], acc('steel', { width: 1.2 }));
   const xl = 160, xr = 300;
-  F.label(fa.at(onBack(t / 2, H * 0.62)), [xl, fa.at(onBack(0, H * 0.62))[1]], ['seat back', '(12 mm plywood)'], { size: 12 });
+  F.label(fa.at(onBack(t / 2, H * 0.62)), [xl, fa.at(onBack(0, H * 0.62))[1]], ['seat back', isOakSeatBack(p) ? '(white oak)' : '(12 mm plywood)'], { size: 12 });
   F.label(fa.at([(sb.wedge[0][0] + sb.wedge[1][0]) / 2, L.deckTop + 2.5]), [xl, fa.at([0, L.deckTop + 3])[1]], ['stop block', '(last step)'], { size: 12, color: MUTED });
   if (pad) F.label(fa.at(onBack(t + padThick / 2, H * 0.55)), [xr, fa.at([0, Pr[1] + col2[1] * H * 0.55])[1]], ['foam pad on hook-', 'and-loop (off for', 'cargo)'], { size: 12, color: MUTED });
   F.label(fa.at(pinA(-PIN_HEAD_IN / 2, 0.3)), [xr, fa.at([0, L.deckTop + 4.2])[1]], ['spring-detent pin', 'through the panel', 'into the block'], { size: 12 });
@@ -802,7 +804,7 @@ const seatBackPositions: FigFn = (c) => {
   F.text([470, 100], [`flips forward ${Math.round(phi * DEG)}°`, 'about the hinge'], { size: 12, color: ACCENT, weight: 'bold' });
   // panel B
   ctx(fb, xB0, xB1);
-  polyIn(F, fb, flat, { fill: SEAT_PLY.fill, stroke: ACCENT, width: 1.8 });
+  polyIn(F, fb, flat, { fill: backFill, stroke: ACCENT, width: 1.8 });
   hinge(fb, flip(onBack(t, 1.1)), [P[0] + 1.1, L.deckTop]);
   const hc: Vec2 = flip(onBack(t / 2, sb.c2L));
   const zTopFlat = Math.max(...flat.map((q) => q[1]));
@@ -810,7 +812,7 @@ const seatBackPositions: FigFn = (c) => {
   rectIn(F, fb, hc[0] - PIN_R_IN, zTopFlat - PIN_LEN_IN, hc[0] + PIN_R_IN, zTopFlat, acc('steel', { width: 1.2 }));
   F.label(fb.at([hc[0] + 0.25, zTopFlat + PIN_HEAD_IN]), [fb.at([hc[0], 0])[0] + 40, fb.at([0, zA0])[1] + 4], ['the same pin, through the panel', 'and the deck into the backer pad'], { size: 12 });
   F.text([fb.at([xB0, 0])[0], fb.at([0, zA0])[1] + 56], ['The back lies front face down. The seat cushion', 'and the back pad go in the storage box.'], { size: 12, color: MUTED });
-  legend(F, [SEAT_PLY, 'steel', FOAM, 'ghost']);
+  legend(F, isOakSeatBack(p) ? ['oak', { ...SEAT_PLY, label: 'deck plywood' }, 'steel', FOAM, 'ghost'] : [SEAT_PLY, 'steel', FOAM, 'ghost']);
   F.note('Side views, to scale');
   return {
     id: 'seat-back-positions',

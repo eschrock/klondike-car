@@ -73,7 +73,7 @@ describe('no exposed plywood edges (acceptance, D-35)', () => {
     for (const view of [{}, { removed: true }]) {
       const parts = buildModel(p, view);
       const ply = parts.filter((x) => !x.payload && (x.kind === 'sheet' || /ply/i.test(x.material)));
-      expect(ply.length).toBeGreaterThanOrEqual(5); // D-118: the box walls are solid oak now
+      expect(ply.length).toBeGreaterThanOrEqual(4); // D-120: 4 (the seat back is solid oak, not a ply part); D-118: 5 (the box walls are solid oak now)
       for (const x of ply) {
         const e = flat(x.edges);
         expect(e.length, `${x.id} has edges`).toBeGreaterThan(0);

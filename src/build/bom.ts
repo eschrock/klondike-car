@@ -703,7 +703,7 @@ export const NOTE_ITEMS: NoteItem[] = [
   {
     key: 'edge-banding', section: 'consumables', price: NOTE_PRICE.edgeBanding, partIds: ['seat-back-panel'], noteRef: 'seat-back-panel note: "1/16 in oak veneer banding all round"',
     expand(built) {
-      const ply = byIds(built, ['seat-back-panel']).filter((x) => /banding|banded/i.test(x.notes ?? '') && x.stock);
+      const ply = byIds(built, ['seat-back-panel']).filter((x) => x.kind === 'sheet' && /banding|banded/i.test(x.notes ?? '') && x.stock); // D-120: the solid oak back has none
       if (!ply.length) return null;
       const ft = (ply.reduce((a, x) => a + 2 * (x.stock!.w + x.stock!.l), 0) / 12) * (1 + BANDING_WASTE);
       return { items: [{ label: 'Oak veneer edge banding, 3/4" wide, 25 ft roll', qty: Math.max(1, Math.ceil(ft / BANDING_ROLL_FT)) }], note: `${Math.ceil(ft)} ft of edge (perimeter of the ${[...new Set(ply.map((x) => x.name.replace(/\s+[LR]\d*$/, '').toLowerCase()))].join(', ')}, +${Math.round(BANDING_WASTE * 100)}%)` };

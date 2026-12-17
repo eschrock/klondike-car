@@ -224,10 +224,14 @@ describe('bom', () => {
     expect(qtyOf(f, /wood screw #6 x 1\/2"/)).toBe(0); // the lid battens use the standard #8 x 5/8 now (D-72: three wood-screw sizes, no fourth)
     expect(qtyOf(f, /wood screw #8 x 5\/8"/)).toBe(6 + 6 + 4 + 4); // the hardware-into-thin-stock screws: the two lid hinges, 3 into the lid frame and 3 into the fixed strip each (D-89: no lid stay; the battens are glued, no screws); D-119: + the two sash locks, 2 screws each into the aft rim, and their two keepers, 2 screws each into the lock blocks (the sash locks replace the turn-buttons)
     expect(qtyOf(c, /^hook-and-loop$/)).toBeGreaterThanOrEqual(1);
-    expect(qtyOf(c, /^edge-banding$/)).toBeGreaterThanOrEqual(1);
+    // D-120: the solid oak seat back has no edge banding; the okoume plywood panel (seatBackMaterial 0) still does
+    expect(qtyOf(c, /^edge-banding$/)).toBe(0);
+    const pPly = { ...p, seatBackMaterial: 0 };
+    const cPly = bom(buildModel(pPly), pPly).sections.find((x) => x.id === 'consumables')!.lines;
+    expect(qtyOf(cPly, /^edge-banding$/)).toBeGreaterThanOrEqual(1);
     expect(qtyOf(c, /^sealant$/)).toBeGreaterThanOrEqual(1);
     expect(qtyOf(c, /^contact-cement$/)).toBeGreaterThanOrEqual(1);
-    for (const l of c.filter((q) => ['hook-and-loop', 'edge-banding', 'sealant', 'contact-cement'].includes(q.key))) expect(l.notes, l.key).toBeTruthy(); // the note it came from is data (noteRef), not printed
+    for (const l of [...c, ...cPly].filter((q) => ['hook-and-loop', 'edge-banding', 'sealant', 'contact-cement'].includes(q.key))) expect(l.notes, l.key).toBeTruthy(); // the note it came from is data (noteRef), not printed
     // the stop blocks' own screw joints carry their screws; the note table does not add them twice
     expect(parts.find((x) => x.id === 'seat-wedge-L')!.joints!.some((j) => j.type === 'screw')).toBe(true);
     expect(NOTE_ITEMS.find((i) => i.key === 'stop-block-screws')!.expand(parts, uniqueJoints(parts))).toBeNull();

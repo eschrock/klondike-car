@@ -765,6 +765,7 @@ export function finishingSchedule(parts: Part[], p: Params): FinishSchedule {
   const round = p.roundoverIn;
   const f60Text = timesText(epoxyTimeFactor(60));
   const dyed = isDyed(p);
+  const oakBack = parts.some((x) => x.id === 'seat-back-panel' && x.kind === 'lumber'); // D-120: the solid oak seat back has no banding
   /** Plywood that soaks up more dye than the oak (okoume, Baltic birch): it takes a diluted mix. White oak plywood takes the oak's mix. */
   const softNames = [areas.okoumeFt2 > 0 ? 'okoume' : '', areas.birchFt2 > 0 ? 'Baltic birch' : ''].filter(Boolean).join(' and ');
   const plyNames = ['white oak', ...(areas.okoumeFt2 > 0 ? ['okoume (a deck offcut)'] : []), ...(areas.oakPlyFt2 > 0 ? ['white oak plywood'] : []), ...(areas.birchFt2 > 0 ? ['Baltic birch'] : [])];
@@ -864,7 +865,7 @@ export function finishingSchedule(parts: Part[], p: Params): FinishSchedule {
     title: 'Dye the show faces (Golden Brown)',
     items: [
       it(`Dye every SHOW face before its first coat of ${firstCoat === 'epoxy' ? 'epoxy' : 'epoxy or urethane'}, one coat.`, [
-        'Some faces are dyed during assembly, just before they are sealed during assembly: the transom and bulkhead edges, the outside of the hull (the underside finish), the lid panel and its fixed strip, the seat-back banding and the brake flaps. This step dyes the rest.',
+        `Some faces are dyed during assembly, just before they are sealed during assembly: the transom and bulkhead edges, the outside of the hull (the underside finish), the lid panel and its fixed strip, ${oakBack ? '' : 'the seat-back banding '}and the brake flaps. This step dyes the rest.`,
         'Show faces: the deck top, the sides inside and out above the deck, the bands and caps, ribs, grab boards, transom and bulkhead, the box outside and its wall tops, the lid, the seat parts, the tongue, handle, flag blocks and brake parts.',
         'No dye on hidden faces (the frame, the deck underside, backers and blocks, the inside of the box) or on plywood edges (most are glued or capped; the epoxy darkens the rest).',
       ]),

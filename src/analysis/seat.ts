@@ -13,7 +13,7 @@
  * R_A = w·H·(H/2 − B)/(A − B) (bearing), R_B = w·H − R_A (negative = the hinge is loaded toward the support: its screws take it in shear). Bending peaks at the crest:
  * M = w·(H − A)²/2.
  */
-import { GRIP_BACKING_H_IN, GRIP_BACKING_T_IN, GRIP_BOLT_COLS, GRIP_BOLT_DIA_IN, GRIP_WASHER_OD_IN, GRIP_WASHER_LOW_OD_IN, gripBolts, GRIP_BOLT_ROWS_IN, GRIP_BOLTS, LATCH_HOLE_WALL_MIN_IN, latchGeometry, seatBackSupport } from '../model/seat';
+import { GRIP_BACKING_H_IN, GRIP_BACKING_T_IN, GRIP_BOLT_COLS, GRIP_BOLT_DIA_IN, GRIP_WASHER_OD_IN, GRIP_WASHER_LOW_OD_IN, gripBolts, GRIP_BOLT_ROWS_IN, GRIP_BOLTS, LATCH_HOLE_WALL_MIN_IN, latchGeometry, seatBackSupport, isOakSeatBack, seatBackPinHoleIn } from '../model/seat';
 import { storageInterior, boxGear, packEssentials, ESSENTIALS, lidOpenAngleDeg as lidSwingDeg } from '../model/storage';
 import { LASH_BOLTS, LASH_BOLT_AR_IN2, LASH_BOLT_AT_IN2, LASH_BOLT_DIA_IN, LASH_WASHER, lashBoltLength, sideRibStations } from '../model/side-ribs';
 import { sideLateral } from './side-lateral';
@@ -31,7 +31,7 @@ export const CRUSH_HEIGHT_IN = 1;
 const PLY_SHEAR_FRAC_OF_MOR = 0.15;
 
 /**
- * Numbers behind the seat-back check for one rider mass, exported for the tests. D-62: the back is a bare 12 mm okoume panel. Per station (2 stations): w = Q / (2H) aft along the back; the
+ * Numbers behind the seat-back check for one rider mass, exported for the tests. D-62: the back is a bare frameless panel (D-120: solid oak, grain up the back; the okoume panel is the option). Per station (2 stations): w = Q / (2H) aft along the back; the
  * back leans on the full-width oak crest strip at height A and is held at its foot by the hinge (B = 0): R_A = w H (H/2 - B)/(A - B), R_B = w H - R_A (negative = the hinge is pulled toward
  * the support). The moment M(x) = R_B x + R_A (x - A)+ - w x^2/2 (per station) is taken over the whole width W as a strip, m = 2 M / W per inch of width, sigma = 6 m / t^2. Deflection of
  * the overhang above the crest at the static torso load.
@@ -49,17 +49,18 @@ export function seatBackLoads(ctx: Ctx, riderLb: number, g: number = ctx.p.dynam
     const m = Math.abs(RB * x + (x > A ? RA * (x - A) : 0) - (w * x * x) / 2);
     if (m > M) { M = m; xM = x; }
   }
-  const t = Math.min(p.seatBackPlyIn, sup.t);
+  const oak = isOakSeatBack(p); // D-120: the solid oak panel is its own thickness
+  const t = oak ? sup.t : Math.min(p.seatBackPlyIn, sup.t);
   const m = (2 * M) / sup.W; // lb.in per inch of width
   const sigmaPly = (6 * m) / (t * t);
   const L = sup.H - A;
   const Q1 = riderLb * p.seatBackLoadFraction; // static, for the deflection
   const wPress = Q1 / (sup.H * sup.W); // lbf per in^2 of panel face
-  const Eply = allowables(ctx).Eply;
+  const Eply = oak ? allowables(ctx).Eoak : allowables(ctx).Eply; // oak: bent along its grain (D-120)
   const defl = (wPress * L ** 4) / (8 * Eply * (t ** 3 / 12));
   const stations = 2;
-  const halfEdge = sup.fw / 2 - 0.2; // from the pin hole edge to the panel side edge
-  return { sup, Q, w, A, B, RA, RB, T: Math.max(0, -RB), M, xM, t, m, sigmaPly, defl, stations, edge: halfEdge };
+  const halfEdge = sup.fw / 2 - seatBackPinHoleIn(p) / 2; // from the pin hole edge to the panel side edge
+  return { sup, Q, w, A, B, RA, RB, T: Math.max(0, -RB), M, xM, t, m, sigmaPly, defl, stations, edge: halfEdge, oak };
 }
 
 export function seatBackCheck(ctx: Ctx): AnalysisCheck {
@@ -72,30 +73,34 @@ export function seatBackCheck(ctx: Ctx): AnalysisCheck {
     const contactW = 2 * k.sup.stileY + k.sup.fw;
     const pinBear = p.seatPinPullLbf / (0.375 * k.t); // 3/8 in pin: F / (d t)
     const pinTear = p.seatPinPullLbf / (2 * Math.max(0.05, k.edge) * k.t);
+    // D-120: the solid oak panel bends along its grain (oak design bending); the pin bears as a dowel across the grain, and tears out toward the side edge across the grain, where the
+    // oak splits: the NDS design shear (it carries the allowance for checks and splits, as for the other row tear-outs) with the wet and load-duration factors.
+    const fvNds = p.oakNdsShearPsi * p.ndsWetFactorShear * p.ndsLoadDurationFactor;
+    const panelWord = k.oak ? 'solid oak' : 'ply';
     const ds: Detail[] = [
-      detail('panel bending (bare 12 mm ply as a strip above and below the crest line)', k.sigmaPly, 'psi', al.plyBend, '<='),
+      detail(k.oak ? 'panel bending (solid oak along the grain, as a strip above and below the crest line)' : 'panel bending (bare 12 mm ply as a strip above and below the crest line)', k.sigmaPly, 'psi', k.oak ? al.oakBend : al.plyBend, '<='),
       detail('crest bearing on the oak crest strip (full width)', (2 * k.RA) / (contactW * CRUSH_HEIGHT_IN), 'psi', al.oakPerp, '<='),
       detail('hinge load (each hinge, screws in the oak backer)', k.T, 'lbf', p.seatHingeLoadLbf, '<='),
-      detail('hinge leaf inserts pull-out (each of 3 threaded inserts in the ply)', k.T / 3, 'lbf', p.seatInsertPulloutLbf, '<='),
-      detail('latch pin bearing on the 12 mm ply (pull per pin)', pinBear, 'psi', al.plyBend, '<='),
-      detail('latch pin tear-out toward the panel edge (ply rolling shear)', pinTear, 'psi', al.plyBend * PLY_SHEAR_FRAC_OF_MOR, '<='),
+      detail(`hinge leaf inserts pull-out (each of 3 threaded inserts in the ${panelWord})`, k.T / 3, 'lbf', p.seatInsertPulloutLbf, '<='),
+      detail(`latch pin bearing on the 13 mm ${panelWord} (pull per pin)`, pinBear, 'psi', k.oak ? al.oakDowel : al.plyBend, '<='),
+      detail(k.oak ? 'latch pin tear-out toward the panel edge (oak split across the grain, NDS shear)' : 'latch pin tear-out toward the panel edge (ply rolling shear)', pinTear, 'psi', k.oak ? fvNds : al.plyBend * PLY_SHEAR_FRAC_OF_MOR, '<='),
       detail('panel overhang deflection at the static torso load', k.defl, 'in', 0.375, '<='),
       detail('oak left behind the upright latch hole (stop block; the 4 mm box end is behind it)', lg.upLeftIn, 'in', LATCH_HOLE_WALL_MIN_IN, '>='),
       detail('oak left under the flat latch hole (hinge backer pad)', lg.flatLeftIn, 'in', LATCH_HOLE_WALL_MIN_IN, '>='),
     ];
     const how = `Rider ${f(c.riderLb, 0)} lb × dynamic ${f(gF, 2)} (max of the dynamic factor and 1 + V_rear/W, spec 5.4) × torso share ${p.seatBackLoadFraction} = ${f(k.Q)} lbf aft over the ${f(k.sup.H)}" frameless back, ${f(k.w, 2)} lbf/in at each of 2 stations. `
-      + `The bare ${f(k.t * 25.4, 0)} mm panel leans on the full-width oak crest strip at ${f(k.A, 2)}" and is held at its foot by the hinges (${f(k.B, 2)}"): `
+      + `The bare ${f(k.t * 25.4, 0)} mm ${k.oak ? 'solid oak' : 'okoume'} panel leans on the full-width oak crest strip at ${f(k.A, 2)}" and is held at its foot by the hinges (${f(k.B, 2)}"): `
       + `R_A = ${f(k.RA)} lbf per station, hinge load ${f(k.T)} lbf per hinge; worst moment ${f(k.M)} lb·in per station at ${f(k.xM, 1)}" up the back, over the ${f(k.sup.W)}" width m = 2M/W = ${f(k.m, 1)} lb·in/in, σ = 6m/t² = ${f(k.sigmaPly, 0)} psi (≤ ${f(al.plyBend, 0)}); `
       + `bearing ${f((2 * k.RA) / (contactW * CRUSH_HEIGHT_IN), 0)} psi on ${f(contactW, 1)}" × ${CRUSH_HEIGHT_IN}" of crest (≤ ${f(al.oakPerp, 0)}); hinge ${f(k.T, 0)} lbf (≤ ${f(p.seatHingeLoadLbf, 0)}), ${f(k.T / 3, 0)} lbf on each of 3 inserts (≤ ${f(p.seatInsertPulloutLbf, 0)}, verify by a pull test); `
-      + `latch pins ${f(k.sup.c2L, 2)}" up the panel (D-63): blind holes ${f(lg.upHoleIn, 4)}" in the stop block (${f(lg.blockIn, 2)}" thick along the pin, ${f(lg.upLeftIn, 2)}" of oak left behind the hole, ≥ ${LATCH_HOLE_WALL_MIN_IN}") and ${f(lg.flatHoleIn, 3)}" in the 1" backer pad when flat (${f(lg.flatLeftIn, 2)}" left); latch pin pull ${f(p.seatPinPullLbf, 0)} lbf: bearing ${f(pinBear, 0)} psi on 3/8" × ${f(k.t, 2)}", tear-out ${f(pinTear, 0)} psi on 2 × ${f(k.edge, 2)}" × ${f(k.t, 2)}" (rolling shear ${f(al.plyBend * PLY_SHEAR_FRAC_OF_MOR, 0)}); static deflection of the ${f(k.sup.H - k.A, 1)}" overhang ${f(k.defl, 3)}". `
+      + `latch pins ${f(k.sup.c2L, 2)}" up the panel (D-63): blind holes ${f(lg.upHoleIn, 4)}" in the stop block (${f(lg.blockIn, 2)}" thick along the pin, ${f(lg.upLeftIn, 2)}" of oak left behind the hole, ≥ ${LATCH_HOLE_WALL_MIN_IN}") and ${f(lg.flatHoleIn, 3)}" in the 1" backer pad when flat (${f(lg.flatLeftIn, 2)}" left); latch pin pull ${f(p.seatPinPullLbf, 0)} lbf: bearing ${f(pinBear, 0)} psi on 3/8" × ${f(k.t, 2)}", tear-out ${f(pinTear, 0)} psi on 2 × ${f(k.edge, 2)}" × ${f(k.t, 2)}" (${k.oak ? `NDS shear ${f(fvNds, 0)}` : `rolling shear ${f(al.plyBend * PLY_SHEAR_FRAC_OF_MOR, 0)}`}); static deflection of the ${f(k.sup.H - k.A, 1)}" overhang ${f(k.defl, 3)}". `
       + `The two-block version (without the crest strip) would span ${f(2 * k.sup.stileY, 1)}" between the blocks and overstress the panel; a frame was the fallback and is not needed.`;
     return governing(ds, how);
   };
   return dualCheck({
     id: 'seat-back',
-    label: 'Seat-back load (frameless 12 mm panel, crest strip, hinge inserts, latch pins)',
+    label: `Seat-back load (frameless ${isOakSeatBack(p) ? 'solid oak' : '13 mm ply'} panel, crest strip, hinge inserts, latch pins)`,
     group: 'Structure',
-    refs: ['D-9', 'D-40', 'D-62'],
+    refs: ['D-9', 'D-40', 'D-62', 'D-120'],
     primary: 'goal',
     operating: ev(ctx.loads.operating),
     goal: ev(ctx.loads.goal),

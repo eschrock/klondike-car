@@ -46,7 +46,7 @@ import { formDrawings, RIB_STOCK_IN, type FormDrawing } from './forms';
 import { oakBoardFeet, type OakPlan } from './nesting';
 import { brakeOf, partDrawings, SCREW_CLEAR, SCREW_PILOT, type DrawingFeature, type PartDrawingSheet } from './part-drawings';
 import { finalFrac, fractionText, nearest32, nearestTo, roughFrac } from './units';
-import { GRIP_BOLT_ROWS_IN, INSERT_DRILL_IN, latchGeometry, PIN_R_IN } from '../model/seat';
+import { GRIP_BOLT_ROWS_IN, INSERT_DRILL_IN, isOakSeatBack, latchGeometry, OAK_PIN_CLEAR_HOLE_IN, PIN_CLEAR_HOLE_IN, PIN_R_IN } from '../model/seat';
 import { BOX_FILLET_IN, FINGER_PROUD_IN, lidOpenAngleDeg, SASH_LOCK, storageGeometry } from '../model/storage';
 import { STOP_EYE_ABOVE_DECK_IN } from '../model/brake-layout';
 import { chainKeeper } from '../model/chain-keeper';
@@ -241,6 +241,8 @@ interface Template {
    * step that names it (else the step that installs it). The step opens with a "Before you cut" check.
    */
   cuts?: RegExp;
+  /** Only the parts of `forParts` and `cuts` that pass this (D-120: the cut-deck step cuts the seat back only when it is plywood from the deck sheet). */
+  partIf?: (x: Part) => boolean;
   /** D-94: the step whose built work the `cuts` are measured against (it comes earlier in the book). */
   cutAfter?: string;
   /** A different title for a setting of the design (the brake knees step, D-78). */
@@ -1151,6 +1153,7 @@ const TEMPLATES_1: Template[] = [
               }),
               `Rip each board ${fin(c.p.laminateWidthAllowanceIn)} wider than its share and joint the mating edges.`,
               `Glue with cauls (${std ? 'Titebond III' : 'epoxy'}), then plane to thickness and trim to the cut-list rough size.`,
+              ...(isOakSeatBack(c.p) && edgeShown.some((g) => g.ids.includes('seat-back-panel')) ? [`{{seat-back-panel}}: plane it to ${fin64(c.p.seatBackThickIn)}, its finished thickness (the Shaper cuts only its outline), and check it with calipers.`] : []), // D-120
               ...(() => { const ends = ['transom-rear', 'bow-bulkhead'].filter((id) => edgeShown.some((g) => g.ids.includes(id))); return ends.length ? [`${tl(ends)}: planed to thickness, but left at the rough size: ${ends.length > 1 ? 'they are' : 'it is'} cut to the hull at [[step:ends]], once the hull is built.`] : []; })(),
             ])]
             : [I(edge.length ? 'No other part is wider than a board: no more panel glue-ups.' : 'No part is wider than a board: no panel glue-ups.')]),
@@ -1205,24 +1208,26 @@ const TEMPLATES_1: Template[] = [
   {
     id: 'cut-deck',
     title: 'Cut the deck and the seat back first',
+    retitle: (p) => (isOakSeatBack(p) ? 'Cut the deck first' : undefined),
     kind: 'prep',
     steps: [0],
     view: 'top',
-    why: 'The deck is the first part cut to its final shape. It is flat, cut from a file, and everything that must fit the hull later is checked against it, or against work built on it: the frame is set to it, the webs are checked against its edge, and the transom and bulkhead are cut to the hull it makes. The seat back comes from the same sheet and fits nothing built yet.',
+    why: (c) => `The deck is the first part cut to its final shape. It is flat, cut from a file, and everything that must fit the hull later is checked against it, or against work built on it: the frame is set to it, the webs are checked against its edge, and the transom and bulkhead are cut to the hull it makes.${isOakSeatBack(c.p) ? '' : ' The seat back comes from the same sheet and fits nothing built yet.'}`,
     forParts: /^(deck|seat-back-panel)$/,
     cuts: /^(deck|seat-back-panel)$/,
+    partIf: (x) => x.id !== 'seat-back-panel' || x.kind === 'sheet', // D-120: the solid oak seat back is cut at its own step
     cutAfter: 'verify',
     tools: ['Shaper Origin', 'ShaperTape', 'calipers', 'straightedge', '1/8" hardboard (optional proof)'],
     build: (c) => {
-      const deck = c.by('deck'), panel = c.by('seat-back-panel');
+      const deck = c.by('deck'), panel = c.by('seat-back-panel')?.kind === 'sheet' ? c.by('seat-back-panel') : undefined; // D-120: an oak seat back is not cut from the deck sheet
       const dk = deck ? worldAABB(deck) : undefined;
       const ply = computeLayout(c.p).ply;
       const wRear = dk ? deckEdgeHalf(deck, dk.min[0] + 0.5) : undefined, wBow = dk ? deckEdgeHalf(deck, dk.max[0] - 0.5) : undefined;
       return {
-        goal: 'Cut the 12 mm deck and the seat back from their files, before anything else is cut to size: the deck is the reference the frame and the sides are checked against.',
+        goal: `Cut the deck${panel ? ' and the seat back' : ''} from ${panel ? 'their files' : 'its file'}, before anything else is cut to size: the deck is the reference the frame and the sides are checked against.`,
         items: [
-          I(`Before you cut: measure the ${Math.round(c.p.deckPlyIn * 25.4)} mm sheet and check it lies flat.`, [
-            `Calipers at 4 places, 1" in from the edges: the design is ${fin64(ply)} (12 mm). Under 7/16" or over 1/2", return the sheet. Otherwise enter the average in the design (Advanced, parameters panel: ${PARAM_DEFS.deckPlyIn.label.toLowerCase()}) before anything is cut: the dados in the transom and the bulkhead, the deck slot under the chine bands and its spacer stick all follow it.`,
+          I('Before you cut: measure the deck sheet and check it lies flat.', [
+            `Calipers at 4 places, 1" in from the edges: the design is ${fin64(ply)}. Under 7/16" or over 9/16", return the sheet. Otherwise enter the average in the design (Advanced, parameters panel: ${PARAM_DEFS.deckPlyIn.label.toLowerCase()}) before anything is cut: the dados in the transom and the bulkhead, the deck slot under the chine bands and its spacer stick all follow it.`,
             'Lay the sheet on a flat floor: it must lie down under its own weight. A sheet that stands more than 1/8" off the floor anywhere goes back: a bowed deck glues to the frame bowed.',
           ]),
           I('Optional proof cut: run the deck file on a 4\' × 8\' sheet of 1/8" hardboard first (about an hour).', [
@@ -1236,7 +1241,7 @@ const TEMPLATES_1: Template[] = [
           ], ['deck']),
           ...(panel ? [I('Cut the {{seat-back-panel}} from the same sheet\'s offcut, from its file (nesting drawing).', ['It fits nothing built yet (it hangs on hinges on the deck much later), so it is cut with its sheet.'])] : []),
         ],
-        checks: ['12 mm sheet measured and the thickness entered in the design', 'Deck length and end widths within 1/32" of the file', 'Deck stored flat'],
+        checks: ['Deck sheet measured and the thickness entered in the design', 'Deck length and end widths within 1/32" of the file', 'Deck stored flat'],
       };
     },
   },
@@ -3282,6 +3287,7 @@ const TEMPLATES_2: Template[] = [
     view: 'side',
     why: 'The rider\'s backrest; it folds flat forward to make a cargo deck.',
     tools: ['drill press with stop', 'hex key', 'iron (veneer edge)', 'router'],
+    retools: (p) => (isOakSeatBack(p) ? ['Shaper Origin', 'ShaperTape', 'double-sided tape', 'straightedge', 'sanding block', 'calipers', 'drill press with stop (insert holes)', 'drill with a depth stop (latch holes, on the sled)', '7/16" brad-point bit', 'clamps', 'hex key'] : undefined), // D-120: no veneer banding on the oak back
     hardener: '556',
     build: (c) => {
       const pad = feat(c, 'seat-hinge-backer-L', 'hole', /pilot/);
@@ -3309,7 +3315,17 @@ const TEMPLATES_2: Template[] = [
         goal: 'Make the seat back and fit its hinges, pins and the two foam pads (the hardware goes on for good after the finish).',
         glue: { epoxy: true, titebond: false },
         items: [
-          I('Band the edge of the {{seat-back-panel}} (made with the deck at [[step:cut-deck]], its 2-1/2" radius top corners and all).', ['1/16" oak veneer banding round the edge, flush-trimmed and epoxy-sealed: no ply edge shows.', dyeFirst(c, 'the banding', 'the back face where the oak pads glue')]),
+          ...(isOakSeatBack(c.p) ? [(() => {
+            // D-120: the solid oak back, from its edge-glued panel; grain up the back, no banding.
+            const bk = c.by('seat-back-panel');
+            const st = bk?.stock;
+            return I(`Cut the {{seat-back-panel}} on the Shaper from its file, from the edge-glued oak panel (planed to 33/64" at [[step:mill]]: anything from 1/2" to 33/64" is fine).`, [
+              'Check the panel is flat first: a straightedge across it shows no more than 1/32" of cup. Plane or sand it flat before you cut; a cupped back rocks on the stop blocks.',
+              `Hold the panel down front face up (double-sided tape, or clamps outside the cut) and lay the file on it so the grain runs UP the back, from the hinge edge to the top: the rider's push bends it along the grain, and across the grain it would split. ${st ? `It is ${fin(st.w)} × ${fin(st.l)}, ` : ''}the top corners 2-1/2" radius, the bottom ones 1/2".`,
+              `The file cuts the pin holes ${panelClear ? `${panelClear}"` : '7/16"'}, 1/32" over the usual 13/32" clearance for the 3/8" pin, so the pins do not bind if the oak moves a little with the seasons.`,
+              'Break every edge 1/16" with a sanding block. The top and bottom edges are end grain: they get the epoxy seal with the other oak end grain, and the faces get the topcoat ([[step:finish]]). A sealed panel moves little.',
+            ], ['seat-back-panel']);
+          })()] : [I('Band the edge of the {{seat-back-panel}} (made with the deck at [[step:cut-deck]], its 2-1/2" radius top corners and all).', ['1/16" oak veneer banding round the edge, flush-trimmed and epoxy-sealed: no ply edge shows.', dyeFirst(c, 'the banding', 'the back face where the oak pads glue')])]),
           ...(insPad && insSize ? [I(`Cut the two oak insert pads, ${tl(['seat-back-panel-pad-L', 'seat-back-panel-pad-R'])}, and glue one to the BACK face behind each hinge, before the insert holes are drilled.`, [
             `Each pad is ${fin(insSize[2])} × ${fin(insSize[1])} × ${fin(insSize[0])} oak, its grain along the ${fin(insSize[0])} length.`,
             `Lay it on the back face with its length across the panel: its bottom edge ${fin(padMid - insSize[1] / 2)} up from the panel's bottom edge, its outer end ${fin(padOuter)} in from the side edge.`,
@@ -3323,17 +3339,18 @@ const TEMPLATES_2: Template[] = [
             'Leave them for the full cure before the first load.',
           ]),
           panelPinCut
-            ? I('The latch-pin holes came with the panel (its Shaper file): do not drill them again.', [`Check them: ${panelClear ? `${panelClear}"` : '13/32"'} clearance, 7-3/8" either side of the center, 2" up from the hinge axis.`, 'Line them with epoxy.'])
+            ? I('The latch-pin holes came with the panel (its Shaper file): do not drill them again.', [`Check them: ${panelClear ? `${panelClear}"` : '13/32"'} clearance, 7-3/8" either side of the center, 2" up from the hinge axis.`, 'Line them with a thin coat of epoxy and wipe the excess out of each hole before it sets.'])
             : I('Bore the latch-pin holes in the panel.', [`${panelClear ? `${panelClear}"` : '13/32"'} clearance, square, 7-3/8" either side of the center, 2" up from the hinge axis.`, 'Line them with epoxy.']),
           I('FIT AND DRILL now, hang later: the 2" butt hinges.', [
             `#10-32 × ${hingeScrew ?? '1/2'}" flat-head screws go in from the FRONT (forward) face, through the leaf, into the inserts. The hinge leaf, the inserts and the screws are all on that one face; nothing is drilled from the back face.`,
             `${screwOf(c, 'seat-hinge-L', /hinge-backer/)} through the deck into the oak backer pads (glued under the deck in [[step:frame]]), piloted through the leaf holes${pad ? ' (positions on the backer drawing)' : ''}.`,
           ], ['seat-hinge-L', 'seat-hinge-R', 'seat-hinge-backer-L', 'seat-hinge-backer-R']),
           I('After the inserts have cured, hang the back dry on its hinges and drill the latch holes through the panel\'s own pin holes, so they line up.', [
+            ...(isOakSeatBack(c.p) ? [`Center each hole first: the panel holes are ${fin(OAK_PIN_CLEAR_HOLE_IN)}, so a smaller bit wanders in them. Spot each one with a ${fin(OAK_PIN_CLEAR_HOLE_IN)} brad-point bit through the panel hole, a dimple no deeper than 1/16", then drill.`] : []),
             `Upright: lean the back on the stop blocks and drill each block through the panel hole, ${fin(2 * PIN_R_IN)}, square to the panel: set the stop at the panel thickness plus ${fin(lg.upHoleIn)} (${fin(c.p.seatBackThickIn + lg.upHoleIn)} from the panel's front face).`,
-            `Flat: flip the back forward onto the deck and drill through the panel hole and the deck (${panelClear ? `${panelClear}"` : '13/32"'}), then ${fin(2 * PIN_R_IN)} into the backer pad: set the stop at the panel plus the deck plus ${fin(lg.flatHoleIn)} (${fin(c.p.seatBackThickIn + computeLayout(c.p).ply + lg.flatHoleIn)} from the panel's back face, now on top).`,
+            `Flat: flip the back forward onto the deck and drill the deck through the panel hole (${fin(PIN_CLEAR_HOLE_IN)}), then ${fin(2 * PIN_R_IN)} into the backer pad: set the stop at the panel plus the deck plus ${fin(lg.flatHoleIn)} (${fin(c.p.seatBackThickIn + computeLayout(c.p).ply + lg.flatHoleIn)} from the panel's back face, now on top).`,
             `Cut a 1/16" detent groove in each blind hole for the pin's ball: ${fin(lg.upGrooveIn)} from the mouth in the blocks, ${fin(lg.flatGrooveIn)} below the deck in the pads. Use a small hook tool or a ground-down hex key; measure where the ball sits on the real pin first.`,
-            'Brush epoxy into every hole.',
+            'Brush epoxy into the holes drilled here.',
           ], ['seat-wedge-L', 'seat-wedge-R', 'seat-hinge-backer-L', 'seat-hinge-backer-R']),
           ...(eva ? [I(`Make the seat cushion and the back pad from three ${eva.padText} kneeling pads.`, [
             I(`Make the {{seat-cushion}}, ${eva.cushionText}, from two pads.`, [
@@ -3909,7 +3926,7 @@ export function assemblySteps(parts: Part[], p: Params): BuildStep[] {
     const clampCure = t.hardener ? (t.reglue?.(p) ?? t.glueLine ?? glueLine(t.hardener, use, t.coat)) : undefined;
     const why = typeof t.why === 'function' ? t.why(ctx) : t.why;
     const figures = stepFigures(t.id, ctx).map((fg) => ({ ...fg, caption: fix(fg.caption), svg: stepRefs(fg.svg) }));
-    const forIds = t.forParts ? real.filter((x) => t.forParts!.test(x.id)).map((x) => x.id) : [];
+    const forIds = t.forParts ? real.filter((x) => t.forParts!.test(x.id) && (!t.partIf || t.partIf(x))).map((x) => x.id) : [];
     const step: BuildStep = {
       n,
       id: t.id,
@@ -3954,9 +3971,9 @@ export function assemblySteps(parts: Part[], p: Params): BuildStep[] {
   const tplOf = new Map(ordered.map(({ t }) => [t.id, t]));
   const claimed = new Map<string, BuildStep>();
   for (const s of steps) {
-    const re = tplOf.get(s.id)?.cuts;
+    const re = tplOf.get(s.id)?.cuts, onlyIf = tplOf.get(s.id)?.partIf;
     if (!re) continue;
-    for (const x of real) if (isShopCut(x) && re.test(x.id) && !claimed.has(x.id)) claimed.set(x.id, s);
+    for (const x of real) if (isShopCut(x) && re.test(x.id) && (!onlyIf || onlyIf(x)) && !claimed.has(x.id)) claimed.set(x.id, s);
   }
   const installIdx = new Map<string, number>();
   steps.forEach((s, i) => { for (const id of s.partIds) if (!installIdx.has(id)) installIdx.set(id, i); });

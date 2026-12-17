@@ -25,11 +25,17 @@ describe('full 4 x 8 ft sheets of 4 mm and 12 mm okoume (local supplier), one-pi
   });
   it('every ply blank fits a full 4 x 8 sheet', () => {
     const blanks = allPlyBlanks(parts);
-    expect(blanks.map((b) => b.id)).toEqual(expect.arrayContaining(['deck', 'side-L-web', 'side-R-web', 'sign-base-L', 'sign-art-L', 'storage-lid', 'seat-back-panel']));
+    expect(blanks.map((b) => b.id)).toEqual(expect.arrayContaining(['deck', 'side-L-web', 'side-R-web', 'sign-base-L', 'sign-art-L', 'storage-lid']));
+    expect(blanks.map((b) => b.id)).not.toContain('seat-back-panel'); // D-120: the default seat back is solid oak, on no sheet
+    // the okoume plywood seat back (seatBackMaterial 0) is still a 12 mm blank that fits the deck sheet
+    const plyBlanks = allPlyBlanks(buildModel({ ...defaults, seatBackMaterial: 0 }));
+    expect(plyBlanks.map((b) => b.id)).toContain('seat-back-panel');
+    for (const b of plyBlanks) expect(b.fits, b.id).toBe(true);
+    expect(thinPlyBlanks(buildModel({ ...defaults, seatBackMaterial: 0 })).length).toBe(plyBlanks.length - 2);
     expect(isThinPly(get('deck'))).toBe(false);
     expect(isPly(get('deck'))).toBe(true);
     for (const b of blanks) expect(b.fits, `${b.id} ${b.l.toFixed(2)} x ${b.w.toFixed(2)}`).toBe(true);
-    expect(thinPlyBlanks(parts).length).toBe(blanks.length - 2); // not the deck, not the 12 mm seat back
+    expect(thinPlyBlanks(parts).length).toBe(blanks.length - 1); // not the deck (D-120: the seat back is solid oak, no longer a 12 mm blank)
   });
   it('rough sheet count at the default: one thin sheet and ONE deck sheet (the deck, with the frameless seat back cut from its offcut, D-62)', () => {
     const n = plySheets(allPlyBlanks(parts));

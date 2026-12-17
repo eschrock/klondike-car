@@ -41,7 +41,7 @@ describe('seat', () => {
   });
   it('the frameless 12 mm panel (D-62) is hinged at its foot by inserts in its front face, has a latch pin hole at each station, and the matching blind hole is in the stop block behind it', () => {
     const panel = byId.get('seat-back-panel')!;
-    expect(panel.material).toMatch(/okoume/);
+    expect(panel.material).toBe('white oak'); // D-120: the panel is solid white oak by default (okoume plywood with seatBackMaterial 0)
     expect(panel.stock!.t).toBeCloseTo(0.512, 9); // (2026-10-24: D-96/97/98) the 13 mm panel as bought (0.472 before)
     expect(panel.notes).toMatch(/FRAMELESS/);
     for (const tag of ['L', 'R']) {
@@ -56,18 +56,22 @@ describe('seat', () => {
       expect(wedge.joints!.find((j) => j.type === 'pin')!.size).toMatch(/blind hole 1\.0625" deep/);
     }
   });
-  it('no frame: no stiles, rails or Dominos in the back; the panel is banded (not captured) and a thin full-width oak crest strip, glued to the box end and the two stop blocks, carries it', () => {
+  it('no frame: no stiles, rails or Dominos in the back; the panel is solid oak, so it has no banding (it was an edge-banded plywood panel before D-120; not captured) and a thin full-width oak crest strip, glued to the box end and the two stop blocks, carries it', () => {
     expect(byId.has('seat-back-stile-L')).toBe(false);
     expect(byId.has('seat-back-rail-top')).toBe(false);
     const panel = byId.get('seat-back-panel')!;
-    expect(panel.edges).toBe('edged');
+    expect(panel.edges).toBeUndefined(); // D-120: solid oak, no edge banding
+    const plyPanel = buildModel({ ...defaults, seatBackMaterial: 0 }).find((x) => x.id === 'seat-back-panel')!;
+    expect(plyPanel.material).toMatch(/okoume/); // the okoume plywood panel stays banded
+    expect(plyPanel.edges).toBe('edged');
     expect(panel.joints!.some((j) => j.type === 'domino' || j.type === 'dado')).toBe(false);
     const strip = byId.get('seat-crest-strip')!;
     expect(strip.material).toBe('white oak');
     for (const to of ['seat-wedge-L', 'seat-wedge-R']) expect(strip.joints!.some((j) => j.type === 'glue' && j.to === to)).toBe(true);
     expect(strip.joints!.some((j) => j.type === 'glue' && j.to === 'storage-end-fore')).toBe(true);
     expect(panel.massLb).toBeGreaterThan(1.5);
-    expect(panel.massLb).toBeLessThan(3);
+    expect(panel.massLb).toBeLessThan(4); // D-120: 3.86 lb solid oak (2.85 lb okoume with its banding)
+    expect(plyPanel.massLb).toBeLessThan(3);
   });
   it('grab boards have a hand-sized hole and no pinch gap (D-40)', () => {
     for (const tag of ['L', 'R']) {

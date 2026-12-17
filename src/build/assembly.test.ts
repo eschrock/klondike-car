@@ -29,7 +29,7 @@ describe('assembly steps', () => {
     expect(steps.slice(0, 5).map((s) => s.title)).toEqual([
       'Verify before ordering',
       'Mill the oak and resaw the strips',
-      'Cut the deck and the seat back first',
+      'Cut the deck first', // D-120: the seat back is solid oak, cut at its own step ('Cut the deck and the seat back first' while it was plywood)
       'Build the rail form',
       'Glue up the rails on the rail form',
     ]);
@@ -1202,6 +1202,16 @@ describe('D-79..D-83: the cost-pass build text', () => {
     const fin = finishingSchedule(partsStd, pStd);
     const F = fin.steps.find((s) => s.id === 'stain')!.n;
     expect(fin.steps.find((s) => s.id === 'stain')!.title).toBe('Dye the show faces (Golden Brown)');
+    // the okoume plywood seat back (seatBackMaterial 0) keeps the banding dye-first rule
+    for (const spec of [0, 1]) {
+      const pPly = { ...defaultParams(), weatherSpec: spec, seatBackMaterial: 0 };
+      const ply = assemblySteps(buildModel(pPly), pPly);
+      expect(stepText(ply, 'seat-back'), 'seat-back banding, okoume').toMatch(/Dye the banding first \(Golden Brown, finishing step F3\); keep it off the back face where the oak pads glue/);
+      const st = ply.find((s) => s.id === 'seat-back')!;
+      const item = st.items.find((x) => (x.sub ?? []).some((q) => /^Dye /.test(q.text)));
+      expect(item, 'seat-back, okoume').toBeDefined();
+      expect(item!.text + (item!.sub ?? []).map((q) => q.text).join(' '), 'seat-back, okoume').toMatch(/seal/i);
+    }
     for (const list of [std, ext]) {
       const tx = (id: string): string => stepText(list, id);
       // the early seals and coats of show faces, each with its dye-first line
@@ -1210,11 +1220,13 @@ describe('D-79..D-83: the cost-pass build text', () => {
       expect(tx('storage-lid'), 'storage strip').toMatch(/Dye its top and front face first \(Golden Brown, finishing step F3\); keep it off the underside, the groove and the end blocks \(glue faces\)/);
       expect(tx('storage-lid'), 'lid panel').toMatch(/Dye the top face first \(Golden Brown, finishing step F3\); keep it off the tongue all round and the underside \(glue faces\)/);
       expect(stepText(assemblySteps(buildModel({ ...pStd, storageLidLettering: 1 }), { ...pStd, storageLidLettering: 1 }), 'storage-lid'), 'lid panel, lettering on').toMatch(/Once the lettering is sanded flush, dye the top face \(Golden Brown, finishing step F3\); keep it off the tongue all round and the underside \(glue faces\)/);
-      expect(tx('seat-back'), 'seat-back banding').toMatch(/Dye the banding first \(Golden Brown, finishing step F3\); keep it off the back face where the oak pads glue/);
+      // D-120: the seat back is solid oak by default: no banding, so no dye-first line (its faces get the topcoat, its end grain the epoxy seal)
+      expect(tx('seat-back'), 'seat-back, solid oak').toMatch(/Break every edge 1\/16" with a sanding block/);
+      expect(tx('seat-back'), 'seat-back, solid oak').not.toMatch(/Dye the banding/);
       expect(tx('brake-flaps'), 'flaps').toMatch(/Dye each flap and shoe first \(Golden Brown, finishing step F3\); keep it off the tread's patch on the flap and the pad's seat on the shoe \(glue faces\)/);
       expect(tx('finish'), 'finish').toMatch(/Show faces: dye first \(finishing step F3\)/);
       // the dye line comes before the seal or coat it protects, in the same item
-      for (const id of ['storage-lid', 'seat-back', 'brake-flaps', 'ends']) {
+      for (const id of ['storage-lid', 'brake-flaps', 'ends']) {
         const st = list.find((s) => s.id === id)!;
         const item = st.items.find((x) => (x.sub ?? []).some((q) => /^(Dye|Once the lettering is sanded flush, dye) /.test(q.text)));
         expect(item, id).toBeDefined();
@@ -1346,11 +1358,11 @@ describe('D-79..D-83: the cost-pass build text', () => {
     // D-80's follow-the-weather sheet on the 12 mm deck
     const fwStd = { ...pStd, thinSheetMaterial: THIN_SHEET.followWeather, deckPlyIn: 0.472, seatBackPlyIn: 0.472, seatBackThickIn: 0.472 }, fwExt = { ...fwStd, weatherSpec: 1 };
     const sFw = assemblySteps(buildModel(fwStd), fwStd), eFw = assemblySteps(buildModel(fwExt), fwExt);
-    expect(stepText(sFw, 'cut-deck')).toMatch(/Before you cut: measure the 12 mm sheet/);
+    expect(stepText(sFw, 'cut-deck')).toMatch(/the design is 15\/32"/);
     expect(stepText(sFw, 'side-forms')).toMatch(/The web sheet \(6 mm Baltic birch\): count the plies at an edge and measure it/);
     expect(stepText(eFw, 'side-forms')).toMatch(/The web sheet \(6 mm okoume\): count the plies/);
     for (const list of [sFw, eFw]) expect(everything(list)).not.toMatch(/white oak ply|4 mm okoume|3 mm Baltic/i);
-    expect(stepText(std, 'cut-deck')).toMatch(/Before you cut: measure the 13 mm sheet/); // the deck as bought (2026-10-24)
+    expect(stepText(std, 'cut-deck')).toMatch(/the design is 33\/64"/); // the deck as bought (2026-10-24)
   });
 
   it('the lights: the lamp clips are fitted to the real lights (re-measured before printing)', () => {
@@ -1650,7 +1662,7 @@ describe('D-94: every shop-cut part is cut to its final size in exactly one step
     const idx = (id: string): number => steps.findIndex((q) => q.id === id);
     const stepText = (id: string): string => steps.find((q) => q.id === id)!.instructions.join('\n');
     expect(at('deck')).toBe('cut-deck');
-    expect(at('seat-back-panel')).toBe('cut-deck');
+    expect(at('seat-back-panel')).toBe('seat-back'); // D-120: the solid oak panel is cut from the edge-glued oak at the seat back step (the deck step while it was plywood)
     expect(idx('cut-deck')).toBe(idx('mill') + 1);
     for (const id of ['side-L-web', 'side-R-web']) expect(at(id)).toBe('side-forms');
     for (const id of ['transom-rear', 'bow-bulkhead']) expect(at(id)).toBe('ends');
